@@ -7,6 +7,11 @@ async function studioBlob(track){if(track.blob)return track.blob;const answer=aw
 async function studioSave(track,online=Boolean(bandSession)){
  if(!track.blob?.size||track.blob.size>150*1024*1024)throw Error('A faixa precisa ter áudio e no máximo 150 MB.');
  if(!online)return localAudio('readwrite',s=>s.put(track));
+ if(bandSession?.capabilities?.directUploads){
+  const prepared=await bandApi('/media/prepare',{method:'POST',body:{songId:track.songId,name:track.name,singer:track.singer||'',vocal:track.vocal||'',size:track.blob.size,type:track.blob.type}});
+  const uploaded=await fetch(prepared.uploadUrl,{method:'PUT',headers:{'content-type':track.blob.type||'application/octet-stream'},body:track.blob});if(!uploaded.ok)throw Error('Falha ao enviar o áudio para a nuvem. Tente novamente.');
+  return bandApi('/media/complete',{method:'POST',body:{id:prepared.id}});
+ }
  const body=new FormData();for(const key of ['songId','name','singer','vocal'])body.set(key,String(track[key]||''));body.set('audio',track.blob,track.name);return bandApi('/media',{method:'POST',body});
 }
 function disposeStudio(){studioGeneration++;const current=studioSession;studioSession=null;if(!current)return;clearInterval(current.timer);current.cleanup?.();if(current.recorder?.state==='recording')current.recorder.stop();current.stream?.getTracks().forEach(t=>t.stop());current.mixer.close().catch(()=>{})}

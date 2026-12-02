@@ -1,0 +1,32 @@
+# Publicar e atualizar
+
+O código está em https://github.com/huanbernardes/louvor-livre. O projeto Vercel se chama `louvor-livre`, no escopo `huanbernardes-projects`.
+
+## Armazenamento na Vercel
+
+O modo local permanece sem conta e usa o navegador. A banda online usa um **projeto Supabase dedicado ao Louvor**, sem compartilhar tabelas, usuários ou bucket com o sistema do Açaí.
+
+1. Crie o recurso Supabase `louvor-livre-db`, plano Free, região São Paulo (`gru1`). Conecte aos ambientes Production e Development deste projeto Vercel. Previews podem usar somente o modo local até receberem um banco separado.
+2. No projeto dedicado, execute `supabase/migrations/202612010001_louvor.sql`. A tabela tem RLS e a função de gravação só pode ser executada com `service_role`. O bucket `louvor-audio` é privado.
+3. Configure `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` e, opcionalmente, `SUPABASE_AUDIO_BUCKET=louvor-audio` no servidor Vercel. A chave de serviço nunca deve aparecer no código, GitHub ou variáveis públicas.
+4. Reimplante. `/api/health` informa se as variáveis estão presentes. O teste funcional de criar conta/entrar confirma também migração e conexão.
+
+Na nuvem, os uploads vão do navegador diretamente para uma URL assinada do bucket. A API confirma tamanho e autoria antes de disponibilizar a faixa. Downloads privados também usam uma URL temporária. O limite inicial é **50 MB por faixa**, compatível com a configuração do bucket Free; o modo local continua com 150 MB. O provedor pode aplicar cotas de armazenamento e tráfego.
+
+As contas continuam usando senhas derivadas com scrypt. As sessões na nuvem são persistidas por hash e os limites de tentativas são compartilhados entre instâncias. As atualizações do documento usam comparação de versão no PostgreSQL para evitar perda por gravações concorrentes. Esta estrutura é destinada a ministérios pequenos; mantenha a exportação de dados e acompanhe o tamanho do documento e as cotas. Vercel Functions têm limites de payload, então bibliotecas ou históricos muito grandes exigirão paginação/normalização adicionais.
+
+## Deploy por Git
+
+Conecte `huanbernardes/louvor-livre` ao projeto Vercel. Configuração: Framework **Other**, raiz do repositório, build `npm run build`, saída `dist/public`. A configuração completa está em `vercel.json`.
+
+```powershell
+cd "C:\Projetos\Musica igreja\site"
+npm test
+git add .
+git commit -m "feat: descreva a alteração"
+git push origin main
+```
+
+Após a conexão Git, o push na `main` gera produção automaticamente. GitHub Actions roda os testes separadamente. Confira ambos os checks; um build da Vercel pode concluir antes da suíte do GitHub.
+
+Arquivos `.env*`, `.data`, `.vercel`, ZIPs e saídas geradas são ignorados. `npm run build` reconstrói o HTML autônomo. Os dados do servidor local não são publicados no Git; uma migração desses dados precisa ser feita de forma privada para o banco e bucket dedicados.

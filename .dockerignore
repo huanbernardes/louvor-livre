@@ -1,6 +1,8 @@
 .git
 .data
-.env
+.env*
+!.env.example
+.vercel
 .openai
 node_modules
 *.log

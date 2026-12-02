@@ -6,7 +6,7 @@
   "description": "Cifras, escalas e ensaio multitrack open source para ministérios de louvor",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": "22.x"
   },
   "scripts": {
     "prestart": "node build.js",

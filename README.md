@@ -80,3 +80,21 @@ Em Nova música, cole o endereço de uma música para sugerir título e artista 
 O painel tenta mostrar a página oficial dentro do Louvor. A disponibilidade de cada versão e a exibição incorporada dependem do Cifra Club. O botão externo abre o mesmo endereço. Para usar transposição, impressão em duas colunas e orientações, escolha Adicionar cifra local na versão desejada e carregue um TXT ou um HTML da página salvo no aparelho. Somente o arquivo escolhido é lido.
 
 Em Combinados da banda, escolha uma seção da cifra ou escreva o nome dela. Ocorrências repetidas podem ter combinados diferentes. Os registros ficam na versão local da música e aparecem durante os ensaios e nos backups.
+
+## GitHub e atualização por push
+
+O repositório é https://github.com/huanbernardes/louvor-livre. A pasta do Git é `C:\Projetos\Musica igreja\site`.
+
+Depois de alterar o projeto:
+
+```powershell
+cd "C:\Projetos\Musica igreja\site"
+npm test
+git add .
+git commit -m "feat: descreva a melhoria"
+git push origin main
+```
+
+O GitHub Actions verifica o build e os testes. Com a integração Git da Vercel conectada, os pushes na `main` criam deploys de produção; branches e PRs recebem previews. A publicação da Vercel e os testes do GitHub são checks independentes.
+
+Dados de `.data`, chaves `.env*`, `.vercel` e arquivos gerados ficam fora do Git. O build recria `dist` e `Louvor.html`.
