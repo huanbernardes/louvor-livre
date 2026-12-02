@@ -1,5 +1,7 @@
 # Louvor Livre
 
+**Site:** https://louvor-livre.vercel.app · **Código:** https://github.com/huanbernardes/louvor-livre
+
 Aplicativo open source para ministérios de louvor. Amplia este projeto com estúdio multitrack, gravação de vozes, contas da banda, convites, mensagens, mural, confirmações e geração mensal de escalas. Licença MIT; sem assinatura e sem dependências npm de produção. Node.js 22 ou superior.
 
 ## Iniciar
