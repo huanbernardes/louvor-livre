@@ -1,0 +1,8 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFile} from 'node:fs/promises';
+const context=vm.createContext({bandSession:null,bandSnapshot:null});vm.runInContext(await readFile(new URL('./preparation.js',import.meta.url),'utf8'),context);
+test('sugestão distribui carga, respeita função e exclui indisponíveis',()=>{context.people=[{id:'a',name:'Ana',role:'Voz'},{id:'b',name:'Bia',role:'Voz'},{id:'c',name:'Caio',role:'Violão'},{id:'d',name:'Davi',role:'Violão'}];context.plans=[{id:'old',date:'2026-12-01',team:['a']}];context.availability=[{userId:'c',date:'2026-12-06'}];const result=vm.runInContext('suggestPlanTeam(people,plans,availability,{id:"new",date:"2026-12-06",roles:["Voz","Violão","Bateria"]})',context);assert.deepEqual(Array.from(result.assignments,a=>a.id),['b','d']);assert.equal(result.missing[0],'Bateria')});
+test('preparação local ignora marcações de músicas removidas',()=>{context.program={items:[{id:'a'},{id:'b'}],rehearsed:['a','removida'],team:[]};const result=vm.runInContext('planPreparation(program)',context);assert.equal(result.expected,2);assert.equal(result.done,1);assert.equal(result.percent,50)});
+test('preparação online contabiliza cada integrante e música uma vez',()=>{context.bandSession={user:{id:'u1'}};context.bandSnapshot={rehearsals:[{userId:'u1',planId:'p',itemId:'a'},{userId:'u2',planId:'p',itemId:'a'},{userId:'fora',planId:'p',itemId:'b'}]};context.program={id:'p',items:[{id:'a'},{id:'b'}],team:['u1','u2']};const result=vm.runInContext('planPreparation(program)',context);assert.equal(result.expected,4);assert.equal(result.percent,50);assert.equal(result.own.size,1);assert.equal(result.canMark,true)});

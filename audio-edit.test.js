@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+const context=vm.createContext({structuredClone});vm.runInContext(await readFile(new URL('./audio-edit.js',import.meta.url),'utf8'),context);
+const evaluate=code=>vm.runInContext(code,context);
+test('cortar e aparar preserva os deslocamentos no arquivo original',()=>{const result=evaluate('trimAudioEdits(splitAudioClip(originalAudioEdits(12),"original",6),2,9)');assert.equal(result.clips.length,2);assert.equal(result.clips[0].start,2);assert.equal(result.clips[0].offset,2);assert.equal(result.clips[0].duration,4);assert.equal(result.clips[1].offset,6);assert.equal(result.clips[1].duration,3)});
+test('renderização aplica posição, recorte e ganho sem alterar o áudio original',()=>{const source=Float32Array.of(1,2,3,4),data=[];context.audioContext={createBuffer:(channels,length,sampleRate)=>{const values=Array.from({length:channels},()=>new Float32Array(length));data.push(values);return {getChannelData:i=>values[i]}}};context.buffer={numberOfChannels:1,duration:4,sampleRate:1,getChannelData:()=>source};evaluate('renderAudioEdits(audioContext,buffer,{clips:[{id:"a",start:2,offset:1,duration:2,gain:.5}]})');assert.deepEqual([...data[0][0]],[0,0,1,1.5]);assert.deepEqual([...source],[1,2,3,4])});
+test('limites rejeitam NaN, origem fora do áudio, duração negativa e ganho excessivo',()=>{for(const patch of [{start:NaN},{offset:4},{duration:-1},{gain:3}]){context.clip={id:'a',start:0,offset:0,duration:2,gain:1,...patch};assert.throws(()=>evaluate('validateAudioEdits({clips:[clip]},4)'))}assert.equal(evaluate('snapAudioTime(.8,120,true)'),1);assert.equal(evaluate('snapAudioTime(.8,120,false)'),.8)});
+test('cortar no limite e aparar vazio não apaga trechos por acidente',()=>{assert.throws(()=>evaluate('splitAudioClip(originalAudioEdits(10),"original",0)'));assert.throws(()=>evaluate('trimAudioEdits(originalAudioEdits(10),11,12)'));assert.equal(evaluate('originalAudioEdits(10).clips.length'),1)});

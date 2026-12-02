@@ -1,0 +1,20 @@
+let studioSession=null,studioGeneration=0;
+const studioTime=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
+function audioDatabase(){return new Promise((resolve,reject)=>{const req=indexedDB.open('louvor-livre-audio',1);req.onupgradeneeded=()=>req.result.createObjectStore('tracks',{keyPath:'id'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function localAudio(mode,operation){const connection=await audioDatabase();try{return await new Promise((resolve,reject)=>{const tx=connection.transaction('tracks',mode);const req=operation(tx.objectStore('tracks'));tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error||Error('Falha ao salvar áudio.'));tx.onerror=()=>reject(tx.error)})}finally{connection.close()}}
+async function studioTracks(songId){return bandSession?bandApi('/media?songId='+encodeURIComponent(songId)):(await localAudio('readonly',s=>s.getAll())).filter(t=>t.songId===songId)}
+async function studioBlob(track){if(track.blob)return track.blob;const answer=await fetch('/api/band/audio/'+track.id);if(!answer.ok)throw Error('Não foi possível carregar a faixa.');return answer.blob()}
+async function studioSave(track,online=Boolean(bandSession)){
+ if(!track.blob?.size||track.blob.size>150*1024*1024)throw Error('A faixa precisa ter áudio e no máximo 150 MB.');
+ if(!online)return localAudio('readwrite',s=>s.put(track));
+ const body=new FormData();for(const key of ['songId','name','singer','vocal'])body.set(key,String(track[key]||''));body.set('audio',track.blob,track.name);return bandApi('/media',{method:'POST',body});
+}
+function disposeStudio(){studioGeneration++;const current=studioSession;studioSession=null;if(!current)return;clearInterval(current.timer);current.cleanup?.();if(current.recorder?.state==='recording')current.recorder.stop();current.stream?.getTracks().forEach(t=>t.stop());current.mixer.close().catch(()=>{})}
+function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)}
+async function saveBandOrLocal(change){if(bandSession)return bandCommit(change);return commit(change)}
+async function studioUpdateEdits(record,edits){
+ validateAudioEdits(edits);
+ if(bandSession){const result=await bandApi('/media/'+record.id,{method:'PATCH',body:{edits,revision:record.editRevision||0}});Object.assign(record,result);return}
+ const connection=await audioDatabase();try{await new Promise((resolve,reject)=>{const tx=connection.transaction('tracks','readwrite'),store=tx.objectStore('tracks'),request=store.get(record.id);let failure;
+  request.onsuccess=()=>{const current=request.result;if(!current||(current.editRevision||0)!==(record.editRevision||0)){failure=Error('Outra aba editou esta faixa. Atualize o estúdio.');tx.abort();return}store.put({...current,edits,editRevision:(current.editRevision||0)+1})};tx.oncomplete=()=>{record.edits=edits;record.editRevision=(record.editRevision||0)+1;resolve()};tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(failure||tx.error||Error('Não foi possível salvar a edição.'))})}finally{connection.close()}
+}

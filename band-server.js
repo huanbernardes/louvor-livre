@@ -1,0 +1,91 @@
+import {randomBytes,randomUUID,createHash,scrypt as scryptCallback,timingSafeEqual} from 'node:crypto';
+import {promisify} from 'node:util';
+import {mkdir,readFile,writeFile,rename,unlink} from 'node:fs/promises';
+import path from 'node:path';
+import {validate,validateAudioEdits} from './dist/server/validate.js';
+const scrypt=promisify(scryptCallback),token=()=>randomBytes(24).toString('hex');
+const fail=(status,message)=>Object.assign(Error(message),{status});
+function text(value,max,required=true){if(typeof value!=='string'||value.length>max||(required&&!value.trim()))throw fail(400,'Confira os campos informados.');return value.trim()}
+const empty=()=>({format:3,songs:[],plans:[],people:[]});
+function rehearsalSignature(state,planId,itemId){const plan=state.plans.find(p=>p.id===planId),item=plan?.items.find(i=>i.id===itemId),song=state.songs.find(s=>s.id===item?.songId);return song?createHash('sha256').update(JSON.stringify([item.songId,item.version,item.key,song.versions[item.version],song.studio])).digest('hex'):null}
+function currentRehearsals(band){return (band.rehearsals||[]).filter(r=>band.state.plans.find(p=>p.id===r.planId)?.team.includes(r.userId)&&r.signature===rehearsalSignature(band.state,r.planId,r.itemId)).map(({signature,...r})=>r)}
+export async function createBandHandler({directory=path.resolve('.data')}={}){
+ await mkdir(path.join(directory,'audio'),{recursive:true});const filename=path.join(directory,'database.json');
+ let database;try{database=JSON.parse(await readFile(filename,'utf8'));if(database.format!==1||!Array.isArray(database.users)||!Array.isArray(database.bands)||!Array.isArray(database.media))throw Error('Banco inválido.')}catch(e){if(e.code!=='ENOENT')throw e;database={format:1,users:[],bands:[],media:[]}}
+ const sessions=new Map(),attempts=new Map();let queue=Promise.resolve();
+ async function transaction(fn){const task=queue.then(async()=>{const next=structuredClone(database),result=await fn(next);const tmp=filename+'.tmp';await writeFile(tmp,JSON.stringify(next),{mode:0o600});await rename(tmp,filename);database=next;return result});queue=task.catch(()=>{});return task}
+ const json=(value,status=200,headers={})=>Response.json(value,{status,headers:{'cache-control':'no-store',...headers}});
+ function authenticate(request){const sid=request.headers.get('cookie')?.match(/(?:^|;\s*)louvor_session=([a-f0-9]{48})(?:;|$)/)?.[1],session=sessions.get(sid);if(!session||session.expires<Date.now()){sessions.delete(sid);throw fail(401,'Entre na sua conta da banda.')}const user=database.users.find(u=>u.id===session.userId),band=database.bands.find(b=>b.id===user?.bandId);if(!user||!band)throw fail(401,'Sessão inválida.');return {user,band,sid}}
+ function view(user,band){return {user:{id:user.id,name:user.name,email:user.email},role:band.leader===user.id?'leader':'member',band:{id:band.id,name:band.name,invite:band.leader===user.id?band.invite:undefined}}}
+ function leader(user,band){if(user.id!==band.leader)throw fail(403,'Somente o líder pode fazer esta alteração.')}
+ function cookie(sid,request,remove=false){return 'louvor_session='+sid+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+(remove?'0':'604800')+(new URL(request.url).protocol==='https:'?'; Secure':'')}
+ function rateLimit(key){const now=Date.now();if(attempts.size>10000)for(const [k,v] of attempts)if(v.until<now)attempts.delete(k);const current=attempts.get(key);if(current&&current.until>now){if(current.count>=20)throw fail(429,'Muitas tentativas. Aguarde 15 minutos.');current.count++}else attempts.set(key,{count:1,until:now+900000})}
+ return async function handle(request){
+  const url=new URL(request.url),route=url.pathname.slice('/api/band'.length),method=request.method;
+  if(!url.pathname.startsWith('/api/band/'))return null;
+  try{
+   if(method!=='GET'&&request.headers.get('origin')!==url.origin)throw fail(403,'Origem não permitida.');
+   if(['POST','PUT','PATCH'].includes(method)&&Number(request.headers.get('content-length')||0)>160*1024*1024)throw fail(413,'Arquivo grande demais.');
+   const body=async()=>{const raw=await request.text();if(Buffer.byteLength(raw)>16000000)throw fail(413,'Dados grandes demais.');try{return JSON.parse(raw)}catch{throw fail(400,'JSON inválido.')}};
+   if(route==='/register'&&method==='POST'){
+    rateLimit('register:'+request.headers.get('x-client-ip'));const data=await body(),name=text(data.name,160),email=text(data.email,250).toLowerCase(),password=text(data.password,200);
+    if(password.length<10||!/^\S+@\S+\.\S+$/.test(email))throw fail(400,'Informe um e-mail válido e senha com pelo menos 10 caracteres.');
+    const salt=token(),hash=(await scrypt(password,salt,64)).toString('hex'),userId=randomUUID();
+    const result=await transaction(next=>{
+     if(next.users.some(u=>u.email===email))throw fail(409,'Este e-mail já está cadastrado.');
+     let band;if(data.invite){band=next.bands.find(b=>b.invite===String(data.invite).trim());if(!band)throw fail(400,'Convite inválido.')}else{band={id:randomUUID(),name:text(data.bandName,160),leader:userId,invite:token(),state:empty(),revision:0,messages:[],responses:[],availability:[]};next.bands.push(band)}
+     const user={id:userId,name,email,salt,hash,bandId:band.id};next.users.push(user);band.state.people.push({id:user.id,name,role:'Integrante'});band.revision++;return view(user,band);
+    });const sid=token();sessions.set(sid,{userId,expires:Date.now()+604800000});return json(result,201,{'set-cookie':cookie(sid,request)});
+   }
+   if(route==='/login'&&method==='POST'){
+    const data=await body(),email=text(data.email,250).toLowerCase();rateLimit('login:'+request.headers.get('x-client-ip'));const user=database.users.find(u=>u.email===email),hash=await scrypt(text(data.password,200),user?.salt||'missing-user-dummy-salt',64);
+    if(!user||!timingSafeEqual(hash,Buffer.from(user.hash,'hex')))throw fail(401,'E-mail ou senha incorretos.');const sid=token();sessions.set(sid,{userId:user.id,expires:Date.now()+604800000});return json(view(user,database.bands.find(b=>b.id===user.bandId)),200,{'set-cookie':cookie(sid,request)});
+   }
+   const {user,band,sid}=authenticate(request);
+   if(route==='/session'&&method==='GET')return json(view(user,band));
+   if(route==='/logout'&&method==='POST'){sessions.delete(sid);return json({ok:true},200,{'set-cookie':cookie('',request,true)})}
+   if(route==='/state'&&method==='GET')return json({state:band.state,revision:band.revision,messages:band.messages,responses:band.responses,availability:band.availability,rehearsals:currentRehearsals(band),members:database.users.filter(u=>u.bandId===band.id).map(u=>({id:u.id,name:u.name}))});
+   if(route==='/state'&&method==='PUT'){
+    leader(user,band);const data=await body();try{validate(data.state)}catch(e){throw fail(400,e.message)}
+    // Registered accounts always remain available for scheduling.
+    for(const account of database.users.filter(u=>u.bandId===band.id))if(!data.state.people.some(p=>p.id===account.id))data.state.people.push({id:account.id,name:account.name,role:'Integrante'});
+    const result=await transaction(next=>{const current=next.bands.find(b=>b.id===band.id);if(data.revision!==current.revision)throw fail(409,'Outra pessoa alterou a banda. Atualize antes de salvar.');current.state=data.state;current.revision++;return {state:current.state,revision:current.revision}});return json(result);
+   }
+   if(route==='/invite'&&method==='POST'){leader(user,band);const invite=await transaction(next=>{const b=next.bands.find(b=>b.id===band.id);b.invite=token();return b.invite});return json({invite})}
+   if(route==='/messages'&&method==='POST'){
+    const data=await body(),message=text(data.text,5000),scope=data.scope||'band';if(scope!=='band'&&!band.state.plans.some(p=>p.id===scope))throw fail(400,'Escala não encontrada.');if(data.pinned)leader(user,band);
+    const entry={id:randomUUID(),text:message,scope,author:user.name,authorId:user.id,pinned:Boolean(data.pinned),created:new Date().toISOString()};await transaction(next=>{const list=next.bands.find(b=>b.id===band.id).messages;if(list.length>=10000)throw fail(409,'Exporte as conversas antes de continuar: limite de 10 mil mensagens.');list.push(entry)});return json(entry,201);
+   }
+   if(route.startsWith('/messages/')&&method==='DELETE'){const id=route.split('/')[2];await transaction(next=>{const b=next.bands.find(b=>b.id===band.id),msg=b.messages.find(m=>m.id===id);if(!msg)throw fail(404,'Mensagem não encontrada.');if(msg.authorId!==user.id)leader(user,band);b.messages=b.messages.filter(m=>m.id!==id)});return json({ok:true})}
+   if(route==='/responses'&&method==='POST'){
+    const data=await body(),plan=band.state.plans.find(p=>p.id===data.planId);if(!plan||!plan.team.includes(user.id))throw fail(403,'Você não está escalado neste encontro.');if(!['confirmed','declined','swap'].includes(data.status))throw fail(400,'Resposta inválida.');await transaction(next=>{const b=next.bands.find(b=>b.id===band.id);b.responses=b.responses.filter(r=>!(r.userId===user.id&&r.planId===plan.id));b.responses.push({userId:user.id,planId:plan.id,status:data.status,note:text(data.note||'',500,false)})});return json({ok:true});
+   }
+   if(route==='/availability'&&method==='POST'){
+    const data=await body();if(typeof data.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(data.date)||!Number.isFinite(Date.parse(data.date+'T12:00:00Z'))||!new Date(data.date+'T12:00:00Z').toISOString().startsWith(data.date))throw fail(400,'Data inválida.');await transaction(next=>{const b=next.bands.find(b=>b.id===band.id);b.availability=b.availability.filter(a=>!(a.userId===user.id&&a.date===data.date));if(!data.remove)b.availability.push({userId:user.id,date:data.date,note:text(data.note||'',500,false)})});return json({ok:true});
+   }
+   if(route==='/rehearsals'&&method==='POST'){
+    const data=await body();if(typeof data.done!=='boolean')throw fail(400,'Marcação de ensaio inválida.');
+    await transaction(next=>{const b=next.bands.find(b=>b.id===band.id),p=b.state.plans.find(p=>p.id===data.planId);if(!p?.team.includes(user.id)||!p.items.some(i=>i.id===data.itemId))throw fail(403,'Você precisa estar escalado para marcar esta música.');b.rehearsals=(b.rehearsals||[]).filter(r=>!(r.userId===user.id&&r.planId===p.id&&r.itemId===data.itemId));if(data.done)b.rehearsals.push({userId:user.id,planId:p.id,itemId:data.itemId,signature:rehearsalSignature(b.state,p.id,data.itemId),updated:new Date().toISOString()})});return json({ok:true});
+   }
+   const allowed=media=>media.bandId===band.id&&(!media.vocal||media.approved||media.owner===user.id||band.leader===user.id);
+   if(route==='/media-index'&&method==='GET'){const counts=new Map();for(const m of database.media.filter(allowed))counts.set(m.songId,(counts.get(m.songId)||0)+1);return json([...counts].map(([songId,count])=>({songId,count})))}
+   if(route==='/media'&&method==='GET')return json(database.media.filter(m=>allowed(m)&&m.songId===url.searchParams.get('songId')).map(({file,...m})=>m));
+   if(route==='/media'&&method==='POST'){
+    const data=await request.formData(),audio=data.get('audio'),songId=text(data.get('songId'),100);if(!audio||typeof audio.arrayBuffer!=='function'||audio.size>150*1024*1024||!audio.size)throw fail(400,'Use um áudio com até 150 MB.');if(!band.state.songs.some(s=>s.id===songId))throw fail(400,'Música não encontrada.');const vocal=text(data.get('vocal')||'',100,false);if(!vocal)leader(user,band);
+    const id=randomUUID(),record={id,songId,bandId:band.id,owner:user.id,name:text(data.get('name'),250),vocal,singer:text(data.get('singer')||user.name,160),approved:!vocal,type:audio.type.startsWith('audio/')?audio.type:'application/octet-stream',file:id+'.audio'};
+    await writeFile(path.join(directory,'audio',record.file),Buffer.from(await audio.arrayBuffer()));try{await transaction(next=>next.media.push(record))}catch(e){await unlink(path.join(directory,'audio',record.file));throw e}return json({id},201);
+   }
+   const mediaId=route.match(/^\/(?:audio|media)\/([\w-]+)$/)?.[1];
+   if(mediaId){const record=database.media.find(m=>m.id===mediaId);if(!record||!allowed(record))throw fail(404,'Faixa não encontrada.');
+    if(route.startsWith('/audio/')&&method==='GET')return new Response(await readFile(path.join(directory,'audio',record.file)),{headers:{'content-type':record.type,'cache-control':'private, no-store','x-content-type-options':'nosniff'}});
+    if(route.startsWith('/media/')&&method==='PATCH'){
+     const data=await body();if(data.approved!==undefined){leader(user,band);if(typeof data.approved!=='boolean')throw fail(400,'Liberação inválida.')}
+     if(data.edits!==undefined){if(record.owner!==user.id)leader(user,band);try{validateAudioEdits(data.edits)}catch(e){throw fail(400,e.message)}}
+     const result=await transaction(next=>{const current=next.media.find(m=>m.id===mediaId);if(!current)throw fail(404,'Faixa não encontrada.');if(data.edits!==undefined){if(data.revision!==(current.editRevision||0))throw fail(409,'Esta faixa foi editada em outra aba. Atualize o estúdio.');current.edits=data.edits;current.editRevision=(current.editRevision||0)+1}if(data.approved!==undefined)current.approved=data.approved;const {file,...safe}=current;return safe});return json(result);
+    }
+    if(route.startsWith('/media/')&&method==='DELETE'){if(record.owner!==user.id)leader(user,band);await transaction(next=>{next.media=next.media.filter(m=>m.id!==mediaId)});await unlink(path.join(directory,'audio',record.file)).catch(()=>{});return json({ok:true})}
+   }
+   return json({error:'Recurso não encontrado.'},404);
+  }catch(e){if(!e.status)console.error('Band API:',e);return json({error:e.status?e.message:'Não foi possível concluir a operação.'},e.status||500)}
+ };
+}

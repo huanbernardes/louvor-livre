@@ -1,0 +1,82 @@
+# Louvor Livre
+
+Aplicativo open source para ministérios de louvor. Amplia este projeto com estúdio multitrack, gravação de vozes, contas da banda, convites, mensagens, mural, confirmações e geração mensal de escalas. Licença MIT; sem assinatura e sem dependências npm de produção. Node.js 22 ou superior.
+
+## Iniciar
+
+Na pasta `site`, execute:
+
+```powershell
+npm start
+```
+
+Abra http://127.0.0.1:4176. O comando reconstrói o aplicativo antes de iniciar. Para verificar o código, use `npm test` (também reconstrói primeiro).
+
+1. Sem conta, suas cifras continuam no navegador e os áudios importados ficam em IndexedDB.
+2. Em **Banda e conversas**, crie a conta e o nome da banda. O criador é o líder.
+3. O líder compartilha o endereço do servidor e o código de convite. Cada integrante cria a própria conta com esse código.
+4. Use **Trazer cifras locais** para adicionar a biblioteca deste navegador à banda. As cifras locais permanecem preservadas; os áudios locais precisam ser importados no modo banda.
+5. Cadastre os encontros no Repertório, adicione músicas e escale os integrantes das contas cadastradas. Cada pessoa responde com a própria conta. Em **Programar o mês**, escolha um dia fixo da semana e a equipe.
+6. No **Estúdio**, selecione a música e importe os arquivos MP3, WAV ou outros formatos aceitos pelo navegador, todos alinhados desde o começo. Defina as partes em segundos e a letra opcional. Use fones ao gravar.
+
+Os dados compartilhados ficam em `.data/database.json` e os áudios em `.data/audio/`. Não apague essa pasta. Para backup completo, pare o servidor e copie `.data` para outro local. Restaure a pasta com o servidor parado. Reiniciar encerra as sessões: as contas entram novamente. A exportação da banda é para consulta; o restaurador local aceita backups locais no formato v3.
+
+Para executar em outro computador ou compartilhar na rede, defina `HOST=0.0.0.0`. Para um domínio público, configure `PUBLIC_ORIGIN` com a URL completa, por exemplo `https://louvor.suaigreja.org`, e coloque um proxy HTTPS na frente do Node. Use apenas uma instância do processo por pasta `.data`. Em rede local sem HTTPS, a gravação do microfone e as gravações locais por Web Locks podem ser bloqueadas pelo navegador; localhost funciona.
+
+```powershell
+$env:HOST = '0.0.0.0'
+$env:PUBLIC_ORIGIN = 'https://louvor.suaigreja.org'
+npm start
+```
+
+Para Docker: `docker build -t louvor-livre .` e `docker run --rm -p 4176:4176 -v louvor-dados:/app/.data louvor-livre`. Configure `PUBLIC_ORIGIN` quando usar um domínio público. A imagem não contém os dados locais nem chaves.
+
+O HTML autônomo continua disponível. Hospedagem estática oferece o modo local; contas, conversas e compartilhamento de faixas exigem o servidor Node. Os arquivos gerados em `dist/server` devem ser reconstruídos ao editar os fontes.
+
+## Cobertura e limites
+
+### Novidades da versão 0.2.0
+
+- Visual renovado em azul, com navegação responsiva, temas claro/escuro e estúdio com faixas coloridas.
+- Linha do tempo com cursor, zoom, encaixe nas batidas, repetição de intervalo, mover, cortar, aparar e volume por trecho. Os originais ficam preservados; as edições são salvas como arranjo. **Ajustar trecho** oferece os mesmos valores pelo teclado. **Desfazer** vale durante a sessão; **Restaurar original** continua disponível ao reabrir.
+- Barra de reprodução com início, voltar/avançar 5 segundos, velocidade e volume geral. Preferências de volume, pan, mudo e solo ficam neste navegador por faixa.
+- Demonstração instrumental original de 12 segundos, gerada localmente. **Ouvir demonstração** adiciona três faixas à música selecionada; elas podem ser removidas nas opções de cada faixa.
+- Partes com formulário de início/fim, nome e letra. O editor de tempos em texto continua disponível em opções avançadas.
+- Capa da música, abas Cifra/Letra e atalho para áudio e vozes. As capas enviadas são reduzidas no navegador e seguem no backup.
+- **Ensaiei** por música do repertório, percentual de preparação e progresso por integrante. No modo banda, cada integrante marca a própria preparação; mudanças de tom, cifra ou partes invalidam a marcação anterior.
+- **Sugerir equipe** considera funções, indisponibilidades e carga mensal. A sugestão é revisada antes de substituir a escala.
+- Exportação REAPER leva também os cortes, posições e volumes dos trechos editados.
+
+Consulte [ANALISE-LOUVOR-STUDIO.md](ANALISE-LOUVOR-STUDIO.md) para o levantamento das funções públicas do software de referência e as diferenças desta versão 0.2.0. A exportação REAPER gera RPP e WAV; não é uma implementação completa do LS Live. A velocidade do mixer altera também o tom do áudio. Gravações podem exigir ajuste manual de latência; não há processamento automático de voz.
+
+O código está sob [MIT](LICENSE). Letras, gravações e multitracks importadas mantêm suas próprias licenças. O guia de IA existente é opcional e depende da API configurada pelo operador; os demais recursos funcionam sem serviços pagos.
+
+## Recursos originais preservados
+
+Abra `Abrir-Louvor.cmd` no Windows para usar o aplicativo no navegador. Com Node.js instalado, o atalho usa o endereço local fixo. Também é possível abrir `Louvor.html` diretamente. Use sempre a mesma forma de abrir para acessar os dados que salvou.
+
+## Editar e publicar
+
+Na pasta `site`, execute `node build.js` para reconstruir o HTML autônomo, a versão do servidor e a pasta estática `dist/public`. Execute `npm start` para testar em http://127.0.0.1:4176.
+
+Para publicar no Netlify, use a pasta `site` como diretório base, `node build.js` como comando de build e `dist/public` como diretório de publicação. A pasta contém um único index.html com o aplicativo completo.
+
+## Dados e impressão
+
+No modo local, as músicas, os encontros e a equipe ficam no armazenamento do navegador. Use Backup e restauração para transferir dados entre computadores ou antes de trocar de endereço. No modo banda, esses dados ficam no servidor. O uso do vídeo do YouTube e das buscas de referência depende de internet.
+
+Na aba Imprimir, selecione de uma a oito músicas. As setas também permitem mudar a ordem pelo teclado ou celular. A prévia, a impressão e o PDF usam o mesmo cálculo de duas colunas em A4. No diálogo da impressora, use papel A4, escala de 100% e desative os cabeçalhos e rodapés do navegador, caso estejam ativos.
+## Guia de guitarra por seção
+
+Abra uma música ou inicie um ensaio e expanda **Guia de guitarra**. As sugestões locais funcionam inclusive no HTML offline. Use marcas como `[Introdução]`, `[Verso]`, `[Refrão]`, `[Ponte]` e `[Solo]` na cifra. Os modos Simplificado e Completo respeitam o tom, o capotraste e as mudanças de acorde. Na programação, as sugestões usam o tom escolhido para aquele culto.
+
+Para habilitar **Personalizar com IA** no servidor local, defina `OPENAI_API_KEY` no ambiente do processo Node e reinicie o app. A geração exige uma conta autenticada da banda. É possível configurar `OPENAI_MODEL` com um modelo que aceite JSON Schema em Chat Completions. O padrão é `gpt-4.1-mini`. A chave fica no servidor. Faça a configuração no seu computador, sem incluir a chave no código ou no HTML.
+
+Ao clicar no botão, o servidor envia a cifra, o título, os tons, o modo, o capo, o BPM e a sequência de seções à API. A resposta validada fica salva junto à versão da música e segue no backup. Uma alteração na cifra ou nos ajustes permite gerar um guia atualizado. A publicação estática oferece as sugestões locais e exibe guias de IA previamente salvos em backup.
+## Cifra Club e combinados
+
+Em Nova música, cole o endereço de uma música para sugerir título e artista e criar o vínculo. No painel Cifra Club, escolha Principal, Guitarra, Baixo ou Simplificada. A opção Guitarra usa a cifra principal até você associar um link específico da mesma música. Para cadastrar uma variação, cole seu endereço em Editar música e escolha a versão correspondente.
+
+O painel tenta mostrar a página oficial dentro do Louvor. A disponibilidade de cada versão e a exibição incorporada dependem do Cifra Club. O botão externo abre o mesmo endereço. Para usar transposição, impressão em duas colunas e orientações, escolha Adicionar cifra local na versão desejada e carregue um TXT ou um HTML da página salvo no aparelho. Somente o arquivo escolhido é lido.
+
+Em Combinados da banda, escolha uma seção da cifra ou escreva o nome dela. Ocorrências repetidas podem ter combinados diferentes. Os registros ficam na versão local da música e aparecem durante os ensaios e nos backups.
