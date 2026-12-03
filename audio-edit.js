@@ -10,7 +10,7 @@ function validateAudioEdits(edits,sourceDuration=3600){
  }
  return edits;
 }
-function snapAudioTime(seconds,bpm,enabled){const beat=60/(Number(bpm)||120);return Math.max(0,enabled?Math.round(seconds/beat)*beat:seconds)}
+function snapAudioTime(seconds,bpm,enabled,offset=0){const beat=60/(Number(bpm)||120);return Math.max(0,enabled?offset+Math.round((seconds-offset)/beat)*beat:seconds)}
 function splitAudioClip(edits,id,time){
  const next=structuredClone(edits),index=next.clips.findIndex(c=>c.id===id),clip=next.clips[index];
  if(!clip||time<=clip.start+.02||time>=clip.start+clip.duration-.02)throw Error('Escolha um ponto dentro do trecho para cortar.');

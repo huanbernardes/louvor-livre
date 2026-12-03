@@ -56,6 +56,7 @@ function validate(data){
    if(s.cover!==undefined&&(!str(s.cover,180000)||s.cover&&!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s.cover)))throw Error('Capa da música inválida.');
    if(s.studio!==undefined&&(!obj(s.studio)||!Array.isArray(s.studio.sections)||s.studio.sections.length>100||s.studio.sections.some((p,i)=>!obj(p)||!Number.isFinite(p.start)||!Number.isFinite(p.end)||p.start<0||p.end<=p.start||p.end>86400||!str(p.name,100)||!str(p.text||'',5000)||(i&&p.start<s.studio.sections[i-1].end))))throw Error('Partes do estúdio inválidas.');
    if(!str(s.title,250)||!s.title.trim()||!str(s.artist,250)||!str(s.tag,100)||!str(s.path,500)||(s.path&&!/^\/[\w-]+\/[\w-]+\/$/.test(s.path))||!goodKey(s.target)||!Object.hasOwn(clubViews,s.version)||!obj(s.versions)||!Object.hasOwn(s.versions,s.version))throw Error('Há uma música inválida no arquivo.');
+   if(s.studio?.grid!==undefined){const g=s.studio.grid;if(!obj(g)||!Number.isInteger(g.beats)||g.beats<1||g.beats>12||!Number.isFinite(g.offset)||g.offset<0||g.offset>3600)throw Error('Grade de tempo inválida.');}
    if(s.bpm!=null&&(!Number.isInteger(s.bpm)||s.bpm<1||s.bpm>400))throw Error('BPM inválido no arquivo.');
    if(s.capo!=null&&(!Number.isInteger(s.capo)||s.capo<0||s.capo>11))throw Error('Capotraste inválido no arquivo.');
    if(s.youtube!=null&&!str(s.youtube,2000))throw Error('Referência de vídeo inválida no arquivo.');

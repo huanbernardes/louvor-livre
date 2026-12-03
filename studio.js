@@ -4,8 +4,9 @@ function audioDatabase(){return new Promise((resolve,reject)=>{const req=indexed
 async function localAudio(mode,operation){const connection=await audioDatabase();try{return await new Promise((resolve,reject)=>{const tx=connection.transaction('tracks',mode);const req=operation(tx.objectStore('tracks'));tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error||Error('Falha ao salvar áudio.'));tx.onerror=()=>reject(tx.error)})}finally{connection.close()}}
 async function studioTracks(songId){return bandSession?bandApi('/media?songId='+encodeURIComponent(songId)):(await localAudio('readonly',s=>s.getAll())).filter(t=>t.songId===songId)}
 async function studioBlob(track){if(track.blob)return track.blob;const answer=await fetch('/api/band/audio/'+track.id);if(!answer.ok)throw Error('Não foi possível carregar a faixa.');return answer.blob()}
+function studioAudioLimit(online=Boolean(bandSession)){return online?(bandSession?.capabilities?.maximumAudioBytes||150*1024*1024):150*1024*1024}
 async function studioSave(track,online=Boolean(bandSession)){
- if(!track.blob?.size||track.blob.size>150*1024*1024)throw Error('A faixa precisa ter áudio e no máximo 150 MB.');
+ const limit=studioAudioLimit(online);if(!track.blob?.size||track.blob.size>limit)throw Error('A faixa precisa ter áudio e no máximo '+Math.floor(limit/1000000)+' MB neste armazenamento.');
  if(!online)return localAudio('readwrite',s=>s.put(track));
  if(bandSession?.capabilities?.directUploads){
   const prepared=await bandApi('/media/prepare',{method:'POST',body:{songId:track.songId,name:track.name,singer:track.singer||'',vocal:track.vocal||'',size:track.blob.size,type:track.blob.type}});

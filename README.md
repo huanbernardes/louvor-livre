@@ -70,6 +70,14 @@ No modo local, as músicas, os encontros e a equipe ficam no armazenamento do na
 Na aba Imprimir, selecione de uma a oito músicas. As setas também permitem mudar a ordem pelo teclado ou celular. A prévia, a impressão e o PDF usam o mesmo cálculo de duas colunas em A4. No diálogo da impressora, use papel A4, escala de 100% e desative os cabeçalhos e rodapés do navegador, caso estejam ativos.
 
 Use **Adicionar cifra** ou **Editar cifra** na própria fila para colar o texto ou carregar um TXT/HTML salvo. Ao salvar, a prévia mantém a seleção, a ordem, as configurações da folha e os tons de cada ocorrência no repertório. A alteração fica na versão escolhida da música. Um aviso lista as músicas que ainda estão sem cifra local e ficarão fora do PDF.
+## Click e exportação multitrack
+
+No Estúdio, abra o botão de **BPM e grade**, informe o BPM original, quantas batidas há em cada compasso e o segundo da primeira batida. No modo banda, o líder salva esses ajustes. O encaixe, as linhas e os números dos compassos usam essa grade manual; ela não detecta mudanças de andamento. Ative **Click** e ajuste seu volume para ensaiar com o metrônomo. O click acompanha início, salto, pausa, loop e velocidade, e sai junto com as faixas no master/fone.
+
+Em **Exportar mix WAV**, escolha a música inteira, uma parte ou o intervalo em repetição (exportado uma vez). O arquivo respeita edições, pan, volume, mudo, solo e saída geral. O padrão usa velocidade original e proteção contra saturação; você pode escolher a velocidade do ensaio e incluir o click gerado. A exportação é estéreo PCM 16 bits/44,1 kHz, com até dez minutos por vez, feita no aparelho. O botão **Baixar faixas** continua baixando os originais separados. Alterar a velocidade ainda altera também a afinação.
+
+A gravação de voz começa desde o início, sem loop e em 1×. Isso preserva a linha de tempo original, mas a latência do microfone ainda precisa de validação/ajuste manual. No carregamento, uma faixa inválida é indicada sem bloquear as demais; ela fica fora da reprodução e da exportação.
+
 ## Guia de guitarra por seção
 
 Abra uma música ou inicie um ensaio e expanda **Guia de guitarra**. As sugestões locais funcionam inclusive no HTML offline. Use marcas como `[Introdução]`, `[Verso]`, `[Refrão]`, `[Ponte]` e `[Solo]` na cifra. Os modos Simplificado e Completo respeitam o tom, o capotraste e as mudanças de acorde. Na programação, as sugestões usam o tom escolhido para aquele culto.

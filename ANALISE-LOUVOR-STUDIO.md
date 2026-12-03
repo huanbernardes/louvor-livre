@@ -1,9 +1,14 @@
 # Análise do Louvor Studio e cobertura do Louvor Livre
 
-Referências consultadas em 1 de dezembro de 2026:
+Referências públicas consultadas em 1 e 2 de dezembro de 2026:
 
 - https://louvorstudio.app.br/
 - https://louvorstudio.app.br/ls-live/
+- https://louvorstudio.app.br/blog/ensaio-com-multitrack-em-casa/
+- https://louvorstudio.app.br/blog/click-e-grade/
+- https://louvorstudio.app.br/blog/tom-e-andamento-para-ensaiar/
+- https://louvorstudio.app.br/blog/multitrack-da-banda/
+- https://louvorstudio.app.br/blog/ensaio-sem-internet/
 
 A análise usa as telas públicas e a descrição funcional desses endereços. Não foi disponibilizado o código-fonte do Louvor Studio nem acesso a uma conta autenticada. A implementação amplia o projeto do usuário nesta pasta. O código, a marca, as imagens e as faixas comerciais do serviço de referência não foram importados.
 
@@ -18,9 +23,11 @@ A análise usa as telas públicas e a descrição funcional desses endereços. N
 | Confirmação, recusa e pedido de troca | Respostas individuais com observação; líder acompanha o estado de cada integrante; troca é uma solicitação, a atribuição é feita pelo líder |
 | Indisponibilidade por data | Integrante registra e remove; líder consulta |
 | Criar agenda mensal fixa | Geração pelo dia da semana, mês, horário e equipe; ignora encontros já existentes e pessoas indisponíveis |
-| Faixas separadas por instrumento | Importação de arquivos; IndexedDB no modo local, armazenamento em disco no modo banda |
+| Faixas separadas por instrumento | Importação de arquivos; IndexedDB no modo local; bucket privado Supabase na Vercel ou disco no servidor próprio |
 | Mixer multitrack | Um relógio de Web Audio para todas as faixas; volume, pan, mudo e solo |
 | Partes e repetição | Marcadores em segundos, salto, repetição e letra por parte |
+| Click e grade | Click gerado no mesmo relógio do mixer; BPM fixo, batidas por compasso e primeira batida configuráveis; encaixe e régua acompanham esses valores. Não detecta as batidas de uma faixa de click |
+| Exportar mix | WAV estéreo da música ou de uma parte, com edições e mixer, velocidade escolhida, click opcional e redução de picos; até dez minutos por exportação |
 | Forma de onda | Prévia desenhada a partir do áudio decodificado |
 | Estudo por velocidade | 0,5× a 1,5×; altera também a afinação. Não há algoritmo de time stretching independente |
 | Gravar voz sobre a música | MediaRecorder do navegador, desde o início da música; exige microfone e contexto seguro; usar fones. Sem compensação automática da latência do dispositivo |
@@ -31,19 +38,19 @@ A análise usa as telas públicas e a descrição funcional desses endereços. N
 | Usar no celular e computador | Interface responsiva no navegador; gravação requer localhost ou HTTPS |
 | Cifras e ensaio sem internet | HTML autônomo e áudio importado no navegador; a conta compartilhada precisa de conexão ao servidor |
 | Impressão/PDF, guia de guitarra e combinados | Recursos existentes preservados |
-| Backup | JSON local de cifras/equipe/programações/partes; exportação dos dados da banda; backup completo do servidor é a pasta `.data` |
+| Backup | JSON local de cifras/equipe/programações/partes; exportação dos dados da banda; backup completo depende da instalação: `.data` no servidor próprio; banco e bucket na nuvem |
 | LS Live / REAPER | Exportação de repertório em `.rpp` e WAV, com faixas sequenciadas, intervalo de 12 segundos e marcadores das partes. Não equivale à extensão LS Live |
 
 ## Diferenças ainda abertas
 
-- Não há biblioteca licenciada de multitracks, capas ou catálogo do serviço original. A equipe importa seu próprio conteúdo.
+- A equipe importa seu próprio conteúdo; não foi incorporado catálogo de áudio ou imagens de terceiros. O serviço de referência também informa que não vende multitracks.
 - Não há aplicativo nativo para iOS/Android, publicação em lojas ou sincronização offline da banda.
 - Não há transposição de áudio independente da velocidade nem ajuste automático de latência das gravações.
 - A exportação REAPER não implementa download automático no REAPER, controle MIDI, fila de partes no fim do compasso, saídas físicas por instrumento, pads de transição, controle remoto ou sincronização de volta ao site.
 - O projeto REAPER é gerado pelo código e testado estruturalmente; reprodução no REAPER e saídas da mesa precisam de validação com o equipamento real.
 - As contas usam uma banda por conta. Não há recuperação de senha por e-mail, transferência de liderança ou painel administrativo de contas nesta versão.
-- O servidor grava JSON atomicamente e atende uma instância de Node por pasta de dados. Não é uma arquitetura distribuída; backups e HTTPS são responsabilidade da instalação.
-- A exportação completa da banda serve para consulta; para recuperação integral do servidor, restaure `.data` com o processo parado. O importador JSON local espera o formato local v3.
+- Na Vercel, banco e áudios usam Supabase separado do Açaí, sessões persistidas e concorrência com CAS. No servidor próprio, o JSON é gravado atomicamente e exige uma instância Node por pasta `.data`. Não há recuperação automática de conta nem sincronização de áudio offline da banda.
+- A exportação JSON da banda não inclui os arquivos de áudio. Para recuperação integral, guarde também o bucket da nuvem ou a pasta `.data` da instalação própria. O importador JSON local espera o formato local v3.
 
 Esta é a versão 0.2.0: uma base funcional aberta, com a cobertura acima, e não uma equivalência integral certificada com as áreas privadas do produto de referência.
 
@@ -64,8 +71,34 @@ Esta é a versão 0.2.0: uma base funcional aberta, com a cobertura acima, e nã
 | Você está como instrumento | Função cadastrada do integrante no painel de preparação |
 | Gerar equipe | Sugestão por função, disponibilidade e distribuição de carga mensal, com revisão antes de aplicar. Não usa IA nem inventa músicos |
 
-Os cortes e deslocamentos são metadados, sem substituir o arquivo de áudio. A exportação RPP inclui posições, recortes e ganhos. Os downloads individuais ainda entregam os arquivos originais; não há exportação de um mix estéreo renderizado. O histórico de desfazer fica na sessão atual, e a restauração do original funciona também depois de reabrir o estúdio. As imagens foram usadas como referência; não foram incorporadas como artes do aplicativo.
+Os cortes e deslocamentos são metadados, sem substituir o arquivo de áudio. A exportação RPP inclui posições, recortes e ganhos. Os downloads individuais entregam os arquivos originais. O botão Exportar mix WAV gera um mix estéreo com as edições, volumes, pan, solo e mudo, da música inteira ou de uma parte. O histórico de desfazer fica na sessão atual, e a restauração do original funciona também depois de reabrir o estúdio. As imagens foram usadas como referência; não foram incorporadas como artes do aplicativo.
 
 ## Validação
 
 Execute `npm test` para reconstruir e rodar os testes. A suíte cobre regressões de armazenamento e guia de guitarra, autenticação, origem das requisições, papéis, conflitos de edição, isolamento de bandas, aprovação de vozes e funcionamento do relógio/solo/loop do mixer. A validação visual e de interação é feita separadamente no navegador. Testes automatizados não substituem escuta, gravação em um microfone real ou uso de REAPER e mesa de som.
+
+## Continuidade multitrack — 2 de dezembro de 2026
+
+A comparação abaixo cruza o código atual com os textos públicos do produto. Funções anunciadas não equivalem a testes na área privada. Não houve login na conta do serviço de referência. O artigo de tom/andamento descreve o recurso no Android; o LS Live descreve processamento independente no REAPER.
+
+| Prioridade | Lacuna ou etapa | Estado após esta entrega |
+| --- | --- | --- |
+| Entregue | Click para músicas sem faixa de metrônomo | Síntese local com acento por compasso; segue pausa, salto, loop e velocidade no mesmo relógio das faixas. Sai pelo master e não separa saídas físicas |
+| Entregue | Ajustar BPM e primeira batida | Grade manual salva por música; líder edita no modo banda, integrantes usam a grade compartilhada. Uma alteração da grade invalida a preparação anterior no servidor |
+| Entregue | Mix para estudo fora do aplicativo | WAV PCM estéreo 44,1 kHz/16 bits, intervalo ou música, proteção de pico opcional. Não depende de downloads múltiplos nem altera originais |
+| Entregue | Robustez ao preparar o ensaio | Falha em uma faixa não impede carregar as demais; aviso identifica o que não entrou no mix. Importação respeita o limite retornado pelo servidor (50 MB na nuvem atual) |
+| Entregue | Gravação sobre a base original | Começa sem loop, em 1×, desde o início. Não compensa a latência do microfone |
+| P1 | Tom independente da velocidade | Continua ausente. Próxima etapa de DSP: escolher componente aberto com licença compatível, sincronizar stems e medir qualidade/latência antes de prometer tom do culto |
+| P1 | Grade extraída da faixa de click | Continua ausente. Referência anuncia batidas reais e andamento variável; nossa grade usa BPM fixo. Exige identificar a faixa, detectar pulsos e permitir corrigir os marcadores |
+| P1 | Cache offline da banda | Áudio local já fica no IndexedDB. Falta baixar repertório da nuvem com estado por música, gestão de espaço e fila de gravações para enviar depois |
+| P2 | Gerenciar stems | Há importação, exclusão, edições e restauração do arranjo. Falta renomear/substituir áudio preservando vínculos e desfazer exclusão |
+| P2 | Compressão antes do envio | Mantém o arquivo enviado. A referência anuncia WAV/M4A para MP3 no site; falta conversão opcional e estimativa de espaço, respeitando o limite da nuvem |
+| P2 | Voz com melhor alinhamento | Falta medir/ajustar atraso de gravação e validar com microfone/fone reais; o início original corrigido não elimina latência |
+| P3 | Fluxo ao vivo equivalente ao LS Live | RPP básico já existe. Faltam fila de partes na virada, MIDI, saídas por instrumento, pads, controle remoto e sincronização REAPER/site |
+
+### Evidências desta etapa
+
+- Testes automatizados do click: entrada com silêncio, posições das batidas e acentos, mesmo início/loop/velocidade das faixas, interrupção na pausa e fechamento.
+- Testes do WAV: regras de solo/mudo, limites de intervalo, pan, ganho geral, velocidade, PCM estéreo e proteção de picos. No navegador, áudio sintético confirmou silêncio antes do trecho movido, canal direito zerado com pan à esquerda e amplitude esperada no canal esquerdo.
+- Interface testada em 390 px, sem overflow horizontal da página e com os novos botões de 44 px. Conferidos formulário de BPM, persistência ao recarregar e exportação de uma passagem do loop.
+- Os testes usam dados e sons descartáveis. Não comprovam escuta humana, gravação com microfone físico, qualidade em mesas de som ou execução no REAPER.
