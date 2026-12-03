@@ -68,6 +68,8 @@ Para publicar no Netlify, use a pasta `site` como diretório base, `node build.j
 No modo local, as músicas, os encontros e a equipe ficam no armazenamento do navegador. Use Backup e restauração para transferir dados entre computadores ou antes de trocar de endereço. No modo banda, esses dados ficam no servidor. O uso do vídeo do YouTube e das buscas de referência depende de internet.
 
 Na aba Imprimir, selecione de uma a oito músicas. As setas também permitem mudar a ordem pelo teclado ou celular. A prévia, a impressão e o PDF usam o mesmo cálculo de duas colunas em A4. No diálogo da impressora, use papel A4, escala de 100% e desative os cabeçalhos e rodapés do navegador, caso estejam ativos.
+
+Use **Adicionar cifra** ou **Editar cifra** na própria fila para colar o texto ou carregar um TXT/HTML salvo. Ao salvar, a prévia mantém a seleção, a ordem, as configurações da folha e os tons de cada ocorrência no repertório. A alteração fica na versão escolhida da música. Um aviso lista as músicas que ainda estão sem cifra local e ficarão fora do PDF.
 ## Guia de guitarra por seção
 
 Abra uma música ou inicie um ensaio e expanda **Guia de guitarra**. As sugestões locais funcionam inclusive no HTML offline. Use marcas como `[Introdução]`, `[Verso]`, `[Refrão]`, `[Ponte]` e `[Solo]` na cifra. Os modos Simplificado e Completo respeitam o tom, o capotraste e as mudanças de acorde. Na programação, as sugestões usam o tom escolhido para aquele culto.
