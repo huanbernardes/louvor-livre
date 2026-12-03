@@ -22,22 +22,23 @@ function bindStudioTools({song,session,alive,clock,drawRuler,run}){
   for(const [i,s] of (music(song.id)?.studio?.sections||[]).entries())if(s.end<=mixer.duration)ranges.push({id:'part-'+i,name:s.name,start:s.start,end:s.end});
   const el=form('Exportar mix em WAV','<p>O arquivo estéreo inclui cortes, posições, volumes, pan, mudo, solo e saída geral. A exportação roda no seu aparelho e não altera os originais.</p>'+
    picker('Trecho','range',ranges.map(r=>opt(r.id,r.name,'all')).join(''))+
+   picker('Tom do áudio','semitones',opt('0','Original','0')+(mixer.semitones?opt(String(mixer.semitones),'Como estou ensaiando ('+(mixer.semitones>0?'+':'')+mixer.semitones+' semitons)','0'):''))+
    picker('Velocidade','rate',opt('1','Original (1×)','1')+(mixer.rate!==1?opt(String(mixer.rate),'Como estou ensaiando ('+mixer.rate+'×)','1'):''))+
    '<label class="check"><input type="checkbox" name="protect" checked>Reduzir o volume se o mix ultrapassar o limite do WAV</label>'+
    (mixer.metronome?.enabled?'<label class="check"><input type="checkbox" name="click">Incluir click gerado no arquivo</label>':'')+
-   '<p>WAV PCM de 16 bits, estéreo, 44,1 kHz. Até dez minutos por exportação. Alterar a velocidade também altera a afinação.</p>',async f=>{
+   '<p>WAV PCM de 16 bits, estéreo, 44,1 kHz. Até dez minutos por exportação. Tom e velocidade são processados separadamente. Click/guia marcados como não transpor mantêm o tom original.</p>',async f=>{
     if(session.recording||session.busy||session.exporting||!alive())throw Error('Aguarde a operação atual do estúdio.');
     const range=ranges.find(r=>r.id===f.range);if(!range)throw Error('Escolha um trecho.');
-    const active=saveContext();session.exporting=true;clock();$('formError').textContent='Gerando o áudio… Aguarde antes de fechar esta janela.';
+    const active=saveContext(),controller=new AbortController(),cancel=()=>controller.abort();session.exportController=controller;dialog.addEventListener('close',cancel,{once:true});session.exporting=true;clock();$('formError').textContent='Gerando o áudio… Aguarde antes de fechar esta janela.';
     try{
      // Yield once so the pending state is visible before allocating the offline graph.
      await new Promise(resolve=>setTimeout(resolve,30));if(!active()||!alive())return;
-     const result=await studioRenderMix(mixer,{start:range.start,end:range.end,rate:Number(f.rate),protect:f.protect==='on',click:f.click==='on'});
+     const result=await studioRenderMix(mixer,{start:range.start,end:range.end,rate:Number(f.rate),protect:f.protect==='on',click:f.click==='on',independent:true,semitones:Number(f.semitones),signal:controller.signal,progress:percent=>{if(active()&&alive())$('formError').textContent='Preparando o áudio · '+percent+'%'}});
      if(!active()||!alive())return;
      saveBlob(result.blob,(song.title+' - '+range.name).replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').slice(0,180)+'.wav');dialog.close();
      const detail=result.scale<1?' O volume foi reduzido para evitar saturação.':result.peak>1?' O mix excedeu o limite; reduza os volumes ou ative a proteção.':'';
      notice('Mix WAV exportado.'+detail);
-    }finally{session.exporting=false;if(alive())clock()}
+    }finally{dialog.removeEventListener('close',cancel);session.exportController=null;session.exporting=false;if(alive())clock()}
    },'Gerar e baixar WAV');
   el.elements.range.focus();
  };

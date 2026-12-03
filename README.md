@@ -2,7 +2,7 @@
 
 **Site:** https://louvor-livre.vercel.app · **Código:** https://github.com/huanbernardes/louvor-livre
 
-Aplicativo open source para ministérios de louvor. Amplia este projeto com estúdio multitrack, gravação de vozes, contas da banda, convites, mensagens, mural, confirmações e geração mensal de escalas. Licença MIT; sem assinatura e sem dependências npm de produção. Node.js 22 ou superior.
+Aplicativo open source para ministérios de louvor. Amplia este projeto com estúdio multitrack, gravação de vozes, contas da banda, convites, mensagens, mural, confirmações e geração mensal de escalas. Aplicativo MIT; motor de áudio SoundTouchJS sob MPL-2.0 (veja vendor/README.md). Sem assinatura e sem instalação de dependências npm de produção. Node.js 22 ou superior.
 
 ## Iniciar
 
@@ -49,7 +49,7 @@ O HTML autônomo continua disponível. Hospedagem estática oferece o modo local
 - **Sugerir equipe** considera funções, indisponibilidades e carga mensal. A sugestão é revisada antes de substituir a escala.
 - Exportação REAPER leva também os cortes, posições e volumes dos trechos editados.
 
-Consulte [ANALISE-LOUVOR-STUDIO.md](ANALISE-LOUVOR-STUDIO.md) para o levantamento das funções públicas do software de referência e as diferenças desta versão 0.2.0. A exportação REAPER gera RPP e WAV; não é uma implementação completa do LS Live. A velocidade do mixer altera também o tom do áudio. Gravações podem exigir ajuste manual de latência; não há processamento automático de voz.
+Consulte [ANALISE-LOUVOR-STUDIO.md](ANALISE-LOUVOR-STUDIO.md) para o levantamento das funções públicas do software de referência e as diferenças desta versão 0.2.0. A exportação REAPER gera RPP e WAV; não é uma implementação completa do LS Live. O mixer oferece tom e velocidade independentes para estudo, com preparação local em segundo plano. Gravações podem exigir ajuste manual de latência; não há processamento automático de voz.
 
 O código está sob [MIT](LICENSE). Letras, gravações e multitracks importadas mantêm suas próprias licenças. O guia de IA existente é opcional e depende da API configurada pelo operador; os demais recursos funcionam sem serviços pagos.
 
@@ -74,9 +74,19 @@ Use **Adicionar cifra** ou **Editar cifra** na própria fila para colar o texto 
 
 No Estúdio, abra o botão de **BPM e grade**, informe o BPM original, quantas batidas há em cada compasso e o segundo da primeira batida. No modo banda, o líder salva esses ajustes. O encaixe, as linhas e os números dos compassos usam essa grade manual; ela não detecta mudanças de andamento. Ative **Click** e ajuste seu volume para ensaiar com o metrônomo. O click acompanha início, salto, pausa, loop e velocidade, e sai junto com as faixas no master/fone.
 
-Em **Exportar mix WAV**, escolha a música inteira, uma parte ou o intervalo em repetição (exportado uma vez). O arquivo respeita edições, pan, volume, mudo, solo e saída geral. O padrão usa velocidade original e proteção contra saturação; você pode escolher a velocidade do ensaio e incluir o click gerado. A exportação é estéreo PCM 16 bits/44,1 kHz, com até dez minutos por vez, feita no aparelho. O botão **Baixar faixas** continua baixando os originais separados. Alterar a velocidade ainda altera também a afinação.
+Em **Exportar mix WAV**, escolha a música inteira, uma parte ou o intervalo em repetição (exportado uma vez). O arquivo respeita edições, pan, volume, mudo, solo e saída geral. O padrão usa velocidade original e proteção contra saturação; você pode escolher a velocidade do ensaio e incluir o click gerado. A exportação é estéreo PCM 16 bits/44,1 kHz, com até dez minutos por vez, feita no aparelho. O botão **Baixar faixas** continua baixando os originais separados. Os controles de tom e velocidade são independentes. Consulte os detalhes abaixo.
 
 A gravação de voz começa desde o início, sem loop e em 1×. Isso preserva a linha de tempo original, mas a latência do microfone ainda precisa de validação/ajuste manual. No carregamento, uma faixa inválida é indicada sem bloquear as demais; ela fica fora da reprodução e da exportação.
+
+## Tom e velocidade independentes
+
+No Estúdio, escolha **Tom do áudio** (−6 a +6 semitons) e **Velocidade** (0,5×, 0,75×, 1×, 1,25× ou 1,5×). O aplicativo prepara as faixas em segundo plano, mostra o progresso e retoma a reprodução se ela estava tocando. O botão **Cancelar processamento** interrompe a preparação e mantém o ajuste anterior, com a reprodução pausada. **Tom e velocidade originais** restaura 0 semitons/1×.
+
+Nas opções de cada faixa, marque **Não transpor (click/guia)** para preservar seu tom ao mudar os instrumentos. A preferência é local, por faixa, como volume e solo. Essa opção não identifica nem cria voz guia automaticamente. Mudanças de velocidade preservam a afinação dessa faixa também.
+
+A exportação WAV permite escolher tom original ou do ensaio, além da velocidade, independentemente. A gravação de voz volta a 0 semitons/1× e sem loop. Nenhum desses ajustes substitui os arquivos enviados, muda os acordes da cifra ou altera o tom combinado do culto. O controle é relativo ao áudio importado; não deduz o tom real das multitracks a partir da cifra.
+
+O processamento usa SoundTouchJS 2.1.1 incorporado no HTML, sem CDN, e aceita áudio mono/estéreo. Precisa de Web Workers e memória adicional; cada preparação é limitada a 256 MiB de novos buffers e a dois minutos de execução por faixa. O cache é da sessão. Em erro/cancelamento, não aplica metade das faixas; ao editar um arranjo, a faixa alterada é preparada novamente. Mudanças grandes podem alterar timbre e transientes; os testes sintéticos não substituem escuta das multitracks reais. Fontes, versões e licença: [vendor/README.md](vendor/README.md).
 
 ## Guia de guitarra por seção
 

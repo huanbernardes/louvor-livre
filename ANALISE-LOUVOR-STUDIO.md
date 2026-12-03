@@ -29,7 +29,7 @@ A análise usa as telas públicas e a descrição funcional desses endereços. N
 | Click e grade | Click gerado no mesmo relógio do mixer; BPM fixo, batidas por compasso e primeira batida configuráveis; encaixe e régua acompanham esses valores. Não detecta as batidas de uma faixa de click |
 | Exportar mix | WAV estéreo da música ou de uma parte, com edições e mixer, velocidade escolhida, click opcional e redução de picos; até dez minutos por exportação |
 | Forma de onda | Prévia desenhada a partir do áudio decodificado |
-| Estudo por velocidade | 0,5× a 1,5×; altera também a afinação. Não há algoritmo de time stretching independente |
+| Estudo por velocidade | 0,5× a 1,5×, mantendo afinação; tom separado de −6 a +6 semitons. Preparação local com SoundTouchJS 2.1.1 em worker, para estudo |
 | Gravar voz sobre a música | MediaRecorder do navegador, desde o início da música; exige microfone e contexto seguro; usar fones. Sem compensação automática da latência do dispositivo |
 | Vozes por naipe e liberação pelo líder | Naipe e cantor na faixa; no servidor, autor e líder acessam a voz pendente; outros integrantes somente após aprovação |
 | Conversa geral, de escala e mural | Mensagens separadas por encontro ou banda; líder fixa avisos; autor/líder excluem |
@@ -45,7 +45,7 @@ A análise usa as telas públicas e a descrição funcional desses endereços. N
 
 - A equipe importa seu próprio conteúdo; não foi incorporado catálogo de áudio ou imagens de terceiros. O serviço de referência também informa que não vende multitracks.
 - Não há aplicativo nativo para iOS/Android, publicação em lojas ou sincronização offline da banda.
-- Não há transposição de áudio independente da velocidade nem ajuste automático de latência das gravações.
+- Há transposição independente para estudo, com limites de memória e processamento. Não há compensação automática de latência nem validação de timbre/transientes com multitracks reais.
 - A exportação REAPER não implementa download automático no REAPER, controle MIDI, fila de partes no fim do compasso, saídas físicas por instrumento, pads de transição, controle remoto ou sincronização de volta ao site.
 - O projeto REAPER é gerado pelo código e testado estruturalmente; reprodução no REAPER e saídas da mesa precisam de validação com o equipamento real.
 - As contas usam uma banda por conta. Não há recuperação de senha por e-mail, transferência de liderança ou painel administrativo de contas nesta versão.
@@ -88,7 +88,7 @@ A comparação abaixo cruza o código atual com os textos públicos do produto. 
 | Entregue | Mix para estudo fora do aplicativo | WAV PCM estéreo 44,1 kHz/16 bits, intervalo ou música, proteção de pico opcional. Não depende de downloads múltiplos nem altera originais |
 | Entregue | Robustez ao preparar o ensaio | Falha em uma faixa não impede carregar as demais; aviso identifica o que não entrou no mix. Importação respeita o limite retornado pelo servidor (50 MB na nuvem atual) |
 | Entregue | Gravação sobre a base original | Começa sem loop, em 1×, desde o início. Não compensa a latência do microfone |
-| P1 | Tom independente da velocidade | Continua ausente. Próxima etapa de DSP: escolher componente aberto com licença compatível, sincronizar stems e medir qualidade/latência antes de prometer tom do culto |
+| Entregue em 03/12 | Tom independente da velocidade | SoundTouchJS 2.1.1 (MPL-2.0), preparação cancelável em worker, aplicação conjunta às faixas, exportação com tom/velocidade independentes e opção não transpor click/guia. A qualidade em material real ainda requer escuta; não deduz o tom dos arquivos pela cifra |
 | P1 | Grade extraída da faixa de click | Continua ausente. Referência anuncia batidas reais e andamento variável; nossa grade usa BPM fixo. Exige identificar a faixa, detectar pulsos e permitir corrigir os marcadores |
 | P1 | Cache offline da banda | Áudio local já fica no IndexedDB. Falta baixar repertório da nuvem com estado por música, gestão de espaço e fila de gravações para enviar depois |
 | P2 | Gerenciar stems | Há importação, exclusão, edições e restauração do arranjo. Falta renomear/substituir áudio preservando vínculos e desfazer exclusão |
@@ -102,3 +102,24 @@ A comparação abaixo cruza o código atual com os textos públicos do produto. 
 - Testes do WAV: regras de solo/mudo, limites de intervalo, pan, ganho geral, velocidade, PCM estéreo e proteção de picos. No navegador, áudio sintético confirmou silêncio antes do trecho movido, canal direito zerado com pan à esquerda e amplitude esperada no canal esquerdo.
 - Interface testada em 390 px, sem overflow horizontal da página e com os novos botões de 44 px. Conferidos formulário de BPM, persistência ao recarregar e exportação de uma passagem do loop.
 - Os testes usam dados e sons descartáveis. Não comprovam escuta humana, gravação com microfone físico, qualidade em mesas de som ou execução no REAPER.
+
+## Continuidade — 3 de dezembro de 2026
+
+A primeira prioridade de processamento foi implementada. A preparação mantém a quantidade de amostras e a linha do tempo original de cada stem; a velocidade continua sendo agendada no mesmo relógio de Web Audio. O processamento de afinação compensa a mudança de velocidade. Cada faixa pode excluir a transposição musical, preservando click e guia. Acentos/transientes podem mudar pelo algoritmo WSOLA; não se afirma equivalência de qualidade com DAWs ou coerência de fase entre stems separados.
+
+Os testes medem frequências, silêncio inicial/final, cauda, estéreo, cancelamento, cache e aplicação conjunta. No navegador, uma senoide de 440 Hz, a +3 semitons e 0,75×, gerou WAV de quatro segundos a aproximadamente 523 Hz, a partir de três segundos de fonte. Isso comprova a separação entre os ajustes nesse sinal, não a qualidade perceptiva em repertório real.
+
+### Ordem seguinte
+
+1. Grade extraída da faixa de click, com revisão manual e andamento variável.
+2. Cache offline dos repertórios da banda e gerenciamento do armazenamento.
+3. Voz guia por partes e contagem, alinhada à mesma grade/linha do tempo.
+4. Gerenciamento de stems, alinhamento de gravações e fluxo ao vivo/REAPER.
+
+### Voz guia solicitada pelo usuário (planejada, ainda não implementada)
+
+- Comandos como “intro”, “1, 2, 3, 4”, “verso 1” e “só teclado” são exemplos de conteúdo editável por música/parte, sem inventar o arranjo da banda.
+- Definir antecedência do aviso e contagem pelo BPM/grade, incluindo entrada no começo e antes de mudanças de seção. Saltos e loops precisam reposicionar os comandos.
+- Renderizar ou importar os avisos como áudio numa faixa própria, com volume, mudo e opção não transpor. Vozes de navegador disparadas por timers não garantem sincronismo e não serão tratadas como guia de palco pronta.
+- Prever prévia e exportação da guia, e depois roteamento separado de guia/click para o fone. Hoje todas as faixas saem pelo master; marcar não transpor não isola a saída física.
+- Locução pode começar por áudio gravado/importado pelo usuário; síntese automática será avaliada com vozes/licenças e funcionamento offline definidos. Não foi contratado serviço de voz nem usada voz clonada.

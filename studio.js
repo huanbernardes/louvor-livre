@@ -15,7 +15,7 @@ async function studioSave(track,online=Boolean(bandSession)){
  }
  const body=new FormData();for(const key of ['songId','name','singer','vocal'])body.set(key,String(track[key]||''));body.set('audio',track.blob,track.name);return bandApi('/media',{method:'POST',body});
 }
-function disposeStudio(){studioGeneration++;const current=studioSession;studioSession=null;if(!current)return;clearInterval(current.timer);current.cleanup?.();if(current.recorder?.state==='recording')current.recorder.stop();current.stream?.getTracks().forEach(t=>t.stop());current.mixer.close().catch(()=>{})}
+function disposeStudio(){studioGeneration++;const current=studioSession;studioSession=null;if(!current)return;clearInterval(current.timer);current.pitchController?.abort();current.exportController?.abort();current.cleanup?.();if(current.recorder?.state==='recording')current.recorder.stop();current.stream?.getTracks().forEach(t=>t.stop());current.mixer.close().catch(()=>{})}
 function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)}
 async function saveBandOrLocal(change){if(bandSession)return bandCommit(change);return commit(change)}
 async function studioUpdateEdits(record,edits){
