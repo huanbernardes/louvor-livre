@@ -57,6 +57,7 @@ function validate(data){
    if(s.studio!==undefined&&(!obj(s.studio)||!Array.isArray(s.studio.sections)||s.studio.sections.length>100||s.studio.sections.some((p,i)=>!obj(p)||!Number.isFinite(p.start)||!Number.isFinite(p.end)||p.start<0||p.end<=p.start||p.end>86400||!str(p.name,100)||!str(p.text||'',5000)||(i&&p.start<s.studio.sections[i-1].end))))throw Error('Partes do estúdio inválidas.');
    if(!str(s.title,250)||!s.title.trim()||!str(s.artist,250)||!str(s.tag,100)||!str(s.path,500)||(s.path&&!/^\/[\w-]+\/[\w-]+\/$/.test(s.path))||!goodKey(s.target)||!Object.hasOwn(clubViews,s.version)||!obj(s.versions)||!Object.hasOwn(s.versions,s.version))throw Error('Há uma música inválida no arquivo.');
    if(s.studio?.guide!==undefined)validateVoiceGuide(s.studio.guide);
+   if(s.studio?.package!==undefined)validatePackageInfo(s.studio.package);
    if(s.studio?.grid!==undefined){const g=s.studio.grid;if(!obj(g)||!Number.isInteger(g.beats)||g.beats<1||g.beats>12||!Number.isFinite(g.offset)||g.offset<0||g.offset>3600)throw Error('Grade de tempo inválida.');if(g.pulses!==undefined&&(!Array.isArray(g.pulses)||g.pulses.length<2||g.pulses.length>24001||g.pulses.some((t,i)=>!Number.isFinite(t)||t<0||t>3600||(i&&t-g.pulses[i-1]<.1199))))throw Error('Batidas da grade inválidas.');if(g.source!==undefined&&(!id(g.source)||!Number.isInteger(g.revision)||g.revision<0))throw Error('Fonte da grade inválida.');}
    if(s.bpm!=null&&(!Number.isInteger(s.bpm)||s.bpm<1||s.bpm>400))throw Error('BPM inválido no arquivo.');
    if(s.capo!=null&&(!Number.isInteger(s.capo)||s.capo<0||s.capo>11))throw Error('Capotraste inválido no arquivo.');
@@ -66,7 +67,7 @@ function validate(data){
    for(const v of Object.values(s.versions)){
      if(v?.bandNotes!==undefined&&(!unique(v.bandNotes)||v.bandNotes.some(note=>!str(note.label,250)||!note.label.trim()||!Number.isInteger(note.occurrence)||note.occurrence<1||!str(note.text,800)||!note.text.trim())))throw Error('Combinado da banda inválido.');
    }
-   for(const [k,v] of Object.entries(s.versions))if(!Object.hasOwn(clubViews,k)||!obj(v)||!str(v.pre,700000)||(!v.pre.trim()&&!s.path)||!goodKey(v.key))throw Error('Há uma cifra inválida no arquivo.');
+   for(const [k,v] of Object.entries(s.versions))if(!Object.hasOwn(clubViews,k)||!obj(v)||!str(v.pre,700000)||(!v.pre.trim()&&!s.path&&!s.studio?.package)||!goodKey(v.key))throw Error('Há uma cifra inválida no arquivo.');
  }
  for(const p of data.people)if(!str(p.name,160)||!p.name.trim()||!str(p.role,120))throw Error('Há um integrante inválido.');
  for(const p of data.plans){

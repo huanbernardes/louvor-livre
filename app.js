@@ -19,7 +19,7 @@ dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoun
 const empty=(t,desc='')=>`<div class="empty"><b>${esc(t)}</b>${desc?`<p>${esc(desc)}</p>`:''}</div>`;
 const heading=(title,detail='',action='')=>`<div class="head"><div><h1>${esc(title)}</h1>${detail?`<p>${esc(detail)}</p>`:''}</div>${action}</div>`;
 function badge(s){const n=[...s.title].reduce((a,c)=>a+c.codePointAt(0),0)%4;return `<span class="album c${n}" aria-hidden="true">${s.cover?`<img src="${esc(s.cover)}" alt="">`:icon('music')}</span>`}
-function musicRows(songs){return songs.length?songs.map(s=>`<a class="songrow" href="#musicas/${s.id}">${badge(s)}<span class="name"><strong>${esc(s.title)}</strong><small>${esc(s.artist||'Sem intérprete')}</small></span><span class="trackBadge" data-track-song="${s.id}">Multitrack</span><span class="tag">${esc(s.tag||'Repertório')}</span><span class="key">${esc(s.target||'—')}</span><span class="rowArrow" aria-hidden="true">›</span></a>`).join(''):empty('Nenhuma música encontrada','Adicione uma cifra ou ajuste sua busca.')}
+function musicRows(songs){return songs.length?songs.map(s=>`<a class="songrow" href="#${s.studio?.package?'estudio':'musicas'}/${s.id}">${badge(s)}<span class="name"><strong>${esc(s.title)}</strong><small>${esc(s.artist||'Sem intérprete')}</small></span><span class="trackBadge" data-track-song="${s.id}">Multitrack</span><span class="tag">${esc(s.tag||'Repertório')}</span><span class="key">${esc(s.target||'—')}</span><span class="rowArrow" aria-hidden="true">›</span></a>`).join(''):empty('Nenhuma música encontrada','Adicione uma cifra ou ajuste sua busca.')}
 function dateBox(p){return `<span class="datebox"><small>${esc(dateText(p.date,{month:'short'}).replace('.',''))}</small><b>${esc(p.date.slice(-2))}</b></span>`}
 function planRows(plans){return plans.length?plans.map(p=>`<a href="#cultos/${p.id}" class="songrow">${dateBox(p)}<span class="name"><strong>${esc(p.title)}</strong><small>${esc(p.type)} · ${esc(p.time)} · ${p.items.length} música(s)</small></span></a>`).join(''):empty('Agenda livre','Os cultos e ensaios que você criar aparecem aqui.')}
 function dashboard(){
@@ -27,11 +27,11 @@ function dashboard(){
  const plannedSongs=p?p.items.map(forItem):[];
  const featured=plannedSongs.length?plannedSongs:db.songs;
  const sample=featured[0];
- const primary=plannedSongs.length?btn('Imprimir repertório','printUpcoming','lime','print'):btn('Colar uma cifra','newSong','lime','plus');
+ const primary='<button class="lime" data-import-package>Importar multitrack ZIP</button>'+(plannedSongs.length?btn('Imprimir repertório','printUpcoming','','print'):btn('Adicionar cifra','newSong','','plus'));
  const secondary=p?link('Abrir programação','cultos/'+p.id,'heroLink'):btn('Criar programação','newPlan','heroLink');
- const info=p?[dateText(p.date,{weekday:'long',day:'numeric',month:'long'}),p.time,plannedSongs.length+' música(s)'].join(' · '):'Cole a letra com os acordes e prepare as folhas para o ensaio.';
+ const info=p?[dateText(p.date,{weekday:'long',day:'numeric',month:'long'}),p.time,plannedSongs.length+' música(s)'].join(' · '):'Importe o ZIP da música, confira os dados e aperte Tocar. Para preparar as folhas, adicione uma cifra.';
  main.innerHTML=heading('Repertório do ministério',dateText(today,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+
- `<section class="hero workHero"><div class="heroText"><div class="eyebrow">${icon('calendar')} ${p?'Próximo compromisso':'Preparação do culto'}</div><h2>${esc(p?p.title:'Cifras para o próximo culto')}</h2><p>${esc(info)}</p><div class="heroActions">${primary}${secondary}</div></div>
+ `<section class="hero workHero"><div class="heroText"><div class="eyebrow">${icon('calendar')} ${p?'Próximo compromisso':'Preparação do culto'}</div><h2>${esc(p?p.title:'Sua música pronta para ensaiar')}</h2><p>${esc(info)}</p><div class="heroActions">${primary}${secondary}</div></div>
  ${sample?`<a class="heroSheet" href="#musicas/${esc(sample.id)}"><small>${icon('music')} Cifra da ${plannedSongs.length?'programação':'biblioteca'}</small><strong>${esc(sample.title)}</strong><span class="excerpt" aria-hidden="true"></span><span class="sheetLink">Abrir cifra ›</span></a>`:''}</section>
  <div class="panels"><section class="panel"><div class="panelhead"><h2>Músicas da biblioteca</h2>${link('Ver todas','musicas')}</div>${musicRows(db.songs.slice(0,5))}</section><section class="panel"><div class="panelhead"><h2>Agenda</h2>${link('Ver agenda','cultos')}</div>${planRows(future.slice(0,3))}</section></div>`;
  if(sample){
@@ -45,7 +45,7 @@ function dashboard(){
 
 }
 function library(){
- main.innerHTML=heading('Biblioteca','Letras, cifras e versões do ministério.',link('Imprimir repertório','imprimir','button'))+`<div class="panel"><div class="filters"><label class="search">${icon('search')}<input id="search" aria-label="Buscar por música, intérprete ou tom" placeholder="Buscar música, intérprete ou tom" value="${esc(search)}"></label><select id="filter" aria-label="Momento do culto">${opt('','Todos os momentos',filter)}${[...new Set(db.songs.map(s=>s.tag).filter(Boolean))].sort().map(t=>opt(t,t,filter)).join('')}</select></div><div id="results"></div></div>`;
+ main.innerHTML=heading('Biblioteca','Suas músicas, cifras e multitracks.',link('Imprimir repertório','imprimir','button'))+`<div class="panel"><div class="filters"><label class="search">${icon('search')}<input id="search" aria-label="Buscar por música, intérprete ou tom" placeholder="Buscar música, intérprete ou tom" value="${esc(search)}"></label><select id="filter" aria-label="Momento do culto">${opt('','Todos os momentos',filter)}${[...new Set(db.songs.map(s=>s.tag).filter(Boolean))].sort().map(t=>opt(t,t,filter)).join('')}</select></div><div id="results"></div></div>`;
  const draw=()=>{const norm=t=>t.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();$('results').innerHTML=musicRows(db.songs.filter(s=>(!filter||s.tag===filter)&&norm(s.title+' '+s.artist+' '+s.target).includes(norm(search))).sort((a,b)=>a.title.localeCompare(b.title,'pt-BR')))};
  $('search').oninput=e=>{search=e.target.value;draw();refreshTrackIndex()};$('filter').onchange=e=>{filter=e.target.value;draw();refreshTrackIndex()};draw();refreshTrackIndex();
 }
@@ -85,6 +85,7 @@ function team(){
  main.innerHTML=heading('Equipe','Integrantes e funções do ministério.',btn('Novo integrante','newPerson','primary','plus'))+`<div class="panel"><div class="panelhead"><h2>Integrantes</h2><small>${db.people.length} no total</small></div>${db.people.length?[...db.people].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<div class="songrow"><span class="avatar">${esc(p.name.split(/\s+/).slice(0,2).map(n=>n[0]).join(''))}</span><div class="name"><strong>${esc(p.name)}</strong><small>${esc(p.role||'Função em aberto')}</small></div>${btn('Editar','person/'+p.id)}</div>`).join(''):empty('Monte sua equipe','Cadastre os músicos e vocalistas para incluí-los nas escalas.')}</div>`;
 }
 function render(){
+ main.classList.remove('simpleStudio','showStudioOptions','streamingStudio');
  if(typeof disposeStudio==='function')disposeStudio();
  if(typeof stopCommunity==='function')stopCommunity();
  stopLessonAudio();

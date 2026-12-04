@@ -153,3 +153,30 @@ No navegador, uma conta/banda descartável no servidor temporário foi usada par
 Os testes cobrem posição de cada aviso, silêncio inicial e entre falas, recorte/ganho, sobreposição, amostra ausente, contagem fixa/variável, validação de backup, revisão após mudança de arranjo, relógio/loop comum e exclusão de guia desatualizada. A API foi testada quanto a papéis, tipos de mídia, acesso por outra banda e contagem de faixas.
 
 No navegador, arquivos sintéticos representaram as falas, com tempos conferidos no buffer/WAV. Importação, prévia de microfone simulado e guardar gravação funcionaram; falha simulada ao persistir manteve guia anterior e rascunho. Uma banda descartável publicou a guia, baixou a música, recarregou sem rede e reproduziu/exportou a guia. As falas ficaram fora da transposição dos instrumentos. Isso não confirma qualidade de locução nem captação por microfone físico, que precisam de escuta real. Dados reais e banco Supabase de produção não foram usados nesses testes.
+
+
+## Pacotes prontos e uso simplificado
+
+A prioridade informada pelo usuário passou a ser importar o material pronto, incluindo a guia que já venha no pacote. O editor de locução fica em opções adicionais do fluxo anterior, sem ser exigido para importar multitracks.
+
+Implementados: ZIP por fatias e CRC32, reconhecimento por nome de arquivo, revisão dos metadados, música sem cifra obrigatória, associação dos arquivos originais, guia/click quando presentes, importação local/banda e abertura direta no estúdio. Modo simples destaca reprodução, volume, Mudo e Solo; ferramentas anteriores permanecem em Mais opções. Pacotes usam mídia comprimida para evitar decodificar simultaneamente centenas de MB de MP3 em vários GB de PCM. Limites de reprodução e formatos estão no README.
+
+Validação: pacote fornecido pelo usuário de aproximadamente 411 MB, 17 MP3s de 605,1004 segundos cada. Reconhecidos Reacende a Chama, Sued Silva, C#m, 70 BPM e 4/4. Havia metrônomo, vocais e instrumentos; nenhuma faixa explicitamente identificada como guia e nenhum arquivo de marcações. O teste ocorreu em origem e IndexedDB locais descartáveis, sem subir os áudios para GitHub ou Supabase. Reprodução das 17 faixas, pausa, salto e loop foram exercitados; uma amostragem curta observou desvio máximo de cerca de 3 ms entre os tempos dos elementos. Isso não comprova sincronismo no palco, latência de equipamento ou qualidade de escuta. Falha simulada na segunda gravação e cancelamento após a primeira preservaram músicas e arquivos anteriores. Em viewport de 360 px, controles principais visíveis e sem overflow horizontal.
+
+## Referência adicional: Trilha, de Marcos Vinícius
+
+Fonte pública consultada: https://trilha-multitracks.pages.dev/ . Trata-se da apresentação de um aplicativo Windows; as descrições e imagens públicas não equivalem a testar o programa instalado. O código e as contas dessa aplicação não foram acessados.
+
+A página apresenta biblioteca com tom/BPM/duração, cenas/repertórios, botões por parte com salto na virada do compasso, arranjos por versões, controle por celular na rede local com PIN, MIDI, identificação de partes a partir da voz guia, cifra sincronizada, pad contínuo e saídas separadas por faixa.
+
+Próximas prioridades, após a importação simples:
+
+1. Motor de playback para pacotes grandes com sincronismo garantido em relógio único e trocas por compasso; o modo leve atual é para ensaio e não entrega essa garantia.
+2. Separar click e guia da saída da banda, com configuração clara de canais/dispositivos e teste em interface física.
+3. Revisão rápida das partes trazidas em metadados e estudo de reconhecimento da guia já existente. Não gerar partes falsas quando não há guia.
+4. Arranjos por versão e sequência de músicas do culto, aproveitando o repertório existente.
+5. Controle remoto local protegido, MIDI/pedal e pad contínuo.
+
+Essas funções do Trilha são referências de uso, não recursos já implementados no Louvor. A interface será própria para a igreja do usuário.
+
+Validação adicional: 119 testes automatizados aprovados. Na API Node com banda descartável, importar duas faixas vinculou os IDs reais ao pacote; uma falha no segundo envio removeu o rascunho e a faixa recém-enviada, preservando a música anterior. O Supabase de produção não recebeu arquivos de teste.

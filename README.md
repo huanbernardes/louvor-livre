@@ -35,6 +35,28 @@ Para Docker: `docker build -t louvor-livre .` e `docker run --rm -p 4176:4176 -v
 
 O HTML autônomo continua disponível. Hospedagem estática oferece o modo local; contas, conversas e compartilhamento de faixas exigem o servidor Node. Os arquivos gerados em `dist/server` devem ser reconstruídos ao editar os fontes.
 
+## Importar uma multitrack pronta
+
+1. Clique em **Importar multitrack** e escolha o ZIP que você baixou.
+2. Confira nome, artista, tom, BPM e compasso. Quando os nomes dos arquivos contêm esses dados, eles já vêm preenchidos.
+3. Clique em **Importar e abrir estúdio**, depois em **Tocar**. Ajuste os volumes, **Mudo** e **Solo**. A biblioteca abre os pacotes diretamente no estúdio. **Mais opções** mostra os controles adicionais.
+
+A importação cria outra música, sem substituir as existentes. Sem conta, música e faixas ficam neste navegador; na banda, somente o líder importa e as faixas vão para o armazenamento compartilhado. O ZIP original permanece intacto. **O backup JSON não inclui os áudios**: guarde o ZIP original. Ao limpar os dados do navegador, os áudios locais podem ser removidos.
+
+ZIP padrão, sem senha, com MP3, WAV, M4A, OGG ou FLAC reconhecido pelo navegador. Até 128 faixas, 1 GiB descompactado, 150 MiB por faixa no modo local e o limite da API no modo banda (atualmente 50 MB na nuvem). Cada áudio deve ter até uma hora. ZIP64/vários volumes não são aceitos. ZIPs Deflate exigem navegador com `DecompressionStream('deflate-raw')`. O índice é lido por fatias e a integridade CRC32 é verificada por arquivo; falha ou cancelamento tenta remover somente os arquivos recém-criados. No modo banda, um rascunho precisa existir antes dos uploads; fechar o navegador ou perder a sessão pode deixar esse rascunho/arquivos para conferência. Mudanças concorrentes nesse rascunho são preservadas.
+
+**Pacotes ZIP usam reprodução leve no tom original**: áudio comprimido, volume/pan/mudo/solo, posição e velocidade com preservação de tom pelo navegador. As faixas usam elementos de mídia com correção periódica de desvio; isso **não garante precisão de amostra para palco**. Saltos e loops podem ter uma pausa. Cortes, transposição, renderização de guia e exportação de mix não ficam habilitados nesse modo; continuam disponíveis no fluxo anterior de importação por faixa, que decodifica os áudios e tem um custo de memória maior. Click e guia importados continuam no master, sem saída física separada.
+
+A guia é importada se vier como áudio identificado (`guide`/`guia`); `lead` significa instrumento solo. Não se inventa locução, cifra nem divisão em verso/refrão quando o pacote não contém isso. Os nomes `...-C# minor-70bpm-441hz.mp3` fornecem tom e BPM; o sufixo `441hz` não é tratado como frequência de amostragem. Compasso pode vir de `_4_4.zip`.
+
+Opcionalmente, um arquivo **louvor.json** dentro do ZIP pode fornecer dados explícitos e partes em segundos:
+
+```json
+{"title":"Minha música","artist":"Minha banda","key":"C#m","bpm":70,"timeSignature":"4/4","sections":[{"start":0,"end":20,"name":"Introdução","text":""}]}
+```
+
+Não há leitura de projetos proprietários do Playback/AppTrack, transcrição automática da guia nem busca de arquivos comprados por um link público.
+
 ## Cobertura e limites
 
 ### Novidades da versão 0.2.0
