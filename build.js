@@ -1,8 +1,10 @@
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 const html=await readFile('index.html','utf8'),css=(await Promise.all(['style.css','design.css'].map(name=>readFile(name,'utf8')))).join('\n');
-const scripts=await Promise.all(['chart.js','song-links.js','store.js','band-notes.js','guide-contract.js','guitar-guide.js','app.js','editor.js','portal.js','print-layout.js','print-studio.js','audio-edit.js','studio-click.js','studio-pitch.js','studio-core.js','studio.js','studio-export.js','studio-tools.js','studio-pitch-ui.js','studio-timeline.js','community.js','preparation.js','rehearsal.js'].map(name=>readFile(name,'utf8')));
+const scripts=await Promise.all(['chart.js','song-links.js','store.js','band-notes.js','guide-contract.js','guitar-guide.js','app.js','editor.js','portal.js','print-layout.js','print-studio.js','audio-edit.js','studio-beat-grid.js','studio-click.js','studio-pitch.js','studio-core.js','studio.js','studio-export.js','studio-tools.js','studio-pitch-ui.js','studio-timeline.js','community.js','offline-band.js','preparation.js','rehearsal.js'].map(name=>readFile(name,'utf8')));
 scripts.unshift('const studioDSPSource='+JSON.stringify(await readFile('vendor/soundtouch.bundle.js','utf8'))+';');
-const page=html.replace('<!--STYLE-->',()=>'<style>'+css+'</style>').replace('<!--APP-->',()=>'<script>'+scripts.join('\n')+'</script>');
+let page=html.replace('<!--STYLE-->',()=>'<style>'+css+'</style>').replace('<!--APP-->',()=>'<script>'+scripts.join('\n')+'</script>');
+const shellVersion=createHash('sha256').update(page).digest('hex').slice(0,16);page=page.replace('LOUVOR_OFFLINE_VERSION_PLACEHOLDER',shellVersion);
 await mkdir('dist/server',{recursive:true});
 // Reuse the same data validation in the browser and the self-hosted API.
 const storeSource=await readFile('store.js','utf8'),linksSource=await readFile('song-links.js','utf8');
@@ -11,3 +13,4 @@ await writeFile('dist/server/index.js','const PAGE='+JSON.stringify(page)+';\n'+
 await writeFile('Louvor.html',page);
 await mkdir('dist/public',{recursive:true});
 await writeFile('dist/public/index.html',page);
+await writeFile('dist/public/sw.js',(await readFile('offline-sw.js','utf8')).replace('LOUVOR_SW_VERSION_PLACEHOLDER',shellVersion));

@@ -73,3 +73,7 @@
 }
 
 @media screen{.studioPitchTools{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:0 24px 18px;color:#c5d7f1}.studioPitchTools label{font-size:11px}.studioPitchTools select{min-height:44px;min-width:125px}.studioPitchTools button{font-size:11px;min-height:44px}.studioPitchTools output,.studioPitchTools span{font-size:11px;line-height:1.6}.studioPitchTools [hidden]{display:none}.studioPitchTools #studioPitchProgress{flex-basis:100%;color:#a9cfff}.trackPitchOption{display:flex!important;align-items:center!important;gap:8px;padding:9px!important;font-size:11px!important;color:#d6e6fc!important}.trackPitchOption input{width:18px!important;min-height:18px!important;height:18px!important;flex:none}@media(max-width:700px){.studioPitchTools{padding-inline:15px;gap:9px}.studioPitchTools output{flex-basis:100%}}}
+
+@media screen{.detectedBeat{position:absolute;left:0;top:0;bottom:0;width:1px;background:#80b3ee40;pointer-events:none;z-index:1}.timelineBoard[data-detected=true] .waveLane{background-image:none}.timelineBoard[data-detected=true] .audioClip{z-index:2}.timelineBoard[data-detected=true] .detectedBeat{z-index:3}.timelineBoard[data-detected=true] .rulerBeat{z-index:4}}
+
+@media screen{.offlineBanner{padding:14px 18px;border:1px solid var(--ui-line);background:var(--ui-blue-soft);border-radius:8px;color:var(--ui-ink);font-size:12px;line-height:1.7}.offlineBanner a{color:var(--ui-blue);text-decoration:underline}}

@@ -5,9 +5,10 @@ function planPreparation(p){
  const online=Boolean(bandSession),me=bandSession?.user.id;
  const marks=online?(bandSnapshot?.rehearsals||[]).filter(r=>r.planId===p.id&&p.items.some(i=>i.id===r.itemId)&&p.team.includes(r.userId)):p.items.filter(i=>p.rehearsed?.includes(i.id)).map(i=>({itemId:i.id}));
  const expected=p.items.length*(online?p.team.length:1),done=marks.length;
- return {expected,done,percent:expected?Math.round(done/expected*100):0,own:new Set(marks.filter(r=>!online||r.userId===me).map(r=>r.itemId)),marks,canMark:!online||p.team.includes(me)};
+ return {expected,done,percent:expected?Math.round(done/expected*100):0,own:new Set(marks.filter(r=>!online||r.userId===me).map(r=>r.itemId)),marks,canMark:(!online||p.team.includes(me))&&!bandSession?.offline};
 }
 function enhancePlan(p){
+ if(bandSession&&!bandSession.offline){const download=document.createElement('button');download.textContent='Baixar repertório offline';bindOfflineDownload(download,p.items.map(i=>i.songId));main.querySelector('.tools').append(download)}
  const status=planPreparation(p),me=db.people.find(u=>u.id===bandSession?.user.id),leader=!bandSession||bandSession.role==='leader';
  const panel=document.createElement('section');panel.className='panel preparationPanel';
  panel.innerHTML=`<div><span class="eyebrow">PREPARAÇÃO PARA O ENCONTRO</span><h2>${bandSession?'A banda está':'Seu repertório está'} ${status.percent}% ${bandSession?'pronta':'pronto'}</h2><p>${status.done} de ${status.expected} ${bandSession?'marcações de ensaio':'música(s) ensaiada(s)'}${me?' · Você está como '+esc(me.role):''}</p></div><div class="readiness"><progress max="100" value="${status.percent}" aria-label="Preparação do repertório">${status.percent}%</progress><small>Ensaie cada música e marque “Ensaiei”.</small></div>`;

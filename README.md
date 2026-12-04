@@ -72,11 +72,27 @@ Na aba Imprimir, selecione de uma a oito músicas. As setas também permitem mud
 Use **Adicionar cifra** ou **Editar cifra** na própria fila para colar o texto ou carregar um TXT/HTML salvo. Ao salvar, a prévia mantém a seleção, a ordem, as configurações da folha e os tons de cada ocorrência no repertório. A alteração fica na versão escolhida da música. Um aviso lista as músicas que ainda estão sem cifra local e ficarão fora do PDF.
 ## Click e exportação multitrack
 
-No Estúdio, abra o botão de **BPM e grade**, informe o BPM original, quantas batidas há em cada compasso e o segundo da primeira batida. No modo banda, o líder salva esses ajustes. O encaixe, as linhas e os números dos compassos usam essa grade manual; ela não detecta mudanças de andamento. Ative **Click** e ajuste seu volume para ensaiar com o metrônomo. O click acompanha início, salto, pausa, loop e velocidade, e sai junto com as faixas no master/fone.
+No Estúdio, abra o botão de **BPM e grade**, informe o BPM original, quantas batidas há em cada compasso e o segundo da primeira batida. No modo banda, o líder salva esses ajustes. O encaixe, as linhas e os números dos compassos usam essa grade manual; para andamento variável, use Detectar click e revise os pulsos. Ative **Click** e ajuste seu volume para ensaiar com o metrônomo. O click acompanha início, salto, pausa, loop e velocidade, e sai junto com as faixas no master/fone.
 
 Em **Exportar mix WAV**, escolha a música inteira, uma parte ou o intervalo em repetição (exportado uma vez). O arquivo respeita edições, pan, volume, mudo, solo e saída geral. O padrão usa velocidade original e proteção contra saturação; você pode escolher a velocidade do ensaio e incluir o click gerado. A exportação é estéreo PCM 16 bits/44,1 kHz, com até dez minutos por vez, feita no aparelho. O botão **Baixar faixas** continua baixando os originais separados. Os controles de tom e velocidade são independentes. Consulte os detalhes abaixo.
 
 A gravação de voz começa desde o início, sem loop e em 1×. Isso preserva a linha de tempo original, mas a latência do microfone ainda precisa de validação/ajuste manual. No carregamento, uma faixa inválida é indicada sem bloquear as demais; ela fica fora da reprodução e da exportação.
+
+## Grade detectada pela faixa de click
+
+No Estúdio, use **Detectar click**, selecione uma faixa com pulsos isolados e clique em **Analisar faixa**. O resultado mostra a contagem e os tempos, que você pode corrigir antes de **Salvar grade revisada**. A primeira linha representa o tempo 1 do compasso 1; confira o número de batidas por compasso. Não é necessário BPM constante: encaixe, régua, contador e click gerado seguem os tempos salvos, sem inventar batidas em pausas.
+
+A análise oferece três limiares de sensibilidade. Ela detecta transientes e não identifica musicalmente qualquer áudio; não use o mix inteiro como se fosse uma faixa de click. Batidas fracas, sons sobrepostos e intervalos ausentes precisam de revisão. O limite é de uma hora/24 mil batidas. Ao mudar ou perder acesso à faixa de origem, a grade detectada é marcada para revisão e o estúdio usa a grade manual provisória. Salvar **BPM e grade** retorna ao andamento fixo e substitui a detecção.
+
+## Ensaio offline da banda
+
+Com internet e a conta da banda aberta, use **Baixar repertório offline** no encontro ou **Baixar para ensaio offline** no Estúdio. Aguarde a conclusão. O aplicativo salva a página pública e guarda os áudios autorizados e uma cópia dos dados no IndexedDB, separados por conta. Depois, abra o **mesmo endereço, navegador e perfil** sem internet. Não é preciso abrir o HTML separado para usar esse download.
+
+O ensaio offline permite estudar, alterar o mix local, usar tom/velocidade e exportar WAV. Edições compartilhadas, conversas, confirmações e envio de áudio exigem internet. Uma gravação feita sem rede é baixada como arquivo; ainda não há fila automática de envio. **Banda → Downloads offline** mostra músicas, número de faixas guardadas, data da cópia e espaço ocupado; remover uma cópia não apaga nada da nuvem.
+
+Use **Reconectar** para voltar ao servidor. Ao entrar com conexão, o aplicativo revalida as permissões dos áudios baixados, remove arquivos cujo acesso foi retirado e indica faixas novas ainda não baixadas. Se essa verificação falhar, a cópia fica desativada até nova validação/download. Sem rede, as permissões refletem a última validação, como em qualquer cópia já baixada. Sair da banda apaga os downloads; se sair sem internet, o encerramento no servidor fica pendente até a reconexão. Não são guardadas senhas, cookies, tokens ou códigos de convite no cache offline.
+
+O navegador pode remover dados locais por falta de espaço ou limpeza. O modo offline não substitui backup. A página usa Service Worker em HTTPS/localhost; áudios privados não entram no Cache Storage do Service Worker. Seus áudios locais anteriores ficam no banco local separado e não são apagados ao sair da banda.
 
 ## Tom e velocidade independentes
 

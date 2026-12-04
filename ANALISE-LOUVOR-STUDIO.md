@@ -26,7 +26,7 @@ A análise usa as telas públicas e a descrição funcional desses endereços. N
 | Faixas separadas por instrumento | Importação de arquivos; IndexedDB no modo local; bucket privado Supabase na Vercel ou disco no servidor próprio |
 | Mixer multitrack | Um relógio de Web Audio para todas as faixas; volume, pan, mudo e solo |
 | Partes e repetição | Marcadores em segundos, salto, repetição e letra por parte |
-| Click e grade | Click gerado no mesmo relógio do mixer; BPM fixo, batidas por compasso e primeira batida configuráveis; encaixe e régua acompanham esses valores. Não detecta as batidas de uma faixa de click |
+| Click e grade | Click no relógio do mixer; grade manual ou tempos extraídos de faixa de click após revisão, incluindo andamento variável. Encaixe, régua e contador usam a grade salva |
 | Exportar mix | WAV estéreo da música ou de uma parte, com edições e mixer, velocidade escolhida, click opcional e redução de picos; até dez minutos por exportação |
 | Forma de onda | Prévia desenhada a partir do áudio decodificado |
 | Estudo por velocidade | 0,5× a 1,5×, mantendo afinação; tom separado de −6 a +6 semitons. Preparação local com SoundTouchJS 2.1.1 em worker, para estudo |
@@ -44,12 +44,12 @@ A análise usa as telas públicas e a descrição funcional desses endereços. N
 ## Diferenças ainda abertas
 
 - A equipe importa seu próprio conteúdo; não foi incorporado catálogo de áudio ou imagens de terceiros. O serviço de referência também informa que não vende multitracks.
-- Não há aplicativo nativo para iOS/Android, publicação em lojas ou sincronização offline da banda.
+- Não há aplicativo nativo/lojas. Há download offline pelo navegador para estudo, sem fila automática de envio de gravações nem edição compartilhada offline.
 - Há transposição independente para estudo, com limites de memória e processamento. Não há compensação automática de latência nem validação de timbre/transientes com multitracks reais.
 - A exportação REAPER não implementa download automático no REAPER, controle MIDI, fila de partes no fim do compasso, saídas físicas por instrumento, pads de transição, controle remoto ou sincronização de volta ao site.
 - O projeto REAPER é gerado pelo código e testado estruturalmente; reprodução no REAPER e saídas da mesa precisam de validação com o equipamento real.
 - As contas usam uma banda por conta. Não há recuperação de senha por e-mail, transferência de liderança ou painel administrativo de contas nesta versão.
-- Na Vercel, banco e áudios usam Supabase separado do Açaí, sessões persistidas e concorrência com CAS. No servidor próprio, o JSON é gravado atomicamente e exige uma instância Node por pasta `.data`. Não há recuperação automática de conta nem sincronização de áudio offline da banda.
+- Na Vercel, banco e áudios usam Supabase separado do Açaí, sessões persistidas e concorrência com CAS. No servidor próprio, o JSON é gravado atomicamente e exige uma instância Node por pasta `.data`. Não há recuperação automática de conta. Há download offline de áudios autorizados, com leitura e revalidação ao reconectar.
 - A exportação JSON da banda não inclui os arquivos de áudio. Para recuperação integral, guarde também o bucket da nuvem ou a pasta `.data` da instalação própria. O importador JSON local espera o formato local v3.
 
 Esta é a versão 0.2.0: uma base funcional aberta, com a cobertura acima, e não uma equivalência integral certificada com as áreas privadas do produto de referência.
@@ -89,8 +89,8 @@ A comparação abaixo cruza o código atual com os textos públicos do produto. 
 | Entregue | Robustez ao preparar o ensaio | Falha em uma faixa não impede carregar as demais; aviso identifica o que não entrou no mix. Importação respeita o limite retornado pelo servidor (50 MB na nuvem atual) |
 | Entregue | Gravação sobre a base original | Começa sem loop, em 1×, desde o início. Não compensa a latência do microfone |
 | Entregue em 03/12 | Tom independente da velocidade | SoundTouchJS 2.1.1 (MPL-2.0), preparação cancelável em worker, aplicação conjunta às faixas, exportação com tom/velocidade independentes e opção não transpor click/guia. A qualidade em material real ainda requer escuta; não deduz o tom dos arquivos pela cifra |
-| P1 | Grade extraída da faixa de click | Continua ausente. Referência anuncia batidas reais e andamento variável; nossa grade usa BPM fixo. Exige identificar a faixa, detectar pulsos e permitir corrigir os marcadores |
-| P1 | Cache offline da banda | Áudio local já fica no IndexedDB. Falta baixar repertório da nuvem com estado por música, gestão de espaço e fila de gravações para enviar depois |
+| Entregue em 03/12 | Grade extraída da faixa de click | Detecção de transientes em faixa escolhida, limiar ajustável, lista editável antes de salvar, andamento variável e revisão obrigatória. Não identifica automaticamente o arranjo nem o primeiro tempo musical |
+| Entregue em 03/12 | Cache offline da banda | Download por música/repertório, página pública via Service Worker, mídia privada em IndexedDB por conta, gestão de cópias e revalidação de permissões. Falta fila automática de envio de gravações |
 | P2 | Gerenciar stems | Há importação, exclusão, edições e restauração do arranjo. Falta renomear/substituir áudio preservando vínculos e desfazer exclusão |
 | P2 | Compressão antes do envio | Mantém o arquivo enviado. A referência anuncia WAV/M4A para MP3 no site; falta conversão opcional e estimativa de espaço, respeitando o limite da nuvem |
 | P2 | Voz com melhor alinhamento | Falta medir/ajustar atraso de gravação e validar com microfone/fone reais; o início original corrigido não elimina latência |
@@ -111,10 +111,11 @@ Os testes medem frequências, silêncio inicial/final, cauda, estéreo, cancelam
 
 ### Ordem seguinte
 
-1. Grade extraída da faixa de click, com revisão manual e andamento variável.
-2. Cache offline dos repertórios da banda e gerenciamento do armazenamento.
-3. Voz guia por partes e contagem, alinhada à mesma grade/linha do tempo.
-4. Gerenciamento de stems, alinhamento de gravações e fluxo ao vivo/REAPER.
+1. Voz guia por partes e contagem, alinhada à grade/linha do tempo.
+2. Fila de gravações feitas offline para envio posterior.
+3. Gerenciamento de stems, alinhamento de gravações e fluxo ao vivo/REAPER.
+
+Grade detectada e download offline foram implementados na etapa abaixo.
 
 ### Voz guia solicitada pelo usuário (planejada, ainda não implementada)
 
@@ -123,3 +124,17 @@ Os testes medem frequências, silêncio inicial/final, cauda, estéreo, cancelam
 - Renderizar ou importar os avisos como áudio numa faixa própria, com volume, mudo e opção não transpor. Vozes de navegador disparadas por timers não garantem sincronismo e não serão tratadas como guia de palco pronta.
 - Prever prévia e exportação da guia, e depois roteamento separado de guia/click para o fone. Hoje todas as faixas saem pelo master; marcar não transpor não isola a saída física.
 - Locução pode começar por áudio gravado/importado pelo usuário; síntese automática será avaliada com vozes/licenças e funcionamento offline definidos. Não foi contratado serviço de voz nem usada voz clonada.
+
+## Grade e cache offline — 3 de dezembro de 2026
+
+- Detecção de pulsos em áudio mono/estéreo por envelope de pico, sem misturar canais em oposição de fase. A lista é revisada antes de gravar; os tempos detectados não são preenchidos automaticamente em lacunas. Batidas com sons sobrepostos ou fracas exigem conferência.
+- A grade registra faixa e revisão do arranjo. Editar ou perder a faixa invalida seu uso no ensaio; mantém-se a cópia para referência e pede-se nova análise. Os tempos persistem no backup e no estado compartilhado.
+- O cache de ensaio guarda áudios somente após as verificações de acesso do servidor. O download publica cada música apenas quando suas faixas terminam; uma falha no meio preserva o download anterior. Troca de conta/saída invalida transações pendentes por uma marca no IndexedDB, inclusive entre abas.
+- O Service Worker guarda apenas a página pública, sem interceptar APIs/áudio. A cópia privada fica separada dos áudios locais, sem credenciais ou convite. Ao reconectar, a lista de mídia é revalidada; vozes removidas/revogadas são eliminadas do cache. Não há atualização de permissões enquanto o aparelho está sem rede.
+- O modo offline é para estudo e leitura. Gravações podem ser baixadas como arquivo; a fila de envio ainda está pendente. Alterações e confirmações compartilhadas não são simuladas como enviadas.
+
+### Validação desta etapa
+
+Testes de unidade e integração exercitam detecção em 120→150 BPM, estéreo invertido, silêncio/áudio contínuo, cancelamento, encaixe e síntese por tempos reais; persistência e invalidação de grade; transações IndexedDB com fake-indexeddb (dependência apenas de teste), falha parcial, isolamento de contas, revogação de voz, novos áudios ausentes e bloqueio de escrita offline; exclusão seletiva das versões de shell e ausência de interceptação de APIs privadas.
+
+No navegador, uma conta/banda descartável no servidor temporário foi usada para baixar um repertório, desligar a rede, recarregar a página pelo Service Worker, tocar o áudio e reconectar. Sair sem rede removeu o cache privado, preservou o banco de áudios locais e agendou o encerramento da sessão para a reconexão. Em 390 px, não houve overflow horizontal. Os dados reais do usuário e o Supabase de produção não foram usados nesses testes.

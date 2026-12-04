@@ -101,7 +101,8 @@ function render(){
  if(active==='cultos'&&p?.items.length)main.querySelector('.tools')?.insertAdjacentHTML('beforeend',link('Abrir multitrack','estudio/'+p.items[0].songId,'button'));
  if(active==='cultos'&&p)enhancePlan(p);
  if(active==='musicas'&&s)enhanceSong(s);
- const connection=$('connectionPill');if(connection){connection.textContent=typeof bandSession!=='undefined'&&bandSession?bandSession.band.name:'Neste navegador';connection.classList.toggle('connected',Boolean(typeof bandSession!=='undefined'&&bandSession))}
+ const connection=$('connectionPill');if(connection){connection.textContent=typeof bandSession!=='undefined'&&bandSession?bandSession.band.name+(bandSession.offline?' · Offline':''):'Neste navegador';connection.classList.toggle('connected',Boolean(typeof bandSession!=='undefined'&&bandSession))}
+ if(typeof bandSession!=='undefined'&&bandSession?.offline)main.insertAdjacentHTML('afterbegin','<p class="offlineBanner" role="status">Ensaio offline · cópia baixada neste aparelho. Alterações, conversas e sincronização exigem internet. <a href="#banda">Downloads e reconexão</a></p>');
  main.insertAdjacentHTML('afterbegin',storageFault?'<section class="storageRecovery" role="alert"><h2>Não foi possível carregar seus dados</h2><p>Esta tela não representa sua biblioteca salva. Nenhuma música de exemplo foi carregada.</p><p>Abra <strong>Backup e restauração</strong> no menu. Primeiro, tente baixar o original como cópia de emergência. Depois, escolha um backup válido para restaurar. A substituição só ocorre após sua confirmação.</p></section>':'');
 }
 window.addEventListener('hashchange',()=>{dialog.close();render();window.scrollTo(0,0)});

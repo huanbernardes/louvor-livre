@@ -14,5 +14,8 @@
     "build": "node build.js",
     "pretest": "node build.js",
     "test": "node --test *.test.js"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "6.2.8"
   }
 }

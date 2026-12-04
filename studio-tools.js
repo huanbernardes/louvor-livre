@@ -1,10 +1,11 @@
 function bindStudioTools({song,session,alive,clock,drawRuler,run}){
- const mixer=session.mixer,grid=()=>studioGrid({bpm:music(song.id)?.bpm||120,...music(song.id)?.studio?.grid});
- function showGrid(){const g=grid();$('studioGridConfig').textContent=g.bpm+' BPM · '+g.beats+' tempos';$('studioGridNote').textContent=(music(song.id)?.bpm?'Grade manual':'Grade provisória: informe o BPM da música')+' · primeira batida em '+g.offset+' s. O click usa andamento fixo e sai junto com o áudio no fone.';}
- $('studioGridConfig').disabled=Boolean(bandSession&&bandSession.role!=='leader');
+ const mixer=session.mixer,grid=()=>{const config={bpm:music(song.id)?.bpm||120,...music(song.id)?.studio?.grid};if(config.pulses&&config.source&&!session.loading){const record=session.records.find(r=>r.id===config.source);if(!record||(record.editRevision||0)!==(config.revision||0)){delete config.pulses;config.stale=true}}return studioGrid(config)};
+ function showGrid(){const g=grid();$('studioGridConfig').textContent=(g.pulses?'Grade detectada · ':g.stale?'Revisar grade · ':'')+g.bpm+' BPM · '+g.beats+' tempos';$('studioGridNote').textContent=g.pulses?g.pulses.length+' batidas revisadas · primeira em '+g.pulses[0]+' s. A grade acompanha os pulsos salvos, inclusive mudanças de andamento.':(g.stale?'A faixa usada na grade mudou ou não está disponível. Detecte novamente. Grade manual provisória':music(song.id)?.bpm?'Grade manual':'Grade provisória: informe o BPM da música')+' · primeira batida em '+g.offset+' s. Click e guia saem junto com o áudio no fone.';}
+ session.refreshGrid=showGrid;bindStudioBeatDetection({song,session,alive,grid,refresh:showGrid,drawRuler,clock,run});
+ $('studioGridConfig').disabled=Boolean(bandSession&&(bandSession.role!=='leader'||bandSession.offline));
  $('studioGridConfig').title=bandSession&&bandSession.role!=='leader'?'O líder ajusta a grade compartilhada.':'';
  $('studioGridConfig').onclick=()=>{
-  const g=grid();form('BPM e grade do ensaio',`<p>Informe o andamento original e onde começa a primeira batida. A grade é manual: não detecta mudanças de andamento no áudio.</p><div class="twocol">`+
+  const g=grid();form('BPM e grade do ensaio',`<p>Informe o andamento original e onde começa a primeira batida. Salvar aqui usa BPM fixo e substitui qualquer grade detectada. Para andamento variável, use Detectar click.</p><div class="twocol">`+
    field('BPM original','bpm',g.bpm,'type="number" min="1" max="400" step="1" required')+
    field('Batidas por compasso','beats',g.beats,'type="number" min="1" max="12" step="1" required')+'</div>'+
    field('Primeira batida (segundos)','offset',g.offset,'type="number" min="0" max="3600" step=".01" required'),async f=>{
