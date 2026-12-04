@@ -8,7 +8,7 @@ class StudioMixer {
  }
  setEdits(id,edits){const track=this.tracks.find(t=>t.id===id);if(!track)return;this.pause();track.buffer=renderAudioEdits(this.context,track.original,edits);track.padded=null;track.pitchBuffer=null;track.pitchSource=null;this.duration=Math.max(0,...this.tracks.map(t=>t.buffer.duration));this.offset=Math.min(this.offset,this.duration);if(this.loop&&this.loop.end>this.duration)this.loop=null}
  async setMetronome(config){const next=studioGrid(config),was=this.playing;this.pause();this.metronome=next;this.clickBuffer=null;if(!this.clickGain){this.clickGain=this.context.createGain();this.clickGain.connect(this.master)}this.clickGain.gain.value=next.volume;if(was)await this.play()}
- mix(){const solo=this.tracks.some(t=>t.solo);for(const t of this.tracks)t.gain.gain.value=t.mute||(solo&&!t.solo)?0:t.volume}
+ mix(){const solo=this.tracks.some(t=>t.solo&&!t.unavailable);for(const t of this.tracks)t.gain.gain.value=t.mute||t.unavailable||(solo&&!t.solo)?0:t.volume}
  pause(){this.operation++;if(this.playing)this.offset=this.position();this.playing=false;for(const source of this.sources){source.onended=null;try{source.stop()}catch{}}this.sources=[];clearTimeout(this.endTimer)}
  async play(){if(!this.tracks.length||this.closed)return;const operation=this.operation;await this.context.resume();if(this.closed||operation!==this.operation)return;this.pause();if(this.offset>=this.duration)this.offset=0;let click=null;if(this.metronome?.enabled){const signature=JSON.stringify([this.duration,this.metronome.bpm,this.metronome.beats,this.metronome.offset,this.metronome.pulses]);if(this.clickSignature!==signature||!this.clickBuffer){this.clickBuffer=studioClickBuffer(this.context,this.duration,this.metronome);this.clickSignature=signature}click={buffer:this.clickBuffer,gain:this.clickGain}}
   const playback=this.tracks.map(t=>({...t,buffer:this.independent?studioPreparedBuffer(t,this.rate,this.semitones||0):t.buffer}));
@@ -22,7 +22,7 @@ class StudioMixer {
  displayPosition(){const p=this.position();return this.loop&&p>=this.loop.end?this.loop.start+(p-this.loop.start)%(this.loop.end-this.loop.start):p}
  close(){this.closed=true;this.pause();for(const t of this.tracks){t.gain.disconnect();t.pan.disconnect()}this.clickGain?.disconnect();this.clickBuffer=null;this.master.disconnect();return this.context.close()}
 }
-function studioAudible(tracks){const solo=tracks.some(t=>t.solo);return tracks.filter(t=>!t.mute&&(!solo||t.solo)).map(t=>t.id)}
+function studioAudible(tracks){const solo=tracks.some(t=>t.solo&&!t.unavailable);return tracks.filter(t=>!t.mute&&!t.unavailable&&(!solo||t.solo)).map(t=>t.id)}
 function studioSections(text,duration){
  const sections=text.split('\n').filter(x=>x.trim()).map(line=>{const match=/^\s*(\d+(?:\.\d+)?)\s*;\s*(\d+(?:\.\d+)?)\s*;\s*([^;]{1,100})(?:;([\s\S]*))?$/.exec(line);if(!match)throw Error('Use: início;fim;nome;letra (tempos em segundos).');const start=Number(match[1]),end=Number(match[2]);if(end<=start||end>duration+.1)throw Error('Confira os tempos de cada parte e a duração do áudio.');return {start,end,name:match[3].trim(),text:(match[4]||'').trim()}}).sort((a,b)=>a.start-b.start);
  if(sections.length>100||sections.some((s,i)=>i&&s.start<sections[i-1].end))throw Error('As partes devem estar em sequência e sem sobreposição.');return sections;

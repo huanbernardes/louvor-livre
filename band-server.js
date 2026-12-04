@@ -69,11 +69,12 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
     const data=await body();if(typeof data.done!=='boolean')throw fail(400,'Marcação de ensaio inválida.');
     await transaction(next=>{const b=next.bands.find(b=>b.id===band.id),p=b.state.plans.find(p=>p.id===data.planId);if(!p?.team.includes(user.id)||!p.items.some(i=>i.id===data.itemId))throw fail(403,'Você precisa estar escalado para marcar esta música.');b.rehearsals=(b.rehearsals||[]).filter(r=>!(r.userId===user.id&&r.planId===p.id&&r.itemId===data.itemId));if(data.done)b.rehearsals.push({userId:user.id,planId:p.id,itemId:data.itemId,signature:rehearsalSignature(b.state,p.id,data.itemId),updated:new Date().toISOString()})});return json({ok:true});
    }
+   const mediaPurpose=value=>{const purpose=String(value||'');if(!['','guide-sample','guide-render'].includes(purpose))throw fail(400,'Tipo de faixa inválido.');return purpose};
    const allowed=media=>!media.pending&&media.bandId===band.id&&(!media.vocal||media.approved||media.owner===user.id||band.leader===user.id);
    if(route==='/media/prepare'&&method==='POST'&&storage){
-    const data=await body(),songId=text(data.songId,100),vocal=text(data.vocal||'',100,false);if(!band.state.songs.some(s=>s.id===songId))throw fail(400,'Música não encontrada.');if(!vocal)leader(user,band);
+    const data=await body(),songId=text(data.songId,100),vocal=text(data.vocal||'',100,false);if(!band.state.songs.some(s=>s.id===songId))throw fail(400,'Música não encontrada.');const purpose=mediaPurpose(data.purpose);if(!vocal||purpose)leader(user,band);if(purpose&&vocal)throw fail(400,'Amostras da guia não são vozes pendentes.');if(purpose==='guide-sample'&&data.size>10000000)throw fail(400,'Amostras da guia podem ter até 10 MB.');
     if(!Number.isInteger(data.size)||data.size<1||data.size>storage.maximumAudioBytes)throw fail(400,'Na nuvem, cada faixa pode ter até '+Math.floor(storage.maximumAudioBytes/1000000)+' MB.');
-    const id=randomUUID(),record={id,songId,bandId:band.id,owner:user.id,name:text(data.name,250),singer:text(data.singer||user.name,160),vocal,approved:!vocal,type:typeof data.type==='string'&&data.type.startsWith('audio/')?data.type:'application/octet-stream',file:band.id+'/'+id+'.audio',size:data.size,pending:true,created:Date.now()};
+    const id=randomUUID(),record={id,songId,bandId:band.id,owner:user.id,name:text(data.name,250),singer:text(data.singer||user.name,160),vocal,purpose,approved:!vocal,type:typeof data.type==='string'&&data.type.startsWith('audio/')?data.type:'application/octet-stream',file:band.id+'/'+id+'.audio',size:data.size,pending:true,created:Date.now()};
     const uploadUrl=await storage.signUpload(record.file);await transaction(next=>next.media.push(record));return json({id,uploadUrl},201);
    }
    if(route==='/media/complete'&&method==='POST'&&storage){
@@ -81,12 +82,12 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
     const info=await storage.stat(record.file);if(!info||info.size!==record.size||info.size>storage.maximumAudioBytes)throw fail(400,'O envio do áudio não foi concluído ou excedeu o limite.');
     await transaction(next=>{const current=next.media.find(m=>m.id===record.id);if(!current)throw fail(404,'Envio não encontrado.');delete current.pending});return json({id:record.id},201);
    }
-   if(route==='/media-index'&&method==='GET'){const counts=new Map();for(const m of database.media.filter(allowed))counts.set(m.songId,(counts.get(m.songId)||0)+1);return json([...counts].map(([songId,count])=>({songId,count})))}
+   if(route==='/media-index'&&method==='GET'){const counts=new Map();for(const m of database.media.filter(m=>allowed(m)&&m.purpose!=='guide-sample'&&(m.purpose!=='guide-render'||band.state.songs.find(s=>s.id===m.songId)?.studio?.guide?.renderId===m.id)))counts.set(m.songId,(counts.get(m.songId)||0)+1);return json([...counts].map(([songId,count])=>({songId,count})))}
    if(route==='/media'&&method==='GET')return json(database.media.filter(m=>allowed(m)&&m.songId===url.searchParams.get('songId')).map(({file,...m})=>m));
    if(route==='/media'&&method==='POST'){
     if(storage)throw fail(400,'Use o envio direto de áudio para a nuvem.');
-    const data=await request.formData(),audio=data.get('audio'),songId=text(data.get('songId'),100);if(!audio||typeof audio.arrayBuffer!=='function'||audio.size>150*1024*1024||!audio.size)throw fail(400,'Use um áudio com até 150 MB.');if(!band.state.songs.some(s=>s.id===songId))throw fail(400,'Música não encontrada.');const vocal=text(data.get('vocal')||'',100,false);if(!vocal)leader(user,band);
-    const id=randomUUID(),record={id,songId,bandId:band.id,owner:user.id,name:text(data.get('name'),250),vocal,singer:text(data.get('singer')||user.name,160),approved:!vocal,type:audio.type.startsWith('audio/')?audio.type:'application/octet-stream',file:id+'.audio'};
+    const data=await request.formData(),audio=data.get('audio'),songId=text(data.get('songId'),100);if(!audio||typeof audio.arrayBuffer!=='function'||audio.size>150*1024*1024||!audio.size)throw fail(400,'Use um áudio com até 150 MB.');if(!band.state.songs.some(s=>s.id===songId))throw fail(400,'Música não encontrada.');const vocal=text(data.get('vocal')||'',100,false);const purpose=mediaPurpose(data.get('purpose'));if(!vocal||purpose)leader(user,band);if(purpose&&vocal)throw fail(400,'Amostras da guia não são vozes pendentes.');if(purpose==='guide-sample'&&audio.size>10000000)throw fail(400,'Amostras da guia podem ter até 10 MB.');
+    const id=randomUUID(),record={id,songId,bandId:band.id,owner:user.id,name:text(data.get('name'),250),vocal,purpose,singer:text(data.get('singer')||user.name,160),approved:!vocal,type:audio.type.startsWith('audio/')?audio.type:'application/octet-stream',file:id+'.audio'};
     await writeFile(path.join(directory,'audio',record.file),Buffer.from(await audio.arrayBuffer()));try{await transaction(next=>next.media.push(record))}catch(e){await unlink(path.join(directory,'audio',record.file));throw e}return json({id},201);
    }
    const mediaId=route.match(/^\/(?:audio|media)\/([\w-]+)$/)?.[1];

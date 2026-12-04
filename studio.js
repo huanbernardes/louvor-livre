@@ -2,20 +2,20 @@ let studioSession=null,studioGeneration=0;
 const studioTime=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
 function audioDatabase(){return new Promise((resolve,reject)=>{const req=indexedDB.open('louvor-livre-audio',1);req.onupgradeneeded=()=>req.result.createObjectStore('tracks',{keyPath:'id'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function localAudio(mode,operation){const connection=await audioDatabase();try{return await new Promise((resolve,reject)=>{const tx=connection.transaction('tracks',mode);const req=operation(tx.objectStore('tracks'));tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error||Error('Falha ao salvar áudio.'));tx.onerror=()=>reject(tx.error)})}finally{connection.close()}}
-async function studioTracks(songId){return bandSession?.offline?offlineTracks(songId):bandSession?bandApi('/media?songId='+encodeURIComponent(songId)):(await localAudio('readonly',s=>s.getAll())).filter(t=>t.songId===songId)}
+async function studioTracks(songId){const records=bandSession?.offline?await offlineTracks(songId):bandSession?await bandApi('/media?songId='+encodeURIComponent(songId)):(await localAudio('readonly',s=>s.getAll())).filter(t=>t.songId===songId);return voiceGuideMedia(records,music(songId))}
 async function studioBlob(track){if(bandSession?.offline)return offlineBlob(track);if(track.blob)return track.blob;const answer=await fetch('/api/band/audio/'+track.id);if(!answer.ok)throw Error('Não foi possível carregar a faixa.');return answer.blob()}
 function studioAudioLimit(online=Boolean(bandSession)){return online?(bandSession?.capabilities?.maximumAudioBytes||150*1024*1024):150*1024*1024}
 async function studioSave(track,online=Boolean(bandSession)){
  const limit=studioAudioLimit(online);if(!track.blob?.size||track.blob.size>limit)throw Error('A faixa precisa ter áudio e no máximo '+Math.floor(limit/1000000)+' MB neste armazenamento.');
  if(!online)return localAudio('readwrite',s=>s.put(track));
  if(bandSession?.capabilities?.directUploads){
-  const prepared=await bandApi('/media/prepare',{method:'POST',body:{songId:track.songId,name:track.name,singer:track.singer||'',vocal:track.vocal||'',size:track.blob.size,type:track.blob.type}});
+  const prepared=await bandApi('/media/prepare',{method:'POST',body:{songId:track.songId,name:track.name,singer:track.singer||'',vocal:track.vocal||'',size:track.blob.size,type:track.blob.type,purpose:track.purpose||''}});
   const uploaded=await fetch(prepared.uploadUrl,{method:'PUT',headers:{'content-type':track.blob.type||'application/octet-stream'},body:track.blob});if(!uploaded.ok)throw Error('Falha ao enviar o áudio para a nuvem. Tente novamente.');
   return bandApi('/media/complete',{method:'POST',body:{id:prepared.id}});
  }
- const body=new FormData();for(const key of ['songId','name','singer','vocal'])body.set(key,String(track[key]||''));body.set('audio',track.blob,track.name);return bandApi('/media',{method:'POST',body});
+ const body=new FormData();for(const key of ['songId','name','singer','vocal','purpose'])body.set(key,String(track[key]||''));body.set('audio',track.blob,track.name);return bandApi('/media',{method:'POST',body});
 }
-function disposeStudio(){studioGeneration++;const current=studioSession;studioSession=null;if(!current)return;clearInterval(current.timer);current.detectionController?.abort();current.pitchController?.abort();current.exportController?.abort();current.cleanup?.();if(current.recorder?.state==='recording')current.recorder.stop();current.stream?.getTracks().forEach(t=>t.stop());current.mixer.close().catch(()=>{})}
+function disposeStudio(){studioGeneration++;const current=studioSession;studioSession=null;if(!current)return;clearInterval(current.timer);current.detectionController?.abort();current.pitchController?.abort();current.exportController?.abort();current.guideCleanup?.();current.cleanup?.();if(current.recorder?.state==='recording')current.recorder.stop();current.stream?.getTracks().forEach(t=>t.stop());current.mixer.close().catch(()=>{})}
 function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)}
 async function saveBandOrLocal(change){if(bandSession)return bandCommit(change);return commit(change)}
 async function studioUpdateEdits(record,edits){

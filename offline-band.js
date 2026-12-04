@@ -29,7 +29,7 @@ async function offlineDownloadSongs(ids,progress=()=>{}){
   await offlineEnsureShell();assertAccount();const identity=await offlineGet('meta','identity');assertAccount();if(identity?.scope!==scope)throw Error('A conta mudou. Entre novamente antes de baixar.');const epoch=await offlineEpoch();assertAccount();
   for(const [index,songId] of [...new Set(ids)].entries()){
    assertAccount();const song=music(songId);if(!song)throw Error('Música não encontrada.');progress('Baixando '+song.title+' ('+(index+1)+'/'+new Set(ids).size+')…');
-   const records=await bandApi('/media?songId='+encodeURIComponent(songId));if(!records.length)throw Error('A música '+song.title+' não tem faixas acessíveis.');
+   const records=voiceGuideMedia(await bandApi('/media?songId='+encodeURIComponent(songId)),song);if(!records.length)throw Error('A música '+song.title+' não tem faixas acessíveis.');
    const id=scope+'|'+songId,previous=await offlineGet('songs',id),batch=crypto.randomUUID(),keys=[];
    try{
     for(const [i,record] of records.entries()){
@@ -58,7 +58,7 @@ async function offlineRefreshAccess(session){
  const manifests=(await offlineAll('songs')).filter(s=>s.scope===current.scope);
  for(const manifest of manifests){
   if(bandSession!==session)throw Error('A conta mudou.');
-  const allowed=await bandApi('/media?songId='+encodeURIComponent(manifest.songId)),byId=new Map(allowed.map(r=>[r.id,r])),records=[],keys=[],removed=[];
+  const allowed=voiceGuideMedia(await bandApi('/media?songId='+encodeURIComponent(manifest.songId)),music(manifest.songId)),byId=new Map(allowed.map(r=>[r.id,r])),records=[],keys=[],removed=[];
   const cachedKeys=new Map(manifest.records.map((record,i)=>[record.id,manifest.keys[i]]));for(const record of allowed){records.push(record);keys.push(cachedKeys.get(record.id)||null)}for(const record of manifest.records)if(!byId.has(record.id)&&cachedKeys.get(record.id))removed.push(cachedKeys.get(record.id));
   await offlineGuarded(epoch,tx=>{for(const key of removed)tx.objectStore('media').delete(key);if(records.length&&music(manifest.songId))tx.objectStore('songs').put({...manifest,records,keys});else{tx.objectStore('songs').delete(manifest.id);for(const key of keys)if(key)tx.objectStore('media').delete(key)}});
  }

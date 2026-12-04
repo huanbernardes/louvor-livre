@@ -111,13 +111,13 @@ Os testes medem frequências, silêncio inicial/final, cauda, estéreo, cancelam
 
 ### Ordem seguinte
 
-1. Voz guia por partes e contagem, alinhada à grade/linha do tempo.
-2. Fila de gravações feitas offline para envio posterior.
-3. Gerenciamento de stems, alinhamento de gravações e fluxo ao vivo/REAPER.
+1. Fila de gravações feitas offline para envio posterior.
+2. Gerenciamento de stems e alinhamento de gravações.
+3. Pré-roll, roteamento de guia/click e fluxo ao vivo/REAPER.
 
 Grade detectada e download offline foram implementados na etapa abaixo.
 
-### Voz guia solicitada pelo usuário (planejada, ainda não implementada)
+### Voz guia solicitada pelo usuário (roteiro inicial; implementação descrita ao final)
 
 - Comandos como “intro”, “1, 2, 3, 4”, “verso 1” e “só teclado” são exemplos de conteúdo editável por música/parte, sem inventar o arranjo da banda.
 - Definir antecedência do aviso e contagem pelo BPM/grade, incluindo entrada no começo e antes de mudanças de seção. Saltos e loops precisam reposicionar os comandos.
@@ -138,3 +138,18 @@ Grade detectada e download offline foram implementados na etapa abaixo.
 Testes de unidade e integração exercitam detecção em 120→150 BPM, estéreo invertido, silêncio/áudio contínuo, cancelamento, encaixe e síntese por tempos reais; persistência e invalidação de grade; transações IndexedDB com fake-indexeddb (dependência apenas de teste), falha parcial, isolamento de contas, revogação de voz, novos áudios ausentes e bloqueio de escrita offline; exclusão seletiva das versões de shell e ausência de interceptação de APIs privadas.
 
 No navegador, uma conta/banda descartável no servidor temporário foi usada para baixar um repertório, desligar a rede, recarregar a página pelo Service Worker, tocar o áudio e reconectar. Sair sem rede removeu o cache privado, preservou o banco de áudios locais e agendou o encerramento da sessão para a reconexão. Em 390 px, não houve overflow horizontal. Os dados reais do usuário e o Supabase de produção não foram usados nesses testes.
+
+## Voz guia por partes e contagem — 3 de dezembro de 2026
+
+- Editor de falas por música, com importação e microfone com prévia/guardar explícito. Amostras são identificadas separadamente e não entram sozinhas no mix. Não há TTS, voz clonada ou locução comercial incluída.
+- Contagem com quatro amostras escolhidas nas batidas anteriores à entrada, respeitando a grade fixa/variável; avisos manuais com tempo, recorte e ganho. Sobreposição, falta de espaço e fonte ausente são rejeitadas antes de gerar áudio. Ainda falta pré-roll para contar antes de faixas sem silêncio inicial.
+- Roteiro gera um WAV mono de 24 kHz, guardado no IndexedDB ou na banda. O mixer usa o mesmo relógio das faixas, e a guia conserva o tom ao transpor os instrumentos. O limite do roteiro é de dez minutos/500 avisos; amostras até 30 segundos/10 MB, com até 32 pelo editor.
+- Roteiro e referências são validados no cliente e servidor. Somente o líder publica amostras/guia compartilhada; vozes pendentes não podem se fazer passar por amostras públicas. Arquivos da guia seguem o isolamento de bandas e os downloads autorizados já existentes.
+- Ao mudar partes, grade ou revisões do arranjo, a guia exige revisão e é excluída da audição/exportação até ser regenerada. A faixa gerada não é transposta; amostras originais são preservadas. Falha de persistência mantém roteiro anterior e rascunho; o arquivo novo não é ativado.
+- Mix WAV e exportação RPP usam a guia válida e ignoram amostras avulsas/versões antigas. O download offline inclui a guia e suas amostras, com os mesmos controles de acesso do restante das faixas. Continua saindo pelo master; saídas físicas de fone/mesa permanecem pendentes.
+
+### Validação desta etapa
+
+Os testes cobrem posição de cada aviso, silêncio inicial e entre falas, recorte/ganho, sobreposição, amostra ausente, contagem fixa/variável, validação de backup, revisão após mudança de arranjo, relógio/loop comum e exclusão de guia desatualizada. A API foi testada quanto a papéis, tipos de mídia, acesso por outra banda e contagem de faixas.
+
+No navegador, arquivos sintéticos representaram as falas, com tempos conferidos no buffer/WAV. Importação, prévia de microfone simulado e guardar gravação funcionaram; falha simulada ao persistir manteve guia anterior e rascunho. Uma banda descartável publicou a guia, baixou a música, recarregou sem rede e reproduziu/exportou a guia. As falas ficaram fora da transposição dos instrumentos. Isso não confirma qualidade de locução nem captação por microfone físico, que precisam de escuta real. Dados reais e banco Supabase de produção não foram usados nesses testes.

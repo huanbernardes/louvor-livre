@@ -104,6 +104,20 @@ A exportação WAV permite escolher tom original ou do ensaio, além da velocida
 
 O processamento usa SoundTouchJS 2.1.1 incorporado no HTML, sem CDN, e aceita áudio mono/estéreo. Precisa de Web Workers e memória adicional; cada preparação é limitada a 256 MiB de novos buffers e a dois minutos de execução por faixa. O cache é da sessão. Em erro/cancelamento, não aplica metade das faixas; ao editar um arranjo, a faixa alterada é preparada novamente. Mudanças grandes podem alterar timbre e transientes; os testes sintéticos não substituem escuta das multitracks reais. Fontes, versões e licença: [vendor/README.md](vendor/README.md).
 
+## Voz guia e contagem da banda
+
+Em **Estúdio → Voz guia e contagem → Configurar guia**, importe pequenas falas ou use **Gravar fala**. A gravação tem prévia e só é enviada ao clicar em **Guardar gravação**. Cada música aceita até 32 amostras, de até 30 segundos/10 MB; a captura pelo microfone para em 15 segundos. No modo banda, o líder administra a guia. Os demais integrantes podem ouvir e ajustar o mix; a configuração exige conexão.
+
+Escolha a parte ou informe o segundo da entrada. Associe os áudios que dizem “1”, “2”, “3” e “4” e clique em **Adicionar 1, 2, 3, 4**. Os avisos ocupam as quatro batidas anteriores à entrada, usando BPM fixo ou a grade detectada. Exemplo: em 120 BPM, para entrada em 4 s, as falas começam em 2 / 2,5 / 3 / 3,5 s. É preciso espaço antes da entrada nas faixas. O aplicativo ainda não cria pré-roll nem desloca a música automaticamente para contar antes de um áudio que começa em 0 s.
+
+Use **Adicionar aviso** para posicionar frases como “intro”, “verso 1” ou “só teclado”. Os rótulos não são convertidos automaticamente em fala: o áudio é a amostra que você grava/importa. O roteiro é seu, por música e arranjo. Cada aviso permite escolher a amostra, tempo na música, recorte e volume. Falas sobrepostas ou maiores que o intervalo da contagem são bloqueadas para revisão; não são cortadas automaticamente.
+
+**Gerar e salvar guia** cria uma faixa WAV mono de 24 kHz, com até dez minutos de avisos na linha do tempo. A faixa **Voz guia** usa o mesmo relógio, saltos e loop das multitracks; tem M/S, volume e pan e preserva o tom da fala ao transpor os instrumentos. As amostras não tocam soltas no início. A guia entra no mix WAV e no RPP/arquivos do REAPER quando válida, e pode ser baixada sozinha pelo menu da faixa. Ela também acompanha o download offline da música.
+
+Alterações nas partes, na grade ou no arranjo das faixas pedem revisão: a guia antiga fica sem som e fora do mix/exportação até ser gerada novamente. Falta de amostras/arquivo também é indicada. **Desativar guia** retira-a do ensaio sem apagar as amostras. Amostras não usadas podem ser excluídas no editor; as usadas pelo roteiro precisam ser retiradas dele antes. Cancelar o roteiro não apaga amostras que já foram guardadas. Falha ao gravar o roteiro preserva o anterior; o arquivo novo não é ativado.
+
+A saída continua sendo o master junto com a banda. Não há roteamento físico separado nem síntese automática de locução nesta etapa. Confira os avisos com fones e as multitracks reais antes de usar ao vivo; as medições automatizadas usam áudio sintético e não avaliam inteligibilidade ou microfone físico.
+
 ## Guia de guitarra por seção
 
 Abra uma música ou inicie um ensaio e expanda **Guia de guitarra**. As sugestões locais funcionam inclusive no HTML offline. Use marcas como `[Introdução]`, `[Verso]`, `[Refrão]`, `[Ponte]` e `[Solo]` na cifra. Os modos Simplificado e Completo respeitam o tom, o capotraste e as mudanças de acorde. Na programação, as sugestões usam o tom escolhido para aquele culto.

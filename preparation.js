@@ -32,7 +32,7 @@ function suggestTeamForm(p){
 }
 async function refreshTrackIndex(){
  const expected=bandSession;
- try{const records=bandSession?await bandApi('/media-index'):await localAudio('readonly',s=>s.getAll());if(expected!==bandSession)return;trackIndex=new Map();for(const r of records)trackIndex.set(r.songId,(trackIndex.get(r.songId)||0)+(r.count||1));
+ try{const records=bandSession?await bandApi('/media-index'):await localAudio('readonly',s=>s.getAll());if(expected!==bandSession)return;trackIndex=new Map();for(const r of records.filter(r=>r.purpose!=='guide-sample'&&(r.purpose!=='guide-render'||music(r.songId)?.studio?.guide?.renderId===r.id)))trackIndex.set(r.songId,(trackIndex.get(r.songId)||0)+(r.count||1));
   main.querySelectorAll('[data-track-song]').forEach(el=>{const count=trackIndex.get(el.dataset.trackSong)||0;el.textContent=count?count+' faixa(s)':'Sem multitrack';el.classList.toggle('hasTracks',Boolean(count))});
  }catch{ /* The library remains usable if audio storage is unavailable. */ }
 }

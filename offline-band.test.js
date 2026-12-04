@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import {IDBFactory} from 'fake-indexeddb';
 import {validate} from './dist/server/validate.js';
-const source=await readFile(new URL('./offline-band.js',import.meta.url),'utf8');
+const source=(await readFile(new URL('./voice-guide-core.js',import.meta.url),'utf8'))+'\n'+await readFile(new URL('./offline-band.js',import.meta.url),'utf8');
 const community=await readFile(new URL('./community.js',import.meta.url),'utf8');
 function fixture(){
  const values=new Map(),permissions=new Map([['song',[{id:'track',songId:'song',name:'Instrumento',vocal:'',approved:true},{id:'voice',songId:'song',name:'Voz',vocal:'Tenor',approved:true}]]]);
