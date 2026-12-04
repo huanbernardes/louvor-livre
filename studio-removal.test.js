@@ -14,3 +14,9 @@ test('remoção respeita líder, autor, offline e troca de conta',async()=>{
 test('falha da API de remoção é propagada, sem simular sucesso',async()=>{
  const session={role:'leader',user:{id:'leader'}},core=new Function('bandApi','bandSession',source+';return {studioDeleteTrack};')(async()=>{throw Error('Falha do servidor')},session);await assert.rejects(core.studioDeleteTrack({id:'track'}),/Falha do servidor/);
 });
+test('guias salvas continuam validadas e audíveis sem exigir editor ou alterar dados',()=>{
+ const song={id:'song',studio:{sections:[],guide:{renderId:'guide'}}},before=JSON.stringify(song);let valid=false,paused=0;
+ const core=new Function('music','$','voiceGuideState',source+';return {refreshSavedStudioGuide};')(()=>song,()=>null,()=>({valid}));
+ const mixer={tracks:[{id:'audio',buffer:{duration:5}},{id:'guide',buffer:{duration:8}}],playing:true,offset:7,loop:{start:0,end:8},pause(){paused++;this.playing=false},mix(){}},session={mixer,records:[{id:'audio'},{id:'guide',purpose:'guide-render'}],mediaRecords:[]};
+ core.refreshSavedStudioGuide(song,session);assert.equal(paused,1);assert.equal(mixer.tracks[1].unavailable,true);assert.equal(mixer.duration,5);assert.equal(mixer.loop,null);valid=true;core.refreshSavedStudioGuide(song,session);assert.equal(mixer.tracks[1].unavailable,false);assert.equal(mixer.duration,8);assert.equal(JSON.stringify(song),before);
+});

@@ -193,3 +193,14 @@ Teste com o ZIP real em servidor e navegador descartáveis: português + click p
 A importação de todos os idiomas processou 267 arquivos e guardou 265 sons distintos, nos cinco grupos português, inglês, espanhol, francês e click. Uma prévia de áudio real abriu sem erro no navegador (não equivale a validação auditiva das falas). Reabrir a janela enquanto um evento de fechamento antigo está pendente não cancela a nova importação.
 
 Validação final desta etapa: 127 testes automatizados aprovados. A remoção também funcionou em um pacote com reprodução leve; ao apagar sua última faixa, nenhuma outra mídia foi alterada. Em 360 px, Remover permaneceu visível com 44 px de altura e sem overflow horizontal. A linha do tempo fica em Mais opções para liberar espaço aos nomes e controles no modo simples.
+
+
+## Fluxo somente com material pronto — atualização de 4 de dezembro de 2026
+
+O usuário dispensou gravações, configuração manual de guia/partes e telas de entrar/criar conta. Foram removidos do estúdio os formulários de microfone, naipe, roteiro de guia, criação/edição de partes, cortes manuais e geração de demonstrações. O editor de voz não é mais empacotado no aplicativo. Partes já salvas/importadas continuam como botões de navegação e repetição; guias geradas anteriormente continuam sujeitas à validação de origem, e amostras soltas continuam fora do mix. Os arquivos e os arranjos existentes não são apagados.
+
+A navegação não oferece mais Banda e conversas nem formulários de autenticação. Links antigos dessa área levam à tela inicial. O uso sem sessão continua local; sessões privadas antigas válidas são retomadas automaticamente para preservar acesso aos dados que já existiam. O servidor conserva autenticação e isolamento dos dados privados: remover a tela de conta não abre a nuvem para acesso anônimo. Não houve exclusão de contas, migração automática ou sobrescrita da biblioteca real.
+
+Ajuda, banco de amostras e README foram alinhados ao fluxo atual. O banco de sons é para consulta/prévia; os tempos de entrada vêm do material da música, sem pedir que o usuário os monte manualmente.
+
+Validação desta simplificação: 128 testes automatizados aprovados. No navegador, uma faixa descartável com recorte e parte previamente salvos tocou, pausou e manteve os mesmos dados após abrir Mais opções; o botão Remover continuou visível. O HTML gerado não inclui chamadas de microfone nem formulários de gravação/guia/partes/conta. As telas de preparação manual não foram apenas escondidas por CSS: foram retiradas do código empacotado.

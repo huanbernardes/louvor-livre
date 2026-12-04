@@ -32,3 +32,10 @@ async function studioDeleteTrack(record,expected=bandSession){
  if(expected)await bandApi('/media/'+encodeURIComponent(record.id),{method:'DELETE'});
  else await localAudio('readwrite',store=>store.delete(record.id));
 }
+
+// Preserve playback of previously saved guides without exposing a manual guide editor.
+function refreshSavedStudioGuide(song,session){
+ const mixer=session.mixer,state=voiceGuideState(music(song.id),session.mediaRecords||[]);
+ for(const track of mixer.tracks){const record=session.records.find(r=>r.id===track.id);if(record?.purpose==='guide-render'){if(!track.unavailable&&!state.valid&&mixer.playing)mixer.pause();track.unavailable=!state.valid;$('track-'+track.id)?.classList.toggle('guideNeedsReview',!state.valid)}}
+ mixer.duration=Math.max(0,...mixer.tracks.filter(t=>!t.unavailable).map(t=>t.buffer.duration));mixer.offset=Math.min(mixer.offset,mixer.duration);if(mixer.loop&&mixer.loop.end>mixer.duration)mixer.loop=null;mixer.mix();
+}
