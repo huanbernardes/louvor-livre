@@ -16,6 +16,7 @@ async function openPackageImport(){
   const file=e.target.files[0];if(!file)return;const input=e.target;input.disabled=true;$('packageStatus').textContent='Conferindo os arquivos…';
   try{
    const entries=await readPackageZip(file),audio=entries.filter(f=>/\.(mp3|wav|m4a|ogg|flac)$/i.test(f.name));if(!input.isConnected||!dialog.open)return;
+   if(audio.length>128&&entries.some(e=>/\/(?:Portugese|English|Spanish|French) Guides\//i.test(e.name))){await openSampleBank(file,entries);return}
    if(!audio.length||audio.length>128)throw Error('O ZIP deve conter entre 1 e 128 faixas MP3, WAV, M4A, OGG ou FLAC.');
    if(audio.some(f=>!f.size||f.size>studioAudioLimit()))throw Error('Uma faixa excede o limite deste armazenamento: '+Math.floor(studioAudioLimit()/1000000)+' MB por arquivo.');
    const info=packageMetadata(file.name,audio);let sections=[];

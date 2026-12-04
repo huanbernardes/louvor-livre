@@ -180,3 +180,16 @@ Próximas prioridades, após a importação simples:
 Essas funções do Trilha são referências de uso, não recursos já implementados no Louvor. A interface será própria para a igreja do usuário.
 
 Validação adicional: 119 testes automatizados aprovados. Na API Node com banda descartável, importar duas faixas vinculou os IDs reais ao pacote; uma falha no segundo envio removeu o rascunho e a faixa recém-enviada, preservando a música anterior. O Supabase de produção não recebeu arquivos de teste.
+
+
+## Remoção visível e banco de amostras
+
+Correção do modo simples: Remover agora fica fora do menu avançado e não depende da disponibilidade de edição PCM. O botão também está presente nos pacotes grandes, respeitando líder/autor e bloqueio offline. Exige confirmação, pausa o áudio e propaga falhas do armazenamento; nenhuma faixa real do usuário foi removida durante o desenvolvimento.
+
+O ZIP fornecido Click_and_Guide_Samples contém 65 WAVs na pasta de português, 29 arquivos de click e falas em inglês, espanhol e francês, além de caches/macOS e projeto Ableton. Foi adicionado um banco local separado: importação por idioma, busca, prévia e reutilização de uma fala no editor de guia. SHA-256 evita duplicar o mesmo áudio/idioma/tipo; a publicação do lote ocorre numa transação única e o cancelamento não deixa um banco parcial. Não se somam falas de intro/contagem ao mix como faixas alinhadas no início da canção, nem se inferem os tempos de uma música a partir dessas amostras.
+
+Teste com o ZIP real em servidor e navegador descartáveis: português + click processou 94 arquivos, guardando 92 sons distintos (65 em português e 27 clicks). Houve duas duplicatas de conteúdo entre os arquivos de click. Importar uma fala de Introdução na música criou mídia guide-sample sem adicioná-la às faixas normais. Remover Teclas da demonstração preservou Pulso e Baixo. O banco de produção não recebeu amostras de teste; arquivos fornecidos não foram publicados no GitHub.
+
+A importação de todos os idiomas processou 267 arquivos e guardou 265 sons distintos, nos cinco grupos português, inglês, espanhol, francês e click. Uma prévia de áudio real abriu sem erro no navegador (não equivale a validação auditiva das falas). Reabrir a janela enquanto um evento de fechamento antigo está pendente não cancela a nova importação.
+
+Validação final desta etapa: 127 testes automatizados aprovados. A remoção também funcionou em um pacote com reprodução leve; ao apagar sua última faixa, nenhuma outra mídia foi alterada. Em 360 px, Remover permaneceu visível com 44 px de altura e sem overflow horizontal. A linha do tempo fica em Mais opções para liberar espaço aos nomes e controles no modo simples.

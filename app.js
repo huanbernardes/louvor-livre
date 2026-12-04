@@ -45,7 +45,7 @@ function dashboard(){
 
 }
 function library(){
- main.innerHTML=heading('Biblioteca','Suas músicas, cifras e multitracks.',link('Imprimir repertório','imprimir','button'))+`<div class="panel"><div class="filters"><label class="search">${icon('search')}<input id="search" aria-label="Buscar por música, intérprete ou tom" placeholder="Buscar música, intérprete ou tom" value="${esc(search)}"></label><select id="filter" aria-label="Momento do culto">${opt('','Todos os momentos',filter)}${[...new Set(db.songs.map(s=>s.tag).filter(Boolean))].sort().map(t=>opt(t,t,filter)).join('')}</select></div><div id="results"></div></div>`;
+ main.innerHTML=heading('Biblioteca','Suas músicas, cifras e multitracks.','<button data-sample-bank>Sons de guia e click</button>'+link('Imprimir repertório','imprimir','button'))+`<div class="panel"><div class="filters"><label class="search">${icon('search')}<input id="search" aria-label="Buscar por música, intérprete ou tom" placeholder="Buscar música, intérprete ou tom" value="${esc(search)}"></label><select id="filter" aria-label="Momento do culto">${opt('','Todos os momentos',filter)}${[...new Set(db.songs.map(s=>s.tag).filter(Boolean))].sort().map(t=>opt(t,t,filter)).join('')}</select></div><div id="results"></div></div>`;
  const draw=()=>{const norm=t=>t.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();$('results').innerHTML=musicRows(db.songs.filter(s=>(!filter||s.tag===filter)&&norm(s.title+' '+s.artist+' '+s.target).includes(norm(search))).sort((a,b)=>a.title.localeCompare(b.title,'pt-BR')))};
  $('search').oninput=e=>{search=e.target.value;draw();refreshTrackIndex()};$('filter').onchange=e=>{filter=e.target.value;draw();refreshTrackIndex()};draw();refreshTrackIndex();
 }

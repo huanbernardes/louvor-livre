@@ -24,3 +24,11 @@ async function studioUpdateEdits(record,edits){
  const connection=await audioDatabase();try{await new Promise((resolve,reject)=>{const tx=connection.transaction('tracks','readwrite'),store=tx.objectStore('tracks'),request=store.get(record.id);let failure;
   request.onsuccess=()=>{const current=request.result;if(!current||(current.editRevision||0)!==(record.editRevision||0)){failure=Error('Outra aba editou esta faixa. Atualize o estúdio.');tx.abort();return}store.put({...current,edits,editRevision:(current.editRevision||0)+1})};tx.oncomplete=()=>{record.edits=edits;record.editRevision=(record.editRevision||0)+1;resolve()};tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(failure||tx.error||Error('Não foi possível salvar a edição.'))})}finally{connection.close()}
 }
+
+function studioMayRemove(record,session){return !session?.offline&&(!session||session.role==='leader'||record.owner===session.user?.id)}
+async function studioDeleteTrack(record,expected=bandSession){
+ if(bandSession!==expected)throw Error('A conta mudou. Reabra o estúdio antes de remover.');
+ if(!studioMayRemove(record,expected))throw Error('Somente o líder ou autor pode remover esta faixa.');
+ if(expected)await bandApi('/media/'+encodeURIComponent(record.id),{method:'DELETE'});
+ else await localAudio('readwrite',store=>store.delete(record.id));
+}

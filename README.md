@@ -57,6 +57,14 @@ Opcionalmente, um arquivo **louvor.json** dentro do ZIP pode fornecer dados expl
 
 Não há leitura de projetos proprietários do Playback/AppTrack, transcrição automática da guia nem busca de arquivos comprados por um link público.
 
+## Remover faixas e usar amostras prontas
+
+- Cada faixa que o usuário tem permissão para remover tem um botão **Remover** visível no modo simples e no avançado, inclusive nos pacotes ZIP. A confirmação identifica a faixa. No modo simples, as faixas aparecem em cartões; a linha do tempo continua em Mais opções. As demais faixas e o arquivo no seu computador são preservados. No modo banda, somente líder/autor podem remover; offline, a exclusão fica bloqueada.
+- Abra **Biblioteca → Sons de guia e click**, escolha seu ZIP e importe **Português e click** (padrão) ou outro idioma. Também é possível abrir esse banco em **Mais opções** no estúdio. Um pacote grande de amostras como Click and Guide Samples é reconhecido e direcionado ao banco ao usar Importar multitrack.
+- Busque por nome e use **Ouvir**. Os nomes reconhecidos em português aparecem como Introdução, Verso, Refrão, Teclado etc.; o arquivo original continua intacto. Reimportações do mesmo áudio/idioma/tipo não criam cópias. Arquivos auxiliares do macOS, análises `.asd` e projetos Ableton não são executados/importados como áudio.
+- O banco fica em IndexedDB separado das músicas, neste navegador. Guarde o ZIP para importar em outro aparelho. Nenhum áudio desse pacote é incluído no repositório público ou enviado automaticamente à banda.
+- Para usar uma fala no editor opcional de guia: **Mais opções → Configurar guia → Usar sons guardados → Adicionar fala à música**. Só a fala escolhida é copiada para a música/banda. As amostras soltas ficam fora do mix. Elas não contêm os tempos de entrada de uma canção; uma guia pronta alinhada à música continua sendo importada pelo ZIP normal.
+
 ## Cobertura e limites
 
 ### Novidades da versão 0.2.0

@@ -15,11 +15,12 @@ async function readPackageZip(blob,{maximumBytes=1024*1024*1024}={}){
  const tailStart=Math.max(0,blob.size-65557),tail=new DataView(await blob.slice(tailStart).arrayBuffer());let eocd=-1;
  for(let i=tail.byteLength-22;i>=0;i--)if(tail.getUint32(i,true)===0x06054b50&&i+22+tail.getUint16(i+20,true)===tail.byteLength){eocd=i;break}
  if(eocd<0)throw Error('ZIP inválido ou incompleto.');const count=tail.getUint16(eocd+10,true),size=tail.getUint32(eocd+12,true),offset=tail.getUint32(eocd+16,true);
- if(tail.getUint16(eocd+4,true)||tail.getUint16(eocd+6,true)||tail.getUint16(eocd+8,true)!==count||count===65535||count>1024||size>2000000||offset+size>tailStart+eocd)throw Error('Este ZIP usa um formato não suportado (ZIP64 ou vários volumes).');
+ if(tail.getUint16(eocd+4,true)||tail.getUint16(eocd+6,true)||tail.getUint16(eocd+8,true)!==count||count===65535||count>4096||size>2000000||offset+size>tailStart+eocd)throw Error('Este ZIP usa um formato não suportado (ZIP64 ou vários volumes).');
  const directory=new DataView(await blob.slice(offset,offset+size).arrayBuffer()),decoder=new TextDecoder(),entries=[];let at=0,total=0;const names=new Set();
  for(let i=0;i<count;i++){
   if(at+46>size||directory.getUint32(at,true)!==0x02014b50)throw Error('Índice do ZIP inválido.');const flags=directory.getUint16(at+8,true),method=directory.getUint16(at+10,true),crc=directory.getUint32(at+16,true),packed=directory.getUint32(at+20,true),bytes=directory.getUint32(at+24,true),nameBytes=directory.getUint16(at+28,true),extra=directory.getUint16(at+30,true),comment=directory.getUint16(at+32,true),local=directory.getUint32(at+42,true);
   if(at+46+nameBytes+extra+comment>size)throw Error('Nome inválido no ZIP.');const name=decoder.decode(new Uint8Array(directory.buffer,at+46,nameBytes));at+=46+nameBytes+extra+comment;
+  if(name.startsWith('__MACOSX/')||['.DS_Store','Icon\r'].includes(name.split('/').at(-1)))continue;
   if(!packageSafePath(name))throw Error('O ZIP contém um caminho inválido.');if(name.endsWith('/')||name.startsWith('__MACOSX/'))continue;
   if(names.has(name))throw Error('Há arquivos repetidos no ZIP.');names.add(name);if(flags&1)throw Error('Use um ZIP sem senha.');if(![0,8].includes(method))throw Error('Use compactação ZIP padrão (armazenado ou Deflate).');
   total+=bytes;if(bytes>150*1024*1024||total>maximumBytes||local+30+packed>offset)throw Error('O pacote excede o limite de tamanho da importação.');

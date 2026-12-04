@@ -31,3 +31,6 @@ test('música somente áudio exige pacote válido e preserva os dados no backup'
  const without=structuredClone(state);delete without.songs[0].studio.package;assert.throws(()=>validate(without),/cifra/);
  for(const patch of [{timeSignature:'0/4'},{tracks:[{id:'x',name:'x',role:'guide',bytes:1,duration:Infinity}]},{tracks:[{id:'x',name:'x',role:'guide',bytes:1},{id:'x',name:'x',role:'guide',bytes:1}]}])assert.throws(()=>core.validatePackageInfo({...song.studio.package,...patch}),/inválidos/);
 });
+test('pacotes de amostras aceitam mais de 1024 entradas e ignoram metadados macOS',async()=>{
+ const files=Array.from({length:1025},(_,i)=>['__MACOSX/folder/._'+i,'metadata']);files.push(['folder/Icon\r',''],['folder/.DS_Store','cache'],['Portugese Guides/Portugese - Intro.wav','audio']);const entries=await core.readPackageZip(zip(files));assert.equal(entries.length,1);assert.equal(await(await core.extractPackageFile(entries[0])).text(),'audio');
+});
