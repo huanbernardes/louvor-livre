@@ -16,25 +16,35 @@ class StudioMediaMixer extends StudioMixer{
   const mobile=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;
   const smallDevice=navigator.deviceMemory?navigator.deviceMemory<=4:mobile;
   const budget=(smallDevice?480:1600)*1024*1024;
-  const sampleRate=[44100,32000,24000,16000].find(rate=>seconds*rate*8<=budget);
-  if(!sampleRate)throw Error('Este pacote excede a memória de palco deste aparelho. Use a reprodução leve ou um computador com mais memória.');
+  const sampleRate=44100,blocked=seconds*sampleRate*8>budget;
   const buffers=[];
   for(const t of this.tracks){
    if(!active())throw new DOMException('Preparação cancelada.','AbortError');
    progress(buffers.length+1,this.tracks.length);
    const bytes=await records.find(r=>r.id===t.id).loadedBlob.arrayBuffer();
    const decoder=new OfflineAudioContext(2,1,sampleRate);
-   buffers.push(await decoder.decodeAudioData(bytes));
-   if(buffers.reduce((n,b)=>n+b.length*b.numberOfChannels*4,0)>budget)throw Error('Memória de áudio insuficiente para o palco.');
+   const decoded=await decoder.decodeAudioData(bytes);
+   buffers.push(blocked?await packStageTrack(decoded,active):decoded);
+
   }
   if(!active())throw new DOMException('Preparação cancelada.','AbortError');
   this.tracks.forEach((t,i)=>{t.buffer=buffers[i]});
-  this.rate=1;this.independent=false;this.synchronized=true;
+  this.blocked=blocked;this.rate=1;this.independent=false;this.synchronized=true;
+ }
+ startSources(when,offset,loop,click){
+  return this.blocked?startStageBlocks(this,when,offset,loop):super.startSources(when,offset,loop,click);
  }
  position(){if(this.synchronized)return super.position();const leader=this.tracks.reduce((a,t)=>!a||t.audio.duration>a.audio.duration?t:a,null);return Math.max(0,Math.min(this.duration,this.playing?(leader?.audio.currentTime??this.offset):this.offset))}
  pause(){if(this.synchronized)return super.pause();this.operation++;if(this.playing)this.offset=this.position();this.playing=false;this.transporting=false;for(const t of this.tracks)t.audio.pause();clearInterval(this.syncTimer);this.syncTimer=null}
  async play(){
-  if(this.synchronized)return super.play();
+  if(this.synchronized){
+   if(this.blocked){
+    const operation=this.operation,index=Math.floor((this.offset>=this.duration?0:this.offset)/stageBlockSeconds);
+    await Promise.all(this.tracks.map(t=>stageWindow(this.context,t,index)));
+    if(operation!==this.operation||this.closed)return;
+   }
+   return super.play();
+  }
   if(this.closed||this.playing||!this.tracks.length||this.transporting)return;this.transporting=true;const operation=++this.operation;
   try{await this.context.resume();if(this.closed||operation!==this.operation)return;if(this.offset>=this.duration)this.offset=0;for(const t of this.tracks){t.audio.playbackRate=this.rate;t.audio.currentTime=Math.min(this.offset,t.audio.duration)}await Promise.all(this.tracks.filter(t=>this.offset<t.audio.duration).map(t=>t.audio.play()));if(this.closed||operation!==this.operation)return;this.playing=true;
    this.syncTimer=setInterval(()=>{if(!this.playing)return;const position=this.position();if(this.loop&&position>=this.loop.end){this.seek(this.loop.start).catch(()=>this.pause());return}if(position>=this.duration-.03){this.pause();this.offset=this.duration;this.onend();return}for(const t of this.tracks)if(position<t.audio.duration&&!t.audio.paused&&Math.abs(t.audio.currentTime-position)>.06)t.audio.currentTime=position},100);

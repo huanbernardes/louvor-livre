@@ -30,7 +30,45 @@ async function showDeviceAudio(plan,rows){
   }
  }catch{for(const row of rows)if(row.isConnected)row.querySelector('.planStudy')?.append(' · Áudio local não verificado')}
 }
+function bindPlanAudioCheck(p){
+ if(!p.items.length)return;
+ const check=document.createElement('button');check.textContent='Conferir repertório';
+ main.querySelector('.tools').append(check);
+ check.onclick=async()=>{
+  modal('Conferir repertório','<p role="status" id="audioCheckStatus"></p><ul id="audioCheckIssues"></ul>');
+  const status=$('audioCheckStatus'),issues=$('audioCheckIssues'),scope=bandSession;
+  const active=()=>dialog.open&&status.isConnected&&scope===bandSession;
+  let verified=0;
+  function issue(message){const li=document.createElement('li');li.textContent=message;issues.append(li)}
+  try{
+   const decoder=new OfflineAudioContext(1,1,8000);
+   for(const [index,item] of p.items.entries()){
+    if(!active())return;
+    const song=music(item.songId),prefix=(index+1)+'. '+song.title;
+    try{
+     const records=voiceGuideMedia(scope?await offlineTracks(song.id):await studioTracks(song.id),song).filter(r=>r.purpose!=='guide-sample');
+     const expected=song.studio?.package?.tracks||[];
+     if(!records.length&&!expected.length)issue(prefix+' · sem áudio no aparelho.');
+     for(const t of expected)if(!records.some(r=>r.id===t.id))issue(prefix+' · '+t.name+' ausente neste aparelho.');
+     for(const record of records){
+      if(!active())return;
+      status.textContent='Conferindo '+prefix+' · '+record.name;
+      try{
+       const blob=scope?await offlineBlob(record):record.blob;
+       if(!blob?.size)throw Error();
+       const audio=await decoder.decodeAudioData(await blob.arrayBuffer());
+       if(!audio.length||!audio.duration)throw Error();
+       verified++;
+      }catch{issue(prefix+' · '+record.name+' não abriu neste aparelho.')}
+     }
+    }catch{issue(prefix+' · não foi possível consultar os arquivos.')}
+   }
+   if(active())status.textContent=verified+' faixa(s) decodificada(s) · '+issues.children.length+' pendência(s).';
+  }catch{if(active())status.textContent='Não foi possível iniciar a conferência de áudio neste navegador.'}
+ };
+}
 function enhancePlan(p){
+ bindPlanAudioCheck(p);
  if(bandSession&&!bandSession.offline){const download=document.createElement('button');download.textContent='Baixar repertório offline';bindOfflineDownload(download,p.items.map(i=>i.songId));main.querySelector('.tools').append(download)}
  const status=planPreparation(p),me=db.people.find(u=>u.id===bandSession?.user.id),leader=!bandSession||bandSession.role==='leader';
  const panel=document.createElement('section');panel.className='panel preparationPanel';
