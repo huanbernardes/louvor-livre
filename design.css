@@ -180,3 +180,8 @@
  .audioWorkspace .trackName strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .trackOrdinal{font:11px monospace;color:var(--wave-color)}
 }
+
+@media screen{
+ .audioWorkspace .timelineTrack:has(.trackMute[aria-pressed="true"]) :is(.trackStrip,.audioClip){filter:grayscale(1)}
+ .audioWorkspace .timelineTrack:has(.trackMute[aria-pressed="true"]) .audioClip canvas{opacity:.55}
+}
