@@ -99,3 +99,38 @@
 #songDetailsCard .songDetailsIdentity>p{font-size:18px!important;line-height:1.5}#songDetailsCard .songDetailsIdentity>small{font-size:13px!important}
 
 .studioOutput{padding:1rem;overflow-wrap:anywhere}.studioOutput label{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}.studioOutput p{margin:.5rem 0 0}.trackDestination,.splitStudio .trackPan{display:none}.splitStudio .trackDestination{display:block}
+
+.mobileTabs{display:none}
+@media screen and (max-width:700px){
+ body:not(.stage) .mobileTabs{
+  position:fixed;inset:auto 0 0;z-index:30;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  padding:4px max(8px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  background:var(--ui-panel);border-top:1px solid var(--ui-line)
+ }
+ .mobileTabs a{display:grid;justify-items:center;align-content:center;gap:3px;min-height:48px;padding:4px 0;color:var(--ui-muted);font-size:12px;line-height:1.25;text-decoration:none}
+ .mobileTabs a[aria-current]{color:var(--ui-blue);background:var(--ui-blue-soft);font-weight:700;border-radius:9px}
+ .mobileTabs svg{width:20px;height:20px}
+ body:not(.stage) .workspace{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+ html{scroll-padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ #toast:not(:empty){bottom:calc(68px + env(safe-area-inset-bottom))}
+ .sidebar #menuToggle,#closeDialog{min-width:44px;min-height:44px}
+ .workspace:has(.workHero,.studioTop) .top{display:none}
+ html .head{flex-wrap:wrap;align-items:center}
+ html .head>div:first-child{flex-basis:100%;min-width:0}
+ .head h1,.songDetailsIdentity h2{overflow-wrap:anywhere}
+ html .head>.button,html .head>button,.heroActions button,.heroActions .button,.studioTop>button,#importPackage,#newSong{min-height:44px;font-size:13px}
+ .simpleStudio .studioSong{order:-1;width:100%;min-width:0}
+ .studioSong select,.studioOutput select{min-width:0;max-width:100%;min-height:44px}
+ .simpleStudio .transportBar{display:flex;flex-wrap:wrap}
+ .simpleStudio .transportPlayback{width:100%;display:flex;justify-content:space-between}
+ .transportPlayback button,.transportPlayback button.playControl{min-width:44px;min-height:44px;font-size:12px}
+ .simpleStudio #studioSeek{flex:1 1 100%;min-height:32px}
+ .audioWorkspace .studioParts button{min-height:44px;font-size:12px}
+ html .name strong{font-size:15px!important}
+ html .name small{font-size:12px!important}
+ .songrow .rowArrow{display:block}
+ html .filters input,html .filters select,html dialog input:not([type=checkbox]),html dialog select,html dialog textarea{font-size:16px}
+ .packageDrop input{width:100%;min-width:0}
+ #songDetailsCard .songDetailsArt{height:clamp(88px,19dvh,155px);margin-bottom:12px}
+ .songDetailLinks>a,.songDetailLinks>button,.songDetailLinks>.unavailable{min-height:56px;padding:8px}
+}
