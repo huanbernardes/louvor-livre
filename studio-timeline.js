@@ -113,11 +113,49 @@ async function studioPage(song){
   lane.querySelectorAll('canvas').forEach((canvas,index)=>{const clip=edits.clips[index],width=Math.min(4000,Math.max(2,Math.round(clip.duration*session.scale)));canvas.width=width;const ctx=canvas.getContext('2d'),data=track.original.getChannelData(0),from=clip.offset*track.original.sampleRate,length=clip.duration*track.original.sampleRate;ctx.fillStyle=color;for(let x=0;x<width;x++){const a=Math.floor(from+x*length/width),b=Math.min(data.length,Math.floor(from+(x+1)*length/width));let peak=0;for(let i=a;i<b;i+=Math.max(1,Math.floor((b-a)/24)))peak=Math.max(peak,Math.abs(data[i]));const height=Math.max(1,Math.min(32,peak*clip.gain*32));ctx.fillRect(x,35-height,1,height*2)}});
   lane.onpointerdown=e=>{if(e.button!==0||session.busy)return;run(()=>mixer.seek(Math.max(0,(e.clientX-lane.getBoundingClientRect().left)/session.scale)))};
  }
+ const orderKey='louvor.trackOrder.'+(bandSession?.band.id||'local')+'.'+song.id;
+ function moveTrack(row,target){
+  if(!target||row===target||session.loading)return;
+  const list=$('studioTracks'),rows=[...list.children];
+  list.insertBefore(row,rows.indexOf(row)<rows.indexOf(target)?target.nextSibling:target);
+  const ids=[...list.children].map((item,index)=>{
+   item.querySelector('.trackOrdinal').textContent=String(index+1).padStart(2,'0');
+   return item.dataset.trackId;
+  });
+  try{localStorage.setItem(orderKey,JSON.stringify(ids))}catch{}
+ }
+ function bindTrackMove(row,record){
+  row.dataset.trackId=record.id;
+  const handle=row.querySelector('.trackMove');
+  let target=null;
+  function mark(next){target?.classList.remove('moveTarget');target=next;target?.classList.add('moveTarget')}
+  function destination(e){return document.elementFromPoint(e.clientX,e.clientY)?.closest('#studioTracks .timelineTrack')}
+  handle.onpointerdown=e=>{
+   if(e.button!==0||session.loading)return;
+   handle.setPointerCapture(e.pointerId);row.classList.add('trackDragging');
+  };
+  handle.onpointermove=e=>{
+   if(!handle.hasPointerCapture(e.pointerId))return;
+   if(e.clientY<65)window.scrollBy(0,-24);
+   if(e.clientY>innerHeight-75)window.scrollBy(0,24);
+   const next=destination(e);mark(next===row?null:next);
+  };
+  handle.onpointerup=e=>{
+   if(!handle.hasPointerCapture(e.pointerId))return;
+   const next=destination(e);mark(null);row.classList.remove('trackDragging');moveTrack(row,next);
+  };
+  handle.onlostpointercapture=()=>{mark(null);row.classList.remove('trackDragging')};
+  handle.onkeydown=e=>{
+   if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+   e.preventDefault();const list=row.parentElement;
+   moveTrack(row,{ArrowUp:row.previousElementSibling,ArrowDown:row.nextElementSibling,Home:list.firstElementChild,End:list.lastElementChild}[e.key]);handle.focus();
+  };
+ }
  function addTrackRow(record){
   const row=document.createElement('div');row.className='timelineTrack';row.id='track-'+record.id;const track=mixer.tracks.find(t=>t.id===record.id),removable=studioMayRemove(record,bandSession);
   row.style.setProperty('--wave-color',trackColor(record.name));
-  row.innerHTML=`<div class="trackStrip"><div class="trackName"><span class="trackOrdinal">${String(session.records.length).padStart(2,'0')}</span><strong title="${esc(record.name)}">${esc(record.name.replace(/\.(mp3|wav|m4a|ogg|flac)$/i,''))}</strong><details class="trackMenu"><summary aria-label="Opções da faixa ${esc(record.name)}">⋯</summary><div><button class="trackDownload">Baixar original</button></div></details>${removable?`<button class="trackRemove danger" aria-label="Remover faixa ${esc(record.name)}">Remover</button>`:''}</div>${record.vocal?`<small class="voiceLabel">${esc(record.vocal)} · ${esc(record.singer)} · ${record.approved?'Liberada':'Pendente'}</small>`:''}<div class="trackFader"><button class="trackMute" aria-label="Mudo: ${esc(record.name)}" aria-pressed="false">M</button><button class="trackSolo" aria-label="Solo: ${esc(record.name)}" aria-pressed="false">S</button><input class="trackVolume" type="range" min="0" max="1.5" step=".01" value=".8" aria-label="Volume: ${esc(record.name)}"><output>80%</output></div><label class="trackPan"><span>Pan</span><span aria-hidden="true">L</span><span class="panDial"><i></i></span><span aria-hidden="true">R</span><output>Centro</output><input type="range" min="-1" max="1" step=".01" value="0" aria-label="Pan de ${esc(record.name)}, esquerda ou direita"></label></div><div class="timelineLane waveLane" tabindex="0" role="group" aria-label="Posição na faixa ${esc(record.name)}"></div>`;
-  $('studioTracks').append(row);const prefKey='louvor.mix.'+(bandSession?.band.id||'local')+'.'+song.id+'.'+record.id;let pref={};try{pref=JSON.parse(localStorage.getItem(prefKey))||{}}catch{}
+  row.innerHTML=`<div class="trackStrip"><div class="trackName"><button class="trackMove" title="Arrastar faixa · ↑ ↓ para mover" aria-label="Mover ${esc(record.name)}. Use as setas para cima ou para baixo."><span aria-hidden="true">⠿</span><span class="trackOrdinal">${String(session.records.length).padStart(2,'0')}</span></button><strong title="${esc(record.name)}">${esc(record.name.replace(/\.(mp3|wav|m4a|ogg|flac)$/i,''))}</strong><details class="trackMenu"><summary aria-label="Opções da faixa ${esc(record.name)}">⋯</summary><div><button class="trackDownload">Baixar original</button></div></details>${removable?`<button class="trackRemove danger" aria-label="Remover faixa ${esc(record.name)}">Remover</button>`:''}</div>${record.vocal?`<small class="voiceLabel">${esc(record.vocal)} · ${esc(record.singer)} · ${record.approved?'Liberada':'Pendente'}</small>`:''}<div class="trackFader"><button class="trackMute" aria-label="Mudo: ${esc(record.name)}" aria-pressed="false">M</button><button class="trackSolo" aria-label="Solo: ${esc(record.name)}" aria-pressed="false">S</button><input class="trackVolume" type="range" min="0" max="1.5" step=".01" value=".8" aria-label="Volume: ${esc(record.name)}"><output>80%</output></div><label class="trackPan"><span>Pan</span><span>L</span><input type="range" min="-1" max="1" step=".01" value="0" aria-label="Pan de ${esc(record.name)}, esquerda ou direita"><span>R</span><output>Centro</output></label></div><div class="timelineLane waveLane" tabindex="0" role="group" aria-label="Posição na faixa ${esc(record.name)}"></div>`;
+  $('studioTracks').append(row);bindTrackMove(row,record);const prefKey='louvor.mix.'+(bandSession?.band.id||'local')+'.'+song.id+'.'+record.id;let pref={};try{pref=JSON.parse(localStorage.getItem(prefKey))||{}}catch{}
   function remember(){try{localStorage.setItem(prefKey,JSON.stringify({volume:track.volume,pan:track.pan.pan.value,mute:track.mute,solo:track.solo,pitchLocked:track.pitchLocked}))}catch{}}
   const packaged=song.studio?.package?.tracks?.find(t=>t.id===record.id);
   const detectedRole=packageFileInfo(packaged?.name||record.name).role;
@@ -129,7 +167,7 @@ async function studioPage(song){
   const panControl=row.querySelector('.trackPan'),panInput=panControl.querySelector('input');
   function drawPan(){
    const value=track.pan.pan.value,percent=Math.round(Math.abs(value)*100);
-   panInput.value=value;panControl.style.setProperty('--pan-angle',(value*135)+'deg');
+   panInput.value=value;
    panControl.querySelector('output').textContent=percent?(value<0?'L ':'R ')+percent+'%':'Centro';
    panInput.setAttribute('aria-valuetext',percent?percent+'% à '+(value<0?'esquerda':'direita'):'Centro');
   }
@@ -164,7 +202,11 @@ async function studioPage(song){
   }
  }
  async function load(){
-  const records=await studioTracks(song.id);if(streaming){const order=new Map(song.studio.package.tracks.map((t,i)=>[t.id,i]));records.sort((a,b)=>(order.get(a.id)??999)-(order.get(b.id)??999))}if(!alive())return;session.records=[];session.mediaRecords=records;session.guideAssets=[];const failures=[];$('studioLoadProgress').max=Math.max(1,records.length);
+  const records=await studioTracks(song.id);if(streaming){const order=new Map(song.studio.package.tracks.map((t,i)=>[t.id,i]));records.sort((a,b)=>(order.get(a.id)??999)-(order.get(b.id)??999))}try{
+   const ids=JSON.parse(localStorage.getItem(orderKey));
+   if(Array.isArray(ids)){const ranks=new Map(ids.map((id,i)=>[id,i]));records.sort((a,b)=>(ranks.get(a.id)??Infinity)-(ranks.get(b.id)??Infinity))}
+  }catch{}
+  if(!alive())return;session.records=[];session.mediaRecords=records;session.guideAssets=[];const failures=[];$('studioLoadProgress').max=Math.max(1,records.length);
   for(let i=0;i<records.length;i++){const record=records[i];if(record.purpose==='guide-sample')continue;$('studioLoading').querySelector('span').textContent='Preparando áudio '+(i+1)+' de '+records.length+'…';try{const blob=await studioBlob(record);if(!alive())return;const buffer=streaming?(await mixer.addMedia(record.id,blob)).buffer:await mixer.context.decodeAudioData(await blob.arrayBuffer());if(!alive())return;if(record.edits)validateAudioEdits(record.edits,buffer.duration);record.loadedBlob=blob;if(!streaming)mixer.add(record.id,buffer);session.records.push(record);if(record.edits&&!streaming)mixer.setEdits(record.id,record.edits);addTrackRow(record)}catch(err){failures.push(record.name+': '+err.message)}if(!alive())return;$('studioLoadProgress').value=i+1}
   if(!alive())return;session.loading=false;if(failures.length)error(Error('Algumas faixas não foram carregadas e ficarão fora do mix: '+failures.join('; ')));mixer.mix();$('studioLoading').hidden=true;$('studioEmpty').hidden=Boolean(session.records.length);$('timelineScroll').hidden=!session.records.length;showParts();clock();if(streaming)void prepareStreamWaves();
  }
