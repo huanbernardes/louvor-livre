@@ -204,3 +204,14 @@ A navegação não oferece mais Banda e conversas nem formulários de autentica�
 Ajuda, banco de amostras e README foram alinhados ao fluxo atual. O banco de sons é para consulta/prévia; os tempos de entrada vêm do material da música, sem pedir que o usuário os monte manualmente.
 
 Validação desta simplificação: 128 testes automatizados aprovados. No navegador, uma faixa descartável com recorte e parte previamente salvos tocou, pausou e manteve os mesmos dados após abrir Mais opções; o botão Remover continuou visível. O HTML gerado não inclui chamadas de microfone nem formulários de gravação/guia/partes/conta. As telas de preparação manual não foram apenas escondidas por CSS: foram retiradas do código empacotado.
+
+
+## Identidade e versões da música — referência das fotos
+
+A biblioteca e a lista do repertório agora exibem capa e identificação dos áudios reais. Clicar na música abre uma ficha com título, artista, álbum, tom, BPM, duração e atalhos separados para versão no YouTube, cifra, letra e áudio/multitrack. O fim da importação abre essa ficha na biblioteca; o estúdio também oferece o atalho de detalhes. No repertório, a ficha usa o tom daquele item sem sobrescrever o tom padrão da música.
+
+Importação ampliada para áudio avulso e conjunto de faixas prontas. Metadados ID3 limitados a 2 MiB, capa local/embutida, link e texto no ZIP ou no manifesto preenchem os dados existentes. As capas são normalizadas para imagem WebP e as referências do YouTube são validadas/canonicalizadas. Não há busca externa que associe automaticamente um vídeo por similaridade; quando o arquivo não traz o link, a ação é uma busca explícita. Tampouco são inventadas capas, letras ou cifras faltantes.
+
+Validação local: um ZIP descartável com dois WAVs, capa e manifesto abriu a ficha preenchida; o botão Letra abriu a aba de letra; a lista do culto exibiu a capa e o estado das faixas. Uma ficha aberta pelo item do repertório mostrou Dm, preservando C#m como tom padrão. Os arquivos reais do usuário e o banco de produção não receberam dados de teste.
+
+A importação de áudio avulso também abriu a ficha corretamente: uma faixa de áudio, busca do YouTube quando não havia link e cifra/letra indisponíveis, sem criar conteúdo. Em 360 px não houve overflow na página ou na ficha. Os testes automatizados de ID3, URLs, arte escapada e persistência de álbum completaram a suíte com 134 casos aprovados.

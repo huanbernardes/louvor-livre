@@ -16,9 +16,9 @@ Para executar na rede, defina HOST e PUBLIC_ORIGIN; localhost/HTTPS são necess�
 
 ## Importar uma multitrack pronta
 
-1. Clique em **Importar multitrack** e escolha o ZIP que você baixou.
+1. Clique em **Importar multitrack** e escolha o ZIP ou os arquivos de áudio que você baixou.
 2. Confira nome, artista, tom, BPM e compasso. Quando os nomes dos arquivos contêm esses dados, eles já vêm preenchidos.
-3. Clique em **Importar e abrir estúdio**, depois em **Tocar**. Ajuste os volumes, **Mudo** e **Solo**. A biblioteca abre os pacotes diretamente no estúdio. **Mais opções** mostra os controles adicionais.
+3. Clique em **Importar música**. Na ficha, escolha **Ouvir multitrack/áudio**, depois **Tocar**. Ajuste os volumes, **Mudo** e **Solo**. A biblioteca abre os pacotes diretamente no estúdio. **Mais opções** mostra os controles adicionais.
 
 A importação cria outra música, sem substituir as existentes. Sem conta, música e faixas ficam neste navegador; na banda, somente o líder importa e as faixas vão para o armazenamento compartilhado. O ZIP original permanece intacto. **O backup JSON não inclui os áudios**: guarde o ZIP original. Ao limpar os dados do navegador, os áudios locais podem ser removidos.
 
@@ -35,6 +35,16 @@ Opcionalmente, um arquivo **louvor.json** dentro do ZIP pode fornecer dados expl
 ```
 
 Não há leitura de projetos proprietários do Playback/AppTrack, transcrição automática da guia nem busca de arquivos comprados por um link público.
+
+## Ficha da música, YouTube e multitrack
+
+Ao concluir a importação, a biblioteca é aberta e a ficha da música aparece com capa, artista, álbum quando disponível, tom, BPM, duração e os conteúdos disponíveis. Clique em uma música na biblioteca ou na capa/título do repertório para abrir essa ficha novamente. No repertório, o tom mostrado na ficha respeita o tom escolhido para aquele encontro.
+
+A ficha oferece **Ouvir a versão** (vídeo do YouTube vinculado), **Cifra**, **Letra** e **Ouvir multitrack/áudio**. Conteúdos ausentes aparecem como indisponíveis. Sem link de vídeo nos arquivos, há uma busca no YouTube com nome/artista; a aplicação não atribui automaticamente um vídeo desconhecido como a versão correta. Capa ausente usa a miniatura do vídeo vinculado, quando houver, ou o ícone da música.
+
+Além de ZIP, o seletor aceita um áudio pronto ou vários arquivos de áudio da mesma música. Nos MP3, são lidos cabeçalhos ID3v2.3/v2.4 de até 2 MiB para título, artista, álbum, BPM, tom, letra, URL de vídeo e imagem embutida; cabeçalhos incompatíveis são ignorados e os nomes dos arquivos continuam como referência. Não há reconhecimento de áudio por serviço externo.
+
+Dentro de ZIPs, a importação reconhece imagens JPG/PNG/WebP (`cover`, `capa`, `folder`, `artwork` ou uma única imagem), `youtube.txt`/`video.txt`/`.url` e `cifra.txt`/`letra.txt`/`lyrics.txt`. O `louvor.json` também aceita `albumTitle`, `youtube`, `lyrics` ou `chart` (texto simples) e `cover` (caminho de uma imagem dentro do ZIP). As capas são reduzidas e guardadas no backup; os links de vídeo são limitados aos formatos reconhecidos do YouTube. Nenhum arquivo do computador é lido por um caminho indicado nesses metadados.
 
 ## Remover faixas e usar amostras prontas
 

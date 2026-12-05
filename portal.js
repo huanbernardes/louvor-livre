@@ -37,7 +37,7 @@ function editSong(s,localVersion=s?.version){
   const title=requiredText(f.title,'o título'),id=s?.id||uid(),v=localVersion||(f.club.trim()?f.clubView:'main'),key=f.key;
   const club=f.club.trim()?clubAddress(f.club.trim()):null;
   if(f.club.trim()&&!club)throw Error('Use o endereço de uma música no Cifra Club, com artista e título no link.');
-  if(!club&&!f.chart.trim())throw Error('Cole o link do Cifra Club ou adicione uma cifra.');
+  if(!club&&!f.chart.trim()&&!s?.studio?.package)throw Error('Cole o link do Cifra Club ou adicione uma cifra.');
   if(f.youtube&&!youtubeId(f.youtube.trim()))throw Error('Use o link de um vídeo do YouTube.');
   const pre=editor.value();
   return finish(n=>{

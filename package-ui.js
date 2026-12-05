@@ -1,4 +1,5 @@
 let packageImportBusy=false;
+const importEntryBlob=(entry,options={})=>entry.directFile?Promise.resolve(entry.source):extractPackageFile(entry,options);
 function packageAudioDuration(blob,signal){
  return new Promise((resolve,reject)=>{
   if(signal?.aborted){reject(new DOMException('Importação cancelada.','AbortError'));return}
@@ -11,21 +12,28 @@ function packageAudioDuration(blob,signal){
 async function openPackageImport(){
  if(packageImportBusy){notice('Aguarde a importação atual.');return}
  if(bandSession&&(bandSession.offline||bandSession.role!=='leader')){notice('Entre como líder, com internet, para importar na banda.');return}
- modal('Importar multitrack','<p>Escolha o ZIP que você baixou. Os instrumentos, o click e a voz guia que já vierem no pacote serão importados juntos.</p><label class="packageDrop">Escolher arquivo ZIP<input id="packageZip" type="file" accept=".zip,application/zip"></label><p id="packageStatus" role="status"></p><p>Uma nova música será criada. Suas músicas atuais serão preservadas.</p>');
+ modal('Importar música','<p>Escolha o ZIP ou os arquivos de áudio que você baixou. Os instrumentos, o click e a voz guia que já vierem no pacote serão importados juntos.</p><label class="packageDrop">Escolher ZIP ou áudio<input id="packageZip" type="file" accept=".zip,application/zip,audio/*,.mp3,.wav,.m4a,.ogg,.flac" multiple></label><p id="packageStatus" role="status"></p><p>Uma nova música será criada. Suas músicas atuais serão preservadas.</p>');
  $('packageZip').onchange=async e=>{
-  const file=e.target.files[0];if(!file)return;const input=e.target;input.disabled=true;$('packageStatus').textContent='Conferindo os arquivos…';
+  const files=[...e.target.files],file=files[0];if(!file)return;const input=e.target;input.disabled=true;$('packageStatus').textContent='Conferindo os arquivos…';
   try{
-   const entries=await readPackageZip(file),audio=entries.filter(f=>/\.(mp3|wav|m4a|ogg|flac)$/i.test(f.name));if(!input.isConnected||!dialog.open)return;
+   const isZip=/\.zip$/i.test(file.name);if(files.some(f=>/\.zip$/i.test(f.name))&&files.length!==1)throw Error('Escolha um ZIP por vez, ou somente arquivos de áudio.');
+   const entries=isZip?await readPackageZip(file):files.map(source=>({name:source.name,size:source.size,source,directFile:true})),audio=entries.filter(f=>/\.(mp3|wav|m4a|ogg|flac)$/i.test(f.name));if(!input.isConnected||!dialog.open)return;
    if(audio.length>128&&entries.some(e=>/\/(?:Portugese|English|Spanish|French) Guides\//i.test(e.name))){await openSampleBank(file,entries);return}
    if(!audio.length||audio.length>128)throw Error('O ZIP deve conter entre 1 e 128 faixas MP3, WAV, M4A, OGG ou FLAC.');
    if(audio.some(f=>!f.size||f.size>studioAudioLimit()))throw Error('Uma faixa excede o limite deste armazenamento: '+Math.floor(studioAudioLimit()/1000000)+' MB por arquivo.');
    const info=packageMetadata(file.name,audio);let sections=[];
-   const manifest=entries.find(f=>/(?:^|\/)louvor\.json$/i.test(f.name));
-   if(manifest){if(manifest.size>1000000)throw Error('O arquivo louvor.json é grande demais.');const json=JSON.parse(await (await extractPackageFile(manifest)).text());for(const k of ['title','artist','key','bpm','timeSignature'])if(json[k]!==undefined)info[k]=json[k];if(json.sections!==undefined)sections=json.sections;info.warnings=info.warnings.filter(t=>!t.startsWith('Partes da música'));}
+   const candidate=audio.find((entry,index)=>!['click','guide'].includes(info.tracks[index].role))||audio[0],firstBlob=await importEntryBlob(candidate),tags=await readAudioTags(firstBlob);applyImportTags(info,tags);let coverBlob=tags.coverBlob;
+   const manifest=entries.find(f=>/(?:^|\/)louvor\.json$/i.test(f.name));let declaredCover='';
+   if(manifest){if(manifest.size>1000000)throw Error('O arquivo louvor.json é grande demais.');const json=JSON.parse(await (await importEntryBlob(manifest)).text());applyImportTags(info,json);for(const k of ['timeSignature','chart'])if(json[k]!==undefined)info[k]=json[k];declaredCover=typeof json.cover==='string'?json.cover:'';if(json.sections!==undefined)sections=json.sections;info.warnings=info.warnings.filter(t=>!t.startsWith('Partes da música'));}
+   const picture=entries.find(f=>/\.(jpe?g|png|webp)$/i.test(f.name)&&(declaredCover?f.name===declaredCover||f.name.endsWith('/'+declaredCover):/(?:^|\/)(?:cover|capa|folder|artwork)\.(jpe?g|png|webp)$/i.test(f.name)))||entries.filter(f=>/\.(jpe?g|png|webp)$/i.test(f.name)).find((f,i,all)=>all.length===1);
+   if(picture&&picture.size<=10000000)coverBlob=await importEntryBlob(picture);info.cover=await importCover(coverBlob);
+   const videoLink=entries.find(f=>/(?:^|\/)(?:youtube|video)(?:\.txt|\.url)$/i.test(f.name)&&f.size<=64000);
+   if(!info.youtube&&videoLink){const text=await(await importEntryBlob(videoLink)).text(),urls=text.match(/https?:\/\/[^\s<>"']+/g)||[];for(const url of urls)if(youtubeId(url)){info.youtube='https://www.youtube.com/watch?v='+youtubeId(url);break}}
+   const chartFile=entries.find(f=>/(?:^|\/)(?:cifra|letra|lyrics)\.txt$/i.test(f.name)&&f.size<=680000);if(!info.chart&&!info.lyrics&&chartFile)info.chart=await(await importEntryBlob(chartFile)).text();
    if(!input.isConnected||!dialog.open)return;
    const el=form('Conferir e importar',`<p><strong>${audio.length} faixas</strong> · ${Math.round(audio.reduce((n,f)=>n+f.size,0)/1000000)} MB · ${bandSession?'salvar na banda':'salvar neste navegador'}</p><div class="twocol">${field('Música','title',info.title,'required maxlength="250"')}${field('Artista','artist',info.artist,'maxlength="250"')}</div><div class="twocol">${picker('Tom','key',selectKeys(info.key,true))}${field('BPM','bpm',info.bpm||'','type="number" min="1" max="400" step="1"')}</div>${field('Compasso','timeSignature',info.timeSignature,'maxlength="16" placeholder="Ex.: 4/4" pattern="[0-9]{1,2}/(1|2|4|8|16|32)"')}<details><summary>Ver as ${audio.length} faixas reconhecidas</summary><ul>${info.tracks.map(t=>'<li>'+esc(t.label)+'</li>').join('')}</ul></details>${info.warnings.map(w=>'<p class="packageInfo">'+esc(w)+'</p>').join('')}<p>As faixas serão abertas no tom original. A voz guia e o click usam os próprios áudios do pacote.</p><progress id="packageProgress" value="0" max="${audio.length}" hidden></progress><p id="packageProgressText" role="status"></p>`,async values=>{
     if(packageImportBusy)return;const controller=new AbortController(),expected=bandSession,active=()=>!controller.signal.aborted&&bandSession===expected&&el.isConnected&&dialog.open,abort=()=>controller.abort();let finished=false,draftCreated=false;const saved=[];
-    const song={id:uid(),path:'',title:values.title.trim(),artist:values.artist.trim(),tag:'Multitrack',version:'main',target:values.key,versions:{main:{key:values.key,pre:''}},studio:{sections,package:{sourceName:file.name,playback:'stream',timeSignature:values.timeSignature.trim(),tracks:audio.map((f,i)=>({id:uid(),name:f.name,role:info.tracks[i].role,bytes:f.size}))}}};if(values.bpm)song.bpm=Number(values.bpm);if(song.studio.package.timeSignature)song.studio.grid={beats:Number(song.studio.package.timeSignature.split('/')[0]),offset:0};validate({...db,songs:[...db.songs,song]});
+    const song={id:uid(),path:'',title:values.title.trim(),artist:values.artist.trim(),tag:'Multitrack',version:'main',target:values.key,versions:{main:{key:values.key,pre:encodeChart(typeof info.chart==='string'?info.chart:info.lyrics||'')}},studio:{sections,package:{sourceName:file.name,playback:'stream',timeSignature:values.timeSignature.trim(),tracks:audio.map((f,i)=>({id:uid(),name:f.name,role:info.tracks[i].role,bytes:f.size}))}}};if(info.youtube)song.youtube=info.youtube;if(info.cover)song.cover=info.cover;if(info.albumTitle)song.albumTitle=info.albumTitle;if(values.bpm)song.bpm=Number(values.bpm);if(song.studio.package.timeSignature)song.studio.grid={beats:Number(song.studio.package.timeSignature.split('/')[0]),offset:0};validate({...db,songs:[...db.songs,song]});
     const original=JSON.stringify(song),setStatus=text=>{if(el.isConnected)$('packageProgressText').textContent=text};
     packageImportBusy=true;dialog.addEventListener('close',abort,{once:true});el.querySelectorAll('input,select,button').forEach(c=>c.disabled=true);$('packageProgress').hidden=false;
     try{
@@ -35,12 +43,12 @@ async function openPackageImport(){
      if(expected){if(!await commit(n=>n.songs.push(structuredClone(song)),active))throw Error('Não foi possível criar a música na banda.');draftCreated=true}
      for(let i=0;i<audio.length;i++){
       if(!active())throw new DOMException('Importação cancelada.','AbortError');setStatus('Importando '+(i+1)+' de '+audio.length+' · '+info.tracks[i].label);
-      const blob=await extractPackageFile(audio[i],{signal:controller.signal}),duration=await packageAudioDuration(blob,controller.signal);if(!active())throw new DOMException('Importação cancelada.','AbortError');
+      const blob=audio[i]===candidate?firstBlob:await importEntryBlob(audio[i],{signal:controller.signal}),duration=await packageAudioDuration(blob,controller.signal);if(!active())throw new DOMException('Importação cancelada.','AbortError');
       const meta=song.studio.package.tracks[i],extension=audio[i].name.split('.').at(-1),result=await studioSave({id:meta.id,songId:song.id,name:info.tracks[i].label+'.'+extension,blob,singer:'',vocal:'',approved:true},Boolean(expected));const id=typeof result==='string'?result:result.id;saved.push(id);meta.id=id;meta.duration=duration;if(el.isConnected)$('packageProgress').value=i+1;
      }
      studioSections(sections.map(s=>[s.start,s.end,s.name,s.text||''].join(';')).join('\n'),Math.max(...song.studio.package.tracks.map(t=>t.duration)));
      if(!await commit(n=>{if(expected){const index=n.songs.findIndex(s=>s.id===song.id);if(index<0||JSON.stringify(n.songs[index])!==original)throw Error('A música mudou durante o envio. Atualize a biblioteca.');n.songs[index]=song}else n.songs.push(song)},active))throw Error('A importação não pôde ser concluída. Confira o aviso e tente novamente.');
-     finished=true;dialog.close();if(location.hash==='#estudio/'+song.id)render();else location.hash='estudio/'+song.id;notice(audio.length+' faixas importadas. Aperte Tocar para ensaiar.');
+     finished=true;dialog.close();if(location.hash!=='#musicas')await new Promise(resolve=>{window.addEventListener('hashchange',resolve,{once:true});location.hash='musicas'});else render();await openSongDetails(song.id);notice(audio.length+' faixas importadas. A música está pronta na sua biblioteca.');
     }finally{
      dialog.removeEventListener('close',abort);packageImportBusy=false;
      if(!finished){
@@ -51,7 +59,7 @@ async function openPackageImport(){
       if(el.isConnected){el.querySelectorAll('input,select,button').forEach(c=>c.disabled=false);setStatus('A importação não foi concluída. Você pode tentar novamente.');}
      }
     }
-   },'Importar e abrir estúdio');
+   },'Importar música');
   }catch(error){if(input.isConnected){input.disabled=false;$('packageStatus').textContent=error.message}}
  };
 }
