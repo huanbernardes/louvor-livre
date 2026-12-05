@@ -1,13 +1,30 @@
 // All sources are scheduled against one AudioContext clock.
 class StudioMixer {
  constructor(context){this.context=context;this.master=context.createGain();this.master.connect(context.destination);this.tracks=[];this.sources=[];this.offset=0;this.started=0;this.playing=false;this.rate=1;this.loop=null;this.duration=0;this.operation=0;this.closed=false;this.onend=()=>{}}
+ setSplitOutput(enabled){
+  if(enabled && this.context.destination.maxChannelCount===1)throw Error('Esta saída tem apenas um canal. Conecte uma saída estéreo.');
+  if(enabled && !this.outputMerger){
+   const merger=this.context.createChannelMerger(2);
+   const mono=()=>{const bus=this.context.createGain();bus.channelCount=1;bus.channelCountMode='explicit';return bus};
+   this.bandBus=mono();this.cueBus=mono();
+   this.bandBus.connect(merger,0,0);this.bandBus.connect(merger,0,1);this.cueBus.connect(merger,0,1);
+   merger.connect(this.master);this.outputMerger=merger;
+  }
+  this.splitOutput=enabled;
+  for(const track of this.tracks)this.routeTrack(track);
+  if(this.clickGain){this.clickGain.disconnect();this.clickGain.connect(enabled?this.cueBus:this.master)}
+ }
+ routeTrack(track){
+  track.gain.disconnect();
+  track.gain.connect(this.splitOutput?(track.monitorOnly?this.cueBus:this.bandBus):track.pan);
+ }
  position(){const raw=this.playing?Math.max(this.offset,this.offset+(this.context.currentTime-this.started)*this.rate):this.offset;return this.loop&&raw>=this.loop.end?this.loop.start+(raw-this.loop.start)%(this.loop.end-this.loop.start):Math.min(this.duration,raw)}
  add(id,buffer,settings={}){
   const gain=this.context.createGain(),pan=this.context.createStereoPanner();gain.connect(pan);pan.connect(this.master);
   this.tracks.push({id,buffer,original:buffer,gain,pan,volume:settings.volume??.8,mute:false,solo:false});this.duration=Math.max(this.duration,buffer.duration);this.mix();
  }
  setEdits(id,edits){const track=this.tracks.find(t=>t.id===id);if(!track)return;this.pause();track.buffer=renderAudioEdits(this.context,track.original,edits);track.padded=null;track.pitchBuffer=null;track.pitchSource=null;this.duration=Math.max(0,...this.tracks.map(t=>t.buffer.duration));this.offset=Math.min(this.offset,this.duration);if(this.loop&&this.loop.end>this.duration)this.loop=null}
- async setMetronome(config){const next=studioGrid(config),was=this.playing;this.pause();this.metronome=next;this.clickBuffer=null;if(!this.clickGain){this.clickGain=this.context.createGain();this.clickGain.connect(this.master)}this.clickGain.gain.value=next.volume;if(was)await this.play()}
+ async setMetronome(config){const next=studioGrid(config),was=this.playing;this.pause();this.metronome=next;this.clickBuffer=null;if(!this.clickGain){this.clickGain=this.context.createGain();this.clickGain.connect(this.splitOutput?this.cueBus:this.master)}this.clickGain.gain.value=next.volume;if(was)await this.play()}
  mix(){const solo=this.tracks.some(t=>t.solo&&!t.unavailable);for(const t of this.tracks)t.gain.gain.value=t.mute||t.unavailable||(solo&&!t.solo)?0:t.volume}
  pause(){this.operation++;if(this.playing)this.offset=this.position();this.playing=false;for(const source of this.sources){source.onended=null;try{source.stop()}catch{}}this.sources=[];clearTimeout(this.endTimer)}
  async play(){if(!this.tracks.length||this.closed)return;const operation=this.operation;await this.context.resume();if(this.closed||operation!==this.operation)return;this.pause();if(this.offset>=this.duration)this.offset=0;let click=null;if(this.metronome?.enabled){const signature=JSON.stringify([this.duration,this.metronome.bpm,this.metronome.beats,this.metronome.offset,this.metronome.pulses]);if(this.clickSignature!==signature||!this.clickBuffer){this.clickBuffer=studioClickBuffer(this.context,this.duration,this.metronome);this.clickSignature=signature}click={buffer:this.clickBuffer,gain:this.clickGain}}

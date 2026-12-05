@@ -34,3 +34,8 @@ test('música somente áudio exige pacote válido e preserva os dados no backup'
 test('pacotes de amostras aceitam mais de 1024 entradas e ignoram metadados macOS',async()=>{
  const files=Array.from({length:1025},(_,i)=>['__MACOSX/folder/._'+i,'metadata']);files.push(['folder/Icon\r',''],['folder/.DS_Store','cache'],['Portugese Guides/Portugese - Intro.wav','audio']);const entries=await core.readPackageZip(zip(files));assert.equal(entries.length,1);assert.equal(await(await core.extractPackageFile(entries[0])).text(),'audio');
 });
+test('reconhece guia e metrônomo em nomes brasileiros e mantém instrumento solo na igreja',()=>{
+ assert.equal(core.packageFileInfo('01_Metrônomo_70.wav').role,'click');
+ assert.equal(core.packageFileInfo('02_voz_guia_PT.wav').role,'guide');
+ assert.equal(core.packageFileInfo('03-lead.wav').role,'instrument');
+});

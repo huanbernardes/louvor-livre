@@ -2,7 +2,8 @@ const packageRoles={backing_vocals:['Backing vocals','vocal'],vocals:['Voz princ
 function packageFileInfo(name){
  const base=name.split(/[\\/]/).at(-1).replace(/\.[^.]+$/,''),suffix=/^(.*)-([A-G][#b]?)(?:[ _-]+(minor|major))?-(\d+(?:[,.]\d+)?)bpm(?:-\d+hz)?$/i.exec(base);
  const prefix=suffix?suffix[1]:base,matched=Object.keys(packageRoles).sort((a,b)=>b.length-a.length).find(role=>new RegExp('(?:^|[-_ ])'+role+'$','i').test(prefix));
- const title=matched?prefix.slice(0,prefix.length-matched.length).replace(/[-_ ]+$/,''):prefix,parts=title.split(/[|｜]/).map(t=>t.trim()),role=matched?packageRoles[matched]:/\b(guide|guia)\b/i.test(base)?['Voz guia','guide']:/\b(click|metronom[eo])\b/i.test(base)?['Click','click']:[base.replace(/_/g,' '),'instrument'];
+ const roleName=base.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/_/g,' ');
+ const title=matched?prefix.slice(0,prefix.length-matched.length).replace(/[-_ ]+$/,''):prefix,parts=title.split(/[|｜]/).map(t=>t.trim()),role=matched?packageRoles[matched]:/\b(guide|guia)\b/i.test(roleName)?['Voz guia','guide']:/\b(click|metronom[eo])\b/i.test(roleName)?['Click','click']:[base.replace(/_/g,' '),'instrument'];
  return {artist:parts.length>1?parts[0]:'',title:(parts.length>1?parts.slice(1).join(' · '):title).replace(/\s*\[[^\]]*\]\s*/g,' ').replace(/_/g,' ').trim(),key:suffix?suffix[2][0].toUpperCase()+suffix[2].slice(1)+(suffix[3]?.toLowerCase()==='minor'?'m':''):'',bpm:suffix?Number(suffix[4].replace(',','.')):null,label:role[0],role:role[1]};
 }
 function packageMetadata(zipName,files){

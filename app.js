@@ -85,7 +85,7 @@ function team(){
  main.innerHTML=heading('Equipe','Integrantes e funções do ministério.',btn('Novo integrante','newPerson','primary','plus'))+`<div class="panel"><div class="panelhead"><h2>Integrantes</h2><small>${db.people.length} no total</small></div>${db.people.length?[...db.people].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<div class="songrow"><span class="avatar">${esc(p.name.split(/\s+/).slice(0,2).map(n=>n[0]).join(''))}</span><div class="name"><strong>${esc(p.name)}</strong><small>${esc(p.role||'Função em aberto')}</small></div>${btn('Editar','person/'+p.id)}</div>`).join(''):empty('Monte sua equipe','Cadastre os músicos e vocalistas para incluí-los nas escalas.')}</div>`;
 }
 function render(){
- main.classList.remove('simpleStudio','showStudioOptions','streamingStudio');
+ main.classList.remove('simpleStudio','showStudioOptions','streamingStudio','splitStudio');
  if(typeof disposeStudio==='function')disposeStudio();
  if(typeof stopCommunity==='function')stopCommunity();
  stopLessonAudio();

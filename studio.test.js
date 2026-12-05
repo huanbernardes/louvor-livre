@@ -11,3 +11,20 @@ test('fechar durante retomada não cria fontes de áudio tardias',async()=>{cons
 test('faixa curta recebe silêncio antes de entrar no mesmo loop das outras',async()=>{const {mixer,context}=fixture();context.createBuffer=(channels,length,sampleRate)=>({duration:length/sampleRate,copied:false,copyToChannel(){this.copied=true}});mixer.add('curta',{duration:5,numberOfChannels:1,sampleRate:48000,getChannelData:()=>Float32Array.of(1)});mixer.add('longa',{duration:30});await mixer.setLoop({start:10,end:20});await mixer.play();assert.equal(mixer.sources.length,2);assert.equal(mixer.sources[0].buffer.duration,20);assert.equal(mixer.sources[0].buffer.copied,true);assert.equal(mixer.sources[0].loopStart,mixer.sources[1].loopStart);await mixer.close()});
 test('partes rejeitam sobreposição, valores inválidos e fim fora do áudio',()=>{const {env}=fixture();for(const text of ['20;10;Fim','0;90;Fora','0;20;Verso\n10;30;Refrão','abc']){env.text=text;assert.throws(()=>vm.runInContext('studioSections(text,60)',env))}env.text='0;15;Introdução\n15;40;Verso;Letra';const parsed=vm.runInContext('studioSections(text,60)',env);assert.equal(parsed.length,2);assert.equal(parsed[1].text,'Letra')});
 test('loop fora do áudio não interrompe um intervalo válido',async()=>{const {mixer}=fixture();mixer.add('a',{duration:30});await mixer.setLoop({start:5,end:10});await assert.rejects(mixer.setLoop({start:25,end:40}));assert.equal(mixer.loop.start,5);assert.equal(mixer.loop.end,10);await mixer.close()});
+test('duas saídas preservam o click no retorno e restauram o pan no estéreo',()=>{
+ const {mixer,context}=fixture();
+ const wire=()=>({gain:{value:1},edges:[],connect(...edge){this.edges.push(edge)},disconnect(){this.edges=[]}});
+ context.createGain=wire;context.createChannelMerger=wire;
+ mixer.add('piano',{duration:3});mixer.add('guia',{duration:3});
+ const [piano,guide]=mixer.tracks;guide.monitorOnly=true;
+ mixer.setSplitOutput(true);
+ assert.deepEqual(piano.gain.edges,[[mixer.bandBus]]);
+ assert.deepEqual(guide.gain.edges,[[mixer.cueBus]]);
+ assert.deepEqual(mixer.bandBus.edges.map(edge=>edge[2]),[0,1]);
+ assert.deepEqual(mixer.cueBus.edges.map(edge=>edge[2]),[1]);
+ assert.equal(mixer.cueBus.channelCount,1);
+ mixer.setSplitOutput(false);
+ assert.deepEqual(guide.gain.edges,[[guide.pan]]);assert.deepEqual(piano.gain.edges,[[piano.pan]]);
+ context.destination.maxChannelCount=1;
+ assert.throws(()=>mixer.setSplitOutput(true),/estéreo/);
+});

@@ -8,6 +8,7 @@ async function studioPage(song){
  heading(song.title,[song.artist,'Tom '+(song.target||'—'),song.bpm?song.bpm+' BPM':'',song.studio?.package?.timeSignature||''].filter(Boolean).join(' · '),`<button data-song-details="${song.id}">Detalhes da música</button>`)+
  `<div class="studioTop"><button class="primary" data-import-package>Importar multitrack ZIP</button><button id="studioOptions" aria-expanded="false">Mais opções</button><label class="studioSong">NO ESTÚDIO<select id="studioSong">${db.songs.map(s=>opt(s.id,s.title,song.id)).join('')}</select></label><label class="uploadButton">${icon('plus')} Importar faixas<input id="audioFiles" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" multiple></label><button data-sample-bank>Sons de guia e click</button></div>
  <section class="audioWorkspace panel"><div class="studioSummary"><div class="studioTime"><output id="studioClock" aria-live="off">0:00</output><small id="studioDuration">TEMPO · 0:00</small></div><div class="studioCurrent"><span class="eyebrow">PARTE ATUAL</span><strong id="currentPart">Pronto para ensaiar</strong></div><span id="trackCount" class="trackCount">0 faixas</span></div>
+ <div class="studioOutput"><label>Saída de áudio <select id="studioOutput"><option value="stereo">Estéreo · ensaio</option><option value="split">Duas saídas · igreja e retorno</option></select></label><p id="studioRouting" role="status"></p></div>
  <div class="timelineControls zoomControls"><button id="zoomOut" aria-label="Diminuir zoom">−</button><output id="zoomLabel">100%</output><button id="zoomIn" aria-label="Aumentar zoom">+</button></div><div class="studioPitchTools"><label>Tom do áudio<select id="studioPitch">${Array.from({length:13},(_,i)=>i-6).map(n=>opt(n,n===0?'Original':(n>0?'+':'')+n+' semitons',0)).join('')}</select></label><button id="studioOriginal">Tom e velocidade originais</button><output id="studioPitchState" aria-live="polite"></output><span id="studioPitchProgress" role="status" hidden></span><button id="cancelPitch" hidden>Cancelar processamento</button></div><div id="studioParts" class="studioParts"></div>
  <div id="studioLoading" class="studioLoading"><span>Preparando o estúdio…</span><progress id="studioLoadProgress" max="1" value="0" aria-label="Carregamento das faixas"></progress></div>
  <div class="timelineScroll" id="timelineScroll" tabindex="0" aria-label="Linha do tempo das faixas"><div class="timelineBoard" id="timelineBoard"><div class="timelineHeader"><div class="trackHeader">FAIXAS <span>Volume · Mudo · Solo</span></div><div id="timelineRuler" class="timelineLane timelineRuler"></div></div><div id="studioTracks"></div></div></div>
@@ -26,6 +27,20 @@ async function studioPage(song){
  if(streaming){main.classList.add('streamingStudio');main.querySelector('.studioNote').textContent='Pacote no tom original. Ajuste os volumes, Mudo e Solo. A reprodução leve é para ensaio; saltos e repetições podem ter uma pequena pausa.';}
  const session={mixer,records:[],section:null,recording:false,zoom:24,busy:false,loading:true,exporting:false};studioSession=session;
  const alive=()=>generation===studioGeneration;
+ const output=$('studioOutput'),routing=$('studioRouting');
+ function describeOutput(){
+  const privateTracks=session.records.filter(r=>mixer.tracks.find(t=>t.id===r.id)?.monitorOnly).map(r=>r.name);
+  routing.textContent=mixer.splitOutput?'Esquerda → Igreja: instrumentos e vozes. Direita → Retorno: mesma mistura'+(privateTracks.length?' + '+privateTracks.join(', '):'')+'. Ligue cada canal separadamente na mesa.':'Os dois canais reproduzem a mistura de ensaio.';
+  main.classList.toggle('splitStudio',Boolean(mixer.splitOutput));
+ }
+ function changeOutput(){
+  mixer.pause();
+  try{mixer.setSplitOutput(output.value==='split');try{localStorage.setItem('louvor.studio.saida',output.value)}catch{}}
+  catch(err){output.value=mixer.splitOutput?'split':'stereo';error(err)}
+  describeOutput();
+ }
+ try{if(localStorage.getItem('louvor.studio.saida')==='split')output.value='split'}catch{}
+ changeOutput();output.onchange=changeOutput;
  const sections=()=>music(song.id)?.studio?.sections||[];
  const grid=()=>studioGrid({bpm:music(song.id)?.bpm||120,...music(song.id)?.studio?.grid});
  bindStudioPitch({session,alive,clock,run});
@@ -69,7 +84,13 @@ async function studioPage(song){
   row.innerHTML=`<div class="trackStrip" style="--wave-color:${studioColors[session.records.indexOf(record)%6]}"><div class="trackName">${icon(record.vocal?'music':'volume')}<strong title="${esc(record.name)}">${esc(record.name.replace(/\.(mp3|wav|m4a|ogg|flac)$/i,''))}</strong><details class="trackMenu"><summary aria-label="Opções da faixa ${esc(record.name)}">⋯</summary><div><button class="trackDownload">Baixar original</button></div></details>${removable?`<button class="trackRemove danger" aria-label="Remover faixa ${esc(record.name)}">Remover</button>`:''}</div>${record.vocal?`<small class="voiceLabel">${esc(record.vocal)} · ${esc(record.singer)} · ${record.approved?'Liberada':'Pendente'}</small>`:''}<div class="trackFader"><button class="trackMute" aria-label="Mudo: ${esc(record.name)}" aria-pressed="false">M</button><button class="trackSolo" aria-label="Solo: ${esc(record.name)}" aria-pressed="false">S</button><input class="trackVolume" type="range" min="0" max="1.5" step=".01" value=".8" aria-label="Volume: ${esc(record.name)}"><output>80%</output></div><label class="trackPan">Pan<input type="range" min="-1" max="1" step=".1" value="0" aria-label="Pan: ${esc(record.name)}"></label></div><div class="timelineLane waveLane" tabindex="0" role="group" aria-label="Posição na faixa ${esc(record.name)}"></div>`;
   $('studioTracks').append(row);const prefKey='louvor.mix.'+(bandSession?.band.id||'local')+'.'+song.id+'.'+record.id;let pref={};try{pref=JSON.parse(localStorage.getItem(prefKey))||{}}catch{}
   function remember(){try{localStorage.setItem(prefKey,JSON.stringify({volume:track.volume,pan:track.pan.pan.value,mute:track.mute,solo:track.solo,pitchLocked:track.pitchLocked}))}catch{}}
-  track.volume=Number.isFinite(pref.volume)?Math.max(0,Math.min(1.5,pref.volume)):.8;track.pan.pan.value=Number.isFinite(pref.pan)?Math.max(-1,Math.min(1,pref.pan)):0;track.mute=Boolean(pref.mute);track.solo=Boolean(pref.solo);track.pitchLocked=record.purpose==='guide-render'||['click','guide'].includes(song.studio?.package?.tracks.find(t=>t.id===record.id)?.role)||Boolean(pref.pitchLocked);row.querySelector('.trackVolume').value=track.volume;row.querySelector('.trackFader output').textContent=Math.round(track.volume*100)+'%';row.querySelector('.trackPan input').value=track.pan.pan.value;
+  const packaged=song.studio?.package?.tracks?.find(t=>t.id===record.id);
+  const detectedRole=packageFileInfo(packaged?.name||record.name).role;
+  track.monitorOnly=record.purpose==='guide-render'||[packaged?.role,detectedRole].some(role=>role==='guide'||role==='click');
+  const destination=document.createElement('small');destination.className='trackDestination';destination.textContent=track.monitorOnly?'Só no retorno':'Igreja e retorno';
+  row.querySelector('.trackName').after(destination);
+  mixer.routeTrack(track);describeOutput();
+  track.volume=Number.isFinite(pref.volume)?Math.max(0,Math.min(1.5,pref.volume)):.8;track.pan.pan.value=Number.isFinite(pref.pan)?Math.max(-1,Math.min(1,pref.pan)):0;track.mute=Boolean(pref.mute);track.solo=Boolean(pref.solo);track.pitchLocked=track.monitorOnly||Boolean(pref.pitchLocked);row.querySelector('.trackVolume').value=track.volume;row.querySelector('.trackFader output').textContent=Math.round(track.volume*100)+'%';row.querySelector('.trackPan input').value=track.pan.pan.value;
   row.querySelector('.trackVolume').oninput=e=>{track.volume=Number(e.target.value);row.querySelector('.trackFader output').textContent=Math.round(track.volume*100)+'%';mixer.mix();remember()};row.querySelector('.trackPan input').oninput=e=>{track.pan.pan.value=Number(e.target.value);remember()};
   for(const [selector,key] of [['.trackMute','mute'],['.trackSolo','solo']]){const button=row.querySelector(selector);button.setAttribute('aria-pressed',String(track[key]));button.onclick=()=>{track[key]=!track[key];button.setAttribute('aria-pressed',String(track[key]));mixer.mix();remember()}}
   row.querySelector('.trackDownload').onclick=()=>saveBlob(record.loadedBlob,record.name);
