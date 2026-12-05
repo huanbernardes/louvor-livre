@@ -18,7 +18,12 @@ class StudioMixer {
   track.gain.disconnect();
   track.gain.connect(this.splitOutput?(track.monitorOnly?this.cueBus:this.bandBus):track.pan);
  }
- position(){const raw=this.playing?Math.max(this.offset,this.offset+(this.context.currentTime-this.started)*this.rate):this.offset;return this.loop&&raw>=this.loop.end?this.loop.start+(raw-this.loop.start)%(this.loop.end-this.loop.start):Math.min(this.duration,raw)}
+ position(){
+  if(this.pendingJump&&this.context.currentTime>=this.pendingJump.when){
+   const jump=this.pendingJump;this.started=jump.when;this.offset=jump.offset;this.loop=jump.loop;
+   this.sources=jump.sources;this.pendingJump=null;
+  }
+  const raw=this.playing?Math.max(this.offset,this.offset+(this.context.currentTime-this.started)*this.rate):this.offset;return this.loop&&raw>=this.loop.end?this.loop.start+(raw-this.loop.start)%(this.loop.end-this.loop.start):Math.min(this.duration,raw)}
  add(id,buffer,settings={}){
   const gain=this.context.createGain(),pan=this.context.createStereoPanner();gain.connect(pan);pan.connect(this.master);
   this.tracks.push({id,buffer,original:buffer,gain,pan,volume:settings.volume??.8,mute:false,solo:false});this.duration=Math.max(this.duration,buffer.duration);this.mix();
@@ -26,12 +31,42 @@ class StudioMixer {
  setEdits(id,edits){const track=this.tracks.find(t=>t.id===id);if(!track)return;this.pause();track.buffer=renderAudioEdits(this.context,track.original,edits);track.padded=null;track.pitchBuffer=null;track.pitchSource=null;this.duration=Math.max(0,...this.tracks.map(t=>t.buffer.duration));this.offset=Math.min(this.offset,this.duration);if(this.loop&&this.loop.end>this.duration)this.loop=null}
  async setMetronome(config){const next=studioGrid(config),was=this.playing;this.pause();this.metronome=next;this.clickBuffer=null;if(!this.clickGain){this.clickGain=this.context.createGain();this.clickGain.connect(this.splitOutput?this.cueBus:this.master)}this.clickGain.gain.value=next.volume;if(was)await this.play()}
  mix(){const solo=this.tracks.some(t=>t.solo&&!t.unavailable);for(const t of this.tracks)t.gain.gain.value=t.mute||t.unavailable||(solo&&!t.solo)?0:t.volume}
- pause(){this.operation++;if(this.playing)this.offset=this.position();this.playing=false;for(const source of this.sources){source.onended=null;try{source.stop()}catch{}}this.sources=[];clearTimeout(this.endTimer)}
+ pause(){this.operation++;if(this.playing)this.offset=this.position();this.playing=false;const pending=this.pendingJump;this.pendingJump=null;for(const source of [...this.sources,...(pending?.sources||[])]){source.onended=null;try{source.stop()}catch{}}this.sources=[];clearTimeout(this.endTimer)}
  async play(){if(!this.tracks.length||this.closed)return;const operation=this.operation;await this.context.resume();if(this.closed||operation!==this.operation)return;this.pause();if(this.offset>=this.duration)this.offset=0;let click=null;if(this.metronome?.enabled){const signature=JSON.stringify([this.duration,this.metronome.bpm,this.metronome.beats,this.metronome.offset,this.metronome.pulses]);if(this.clickSignature!==signature||!this.clickBuffer){this.clickBuffer=studioClickBuffer(this.context,this.duration,this.metronome);this.clickSignature=signature}click={buffer:this.clickBuffer,gain:this.clickGain}}
-  const playback=this.tracks.map(t=>({...t,buffer:this.independent?studioPreparedBuffer(t,this.rate,this.semitones||0):t.buffer}));
   this.started=this.context.currentTime+.04;this.playing=true;
-  for(const t of [...playback,...(click?[click]:[])]){let buffer=t.buffer;if(this.loop&&buffer.duration<this.loop.end){if(!t.padded||t.padded.duration<this.loop.end){t.padded=this.context.createBuffer(buffer.numberOfChannels,Math.ceil(this.loop.end*buffer.sampleRate),buffer.sampleRate);for(let channel=0;channel<buffer.numberOfChannels;channel++)t.padded.copyToChannel(buffer.getChannelData(channel),channel)}buffer=t.padded}if(this.offset>=buffer.duration)continue;const source=this.context.createBufferSource();source.buffer=buffer;source.playbackRate.value=this.rate;source.connect(t.gain);if(this.loop){source.loop=true;source.loopStart=this.loop.start;source.loopEnd=this.loop.end}source.start(this.started,this.offset);this.sources.push(source)}
-  if(!this.loop)this.endTimer=setTimeout(()=>{this.pause();this.offset=this.duration;this.onend()},(this.duration-this.offset)/this.rate*1000+50);
+  this.sources=this.startSources(this.started,this.offset,this.loop,click);
+  this.scheduleEnd(this.started,this.offset,this.loop);
+ }
+ scheduleEnd(when,offset,loop){
+  clearTimeout(this.endTimer);
+  if(loop)return;
+  const end=when+(this.duration-offset)/this.rate;
+  const checkEnd=()=>{
+   if(!this.playing||this.closed)return;
+   const remaining=end-this.context.currentTime;
+   if(remaining>.005){this.endTimer=setTimeout(checkEnd,remaining*1000+10);return}
+   this.pause();this.offset=this.duration;this.onend();
+  };
+  this.endTimer=setTimeout(checkEnd,Math.max(0,end-this.context.currentTime)*1000+10);
+ }
+ startSources(when,offset,loop,click){
+  const sources=[],playback=this.tracks.map(t=>({...t,buffer:this.independent?studioPreparedBuffer(t,this.rate,this.semitones||0):t.buffer}));
+  for(const t of [...playback,...(click?[click]:[])]){let buffer=t.buffer;if(loop&&buffer.duration<loop.end){if(!t.padded||t.padded.duration<loop.end){t.padded=this.context.createBuffer(buffer.numberOfChannels,Math.ceil(loop.end*buffer.sampleRate),buffer.sampleRate);for(let channel=0;channel<buffer.numberOfChannels;channel++)t.padded.copyToChannel(buffer.getChannelData(channel),channel)}buffer=t.padded}if(offset>=buffer.duration)continue;const source=this.context.createBufferSource();source.buffer=buffer;source.playbackRate.value=this.rate;source.connect(t.gain);if(loop){source.loop=true;source.loopStart=loop.start;source.loopEnd=loop.end}source.start(when,offset);sources.push(source)}
+  return sources;
+ }
+ queueSection(section,bar,origin,repeat=false,atEnd=null){
+  if(!this.playing||!Number.isFinite(bar)||bar<=0)return false;
+  const position=this.position(),limit=this.loop?.end??this.duration;
+  const boundary=Math.min(limit,atEnd??(origin+Math.ceil((position+.035*this.rate-origin)/bar)*bar));
+  const when=Math.max(this.context.currentTime+.005,Math.max(this.context.currentTime,this.started)+(boundary-position)/this.rate);
+  // Once scheduled, keep the downbeat immutable until the jump or a transport stop.
+  if(this.pendingJump)return false;
+  const loop=repeat?section:null;
+  const click=this.metronome?.enabled&&this.clickBuffer?{buffer:this.clickBuffer,gain:this.clickGain}:null;
+  const sources=this.startSources(when,section.start,loop,click);
+  for(const source of this.sources)source.stop(when);
+  this.pendingJump={when,offset:section.start,loop,sources,name:section.name};
+  this.scheduleEnd(when,section.start,loop);return true;
  }
  async seek(seconds){const was=this.playing;this.pause();this.offset=Math.max(0,Math.min(this.duration,seconds));if(was)await this.play()}
  async setLoop(range){if(range&&(!Number.isFinite(range.start)||!Number.isFinite(range.end)||range.start<0||range.end<=range.start||range.end>this.duration+.01))throw Error('Escolha um intervalo dentro da duração do áudio.');const was=this.playing;this.pause();this.loop=range;if(range)this.offset=range.start;if(was)await this.play()}

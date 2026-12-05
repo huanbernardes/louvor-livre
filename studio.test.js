@@ -28,3 +28,24 @@ test('duas saídas preservam o click no retorno e restauram o pan no estéreo',(
  context.destination.maxChannelCount=1;
  assert.throws(()=>mixer.setSplitOutput(true),/estéreo/);
 });
+test('salto muda todas as fontes no mesmo compasso e só atualiza a parte no instante agendado',async()=>{
+ const {mixer,context}=fixture();
+ mixer.add('baixo',{duration:30});mixer.add('click',{duration:30});
+ await mixer.play();context.currentTime=.54;
+ assert.equal(mixer.queueSection({start:12,end:16,name:'Refrão'},2,0,true),true);
+ const jump=mixer.pendingJump;
+ assert.equal(jump.when,2.04);
+ for(const source of jump.sources){assert.deepEqual([...source.args],[2.04,12]);assert.equal(source.loop,true)}
+ assert.equal(mixer.queueSection({start:6,end:8,name:'Verso'},2,0),false);
+ assert.equal(mixer.position(),.5);context.currentTime=2.54;
+ assert.equal(mixer.position(),12.5);assert.equal(mixer.loop.start,12);
+ context.currentTime=6.54;assert.equal(mixer.position(),12.5);
+ assert.equal(mixer.queueSection({start:16,name:'Seguir'},1,0,false,16),true);
+ context.currentTime=10.54;assert.equal(mixer.position(),16.5);assert.equal(mixer.loop,null);
+});
+test('pausar antes da virada cancela tanto as fontes atuais quanto as agendadas',async()=>{
+ const {mixer,context}=fixture();mixer.add('voz',{duration:30});await mixer.play();context.currentTime=1;
+ mixer.queueSection({start:8,end:12,name:'Verso'},2,0);
+ const pending=mixer.pendingJump.sources;mixer.pause();
+ assert.ok(pending.every(s=>s.stopped));assert.equal(mixer.pendingJump,null);assert.equal(mixer.playing,false);
+});

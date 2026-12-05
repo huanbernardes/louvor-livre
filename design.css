@@ -213,3 +213,8 @@
  .timelineTrack.moveTarget{outline:2px solid var(--wave-color);outline-offset:-2px}
  .audioWorkspace .trackPan{cursor:default}
 }
+
+.stageTransport{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:0 16px}
+.stageTransport [hidden]{display:none!important}
+.stageTransport button,.stageTransport select{min-height:44px}
+.stageTransport output{font-size:13px}

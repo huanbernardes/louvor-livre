@@ -9,16 +9,39 @@ class StudioMediaMixer extends StudioMixer{
    const gain=this.context.createGain(),pan=this.context.createStereoPanner(),node=this.context.createMediaElementSource(audio);node.connect(gain);gain.connect(pan);pan.connect(this.master);const track={id,audio,url,node,buffer:{duration:audio.duration},original:{duration:audio.duration},gain,pan,volume:.8,mute:false,solo:false};this.tracks.push(track);audio.onerror=()=>{this.pause();this.onerror?.(Error('Uma faixa falhou. A reprodução foi pausada. Reabra o estúdio.'))};this.duration=Math.max(this.duration,audio.duration);this.mix();return track;
   }catch(error){audio.removeAttribute('src');audio.load();URL.revokeObjectURL(url);throw error}
  }
- position(){const leader=this.tracks.reduce((a,t)=>!a||t.audio.duration>a.audio.duration?t:a,null);return Math.max(0,Math.min(this.duration,this.playing?(leader?.audio.currentTime??this.offset):this.offset))}
- pause(){this.operation++;if(this.playing)this.offset=this.position();this.playing=false;this.transporting=false;for(const t of this.tracks)t.audio.pause();clearInterval(this.syncTimer);this.syncTimer=null}
+ async prepareClock(records,active,progress){
+  if(this.synchronized)return;
+  this.pause();
+  const seconds=this.tracks.reduce((n,t)=>n+t.buffer.duration,0);
+  const mobile=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;
+  const smallDevice=navigator.deviceMemory?navigator.deviceMemory<=4:mobile;
+  const budget=(smallDevice?480:1600)*1024*1024;
+  const sampleRate=[44100,32000,24000,16000].find(rate=>seconds*rate*8<=budget);
+  if(!sampleRate)throw Error('Este pacote excede a memória de palco deste aparelho. Use a reprodução leve ou um computador com mais memória.');
+  const buffers=[];
+  for(const t of this.tracks){
+   if(!active())throw new DOMException('Preparação cancelada.','AbortError');
+   progress(buffers.length+1,this.tracks.length);
+   const bytes=await records.find(r=>r.id===t.id).loadedBlob.arrayBuffer();
+   const decoder=new OfflineAudioContext(2,1,sampleRate);
+   buffers.push(await decoder.decodeAudioData(bytes));
+   if(buffers.reduce((n,b)=>n+b.length*b.numberOfChannels*4,0)>budget)throw Error('Memória de áudio insuficiente para o palco.');
+  }
+  if(!active())throw new DOMException('Preparação cancelada.','AbortError');
+  this.tracks.forEach((t,i)=>{t.buffer=buffers[i]});
+  this.rate=1;this.independent=false;this.synchronized=true;
+ }
+ position(){if(this.synchronized)return super.position();const leader=this.tracks.reduce((a,t)=>!a||t.audio.duration>a.audio.duration?t:a,null);return Math.max(0,Math.min(this.duration,this.playing?(leader?.audio.currentTime??this.offset):this.offset))}
+ pause(){if(this.synchronized)return super.pause();this.operation++;if(this.playing)this.offset=this.position();this.playing=false;this.transporting=false;for(const t of this.tracks)t.audio.pause();clearInterval(this.syncTimer);this.syncTimer=null}
  async play(){
+  if(this.synchronized)return super.play();
   if(this.closed||this.playing||!this.tracks.length||this.transporting)return;this.transporting=true;const operation=++this.operation;
   try{await this.context.resume();if(this.closed||operation!==this.operation)return;if(this.offset>=this.duration)this.offset=0;for(const t of this.tracks){t.audio.playbackRate=this.rate;t.audio.currentTime=Math.min(this.offset,t.audio.duration)}await Promise.all(this.tracks.filter(t=>this.offset<t.audio.duration).map(t=>t.audio.play()));if(this.closed||operation!==this.operation)return;this.playing=true;
    this.syncTimer=setInterval(()=>{if(!this.playing)return;const position=this.position();if(this.loop&&position>=this.loop.end){this.seek(this.loop.start).catch(()=>this.pause());return}if(position>=this.duration-.03){this.pause();this.offset=this.duration;this.onend();return}for(const t of this.tracks)if(position<t.audio.duration&&!t.audio.paused&&Math.abs(t.audio.currentTime-position)>.06)t.audio.currentTime=position},100);
   }catch(error){if(operation!==this.operation)return;this.pause();throw Error('Não foi possível iniciar todas as faixas. Toque novamente. '+error.message)}finally{if(operation===this.operation)this.transporting=false}
  }
- async seek(seconds){const was=this.playing;this.pause();this.offset=Math.max(0,Math.min(this.duration,seconds));for(const t of this.tracks)t.audio.currentTime=Math.min(this.offset,t.audio.duration);if(was)await this.play()}
- async setRate(rate){if(!Number.isFinite(rate)||rate<.5||rate>1.5)throw Error('Velocidade inválida.');this.rate=rate;for(const t of this.tracks)t.audio.playbackRate=rate}
+ async seek(seconds){if(this.synchronized)return super.seek(seconds);const was=this.playing;this.pause();this.offset=Math.max(0,Math.min(this.duration,seconds));for(const t of this.tracks)t.audio.currentTime=Math.min(this.offset,t.audio.duration);if(was)await this.play()}
+ async setRate(rate){if(this.synchronized&&rate!==1)throw Error('O palco usa a velocidade original.');if(!Number.isFinite(rate)||rate<.5||rate>1.5)throw Error('Velocidade inválida.');this.rate=rate;for(const t of this.tracks)t.audio.playbackRate=rate}
  async setMetronome(config){if(config.enabled)throw Error('Use a faixa de click do pacote neste modo.');this.metronome=studioGrid(config)}
  setEdits(){throw Error('A edição de trechos não está disponível na reprodução leve.')}
  close(){this.pause();this.closed=true;for(const t of this.tracks){t.audio.onerror=null;t.audio.removeAttribute('src');t.audio.load();t.node.disconnect();t.gain.disconnect();t.pan.disconnect();URL.revokeObjectURL(t.url)}this.master.disconnect();return this.context.close()}

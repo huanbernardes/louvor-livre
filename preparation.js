@@ -7,6 +7,29 @@ function planPreparation(p){
  const expected=p.items.length*(online?p.team.length:1),done=marks.length;
  return {expected,done,percent:expected?Math.round(done/expected*100):0,own:new Set(marks.filter(r=>!online||r.userId===me).map(r=>r.itemId)),marks,canMark:(!online||p.team.includes(me))&&!bandSession?.offline};
 }
+async function showDeviceAudio(plan,rows){
+ const scope=bandSession;
+ try{
+  const local=scope?null:await localAudio('readonly',s=>s.getAll());
+  for(const [index,row] of rows.entries()){
+   if(!row.isConnected||scope!==bandSession)return;
+   const song=music(plan.items[index].songId),label=document.createElement('small');
+   let records;
+   if(scope){
+    const manifest=await offlineSongManifest(song.id);
+    records=[];
+    for(const record of manifest?.records||[]){
+     try{if((await offlineBlob(record)).size)records.push(record)}catch{}
+    }
+   }else records=local.filter(r=>r.songId===song.id&&r.blob?.size);
+   const playable=voiceGuideMedia(records,song).filter(r=>r.purpose!=='guide-sample'),pack=song.studio?.package?.tracks||[];
+   const roles=playable.map(r=>r.purpose==='guide-render'?'guide':pack.find(t=>t.id===r.id)?.role||packageFileInfo(r.name).role);
+   const partial=pack.some(t=>!playable.some(r=>r.id===t.id));
+   label.textContent=playable.length?(partial?'Áudio parcial':'Áudio no aparelho')+' · '+playable.length+' faixa(s) · '+(roles.includes('click')?'com click':'sem click')+' · '+(roles.includes('guide')?'com guia':'sem guia'):'Sem áudio neste aparelho';
+   if(row.isConnected&&scope===bandSession)row.querySelector('.planStudy')?.append(label);
+  }
+ }catch{for(const row of rows)if(row.isConnected)row.querySelector('.planStudy')?.append(' · Áudio local não verificado')}
+}
 function enhancePlan(p){
  if(bandSession&&!bandSession.offline){const download=document.createElement('button');download.textContent='Baixar repertório offline';bindOfflineDownload(download,p.items.map(i=>i.songId));main.querySelector('.tools').append(download)}
  const status=planPreparation(p),me=db.people.find(u=>u.id===bandSession?.user.id),leader=!bandSession||bandSession.role==='leader';
@@ -15,7 +38,8 @@ function enhancePlan(p){
  main.querySelector('.panel')?.before(panel);
  if(leader){const button=document.createElement('button');button.innerHTML=icon('users')+'Sugerir equipe';button.onclick=()=>suggestTeamForm(p);main.querySelector('.tools').append(button)}
  if(bandSession){const refresh=document.createElement('button');refresh.textContent='Atualizar preparação';refresh.onclick=async()=>{try{await loadBand();render()}catch(e){notice(e.message)}};main.querySelector('.tools').append(refresh)}
- main.querySelectorAll('.planrow').forEach((row,index)=>{const item=p.items[index],done=status.own.has(item.id),actions=document.createElement('div');actions.className='planStudy';actions.innerHTML=link('Multitrack','estudio/'+item.songId+'/'+p.id,'button')+`<button class="rehearsedButton ${done?'completed':''}" aria-pressed="${done}" ${status.canMark?'':'disabled'}>${icon(done?'check':'play')}${done?'Ensaiei':'Marcar como ensaiada'}</button>`;row.append(actions);actions.querySelector('button').onclick=async e=>{e.currentTarget.disabled=true;try{if(bandSession){await bandApi('/rehearsals',{method:'POST',body:{planId:p.id,itemId:item.id,done:!done}});await loadBand();render()}else if(await commit(n=>{const x=n.plans.find(x=>x.id===p.id);x.rehearsed=(x.rehearsed||[]).filter(id=>id!==item.id);if(!done)x.rehearsed.push(item.id)}))render()}catch(err){notice(err.message);e.target.disabled=false}}});
+ main.querySelectorAll('.planrow').forEach((row,index)=>{const item=p.items[index],done=status.own.has(item.id),actions=document.createElement('div');actions.className='planStudy';actions.innerHTML=link('Multitrack','estudio/'+item.songId+'/'+p.id+'/'+item.id,'button')+`<button class="rehearsedButton ${done?'completed':''}" aria-pressed="${done}" ${status.canMark?'':'disabled'}>${icon(done?'check':'play')}${done?'Ensaiei':'Marcar como ensaiada'}</button>`;row.append(actions);actions.querySelector('button').onclick=async e=>{e.currentTarget.disabled=true;try{if(bandSession){await bandApi('/rehearsals',{method:'POST',body:{planId:p.id,itemId:item.id,done:!done}});await loadBand();render()}else if(await commit(n=>{const x=n.plans.find(x=>x.id===p.id);x.rehearsed=(x.rehearsed||[]).filter(id=>id!==item.id);if(!done)x.rehearsed.push(item.id)}))render()}catch(err){notice(err.message);e.target.disabled=false}}});
+ void showDeviceAudio(p,[...main.querySelectorAll('.planrow')]);
  if(bandSession)main.querySelectorAll('.person').forEach((row,index)=>{const id=p.team[index],done=status.marks.filter(r=>r.userId===id).length;row.insertAdjacentHTML('beforeend',`<span class="memberReady">${done}/${p.items.length} ensaiada(s)</span>`)});
  refreshTrackIndex();
 }

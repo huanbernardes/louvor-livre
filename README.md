@@ -26,6 +26,12 @@ ZIP padrão, sem senha, com MP3, WAV, M4A, OGG ou FLAC reconhecido pelo navegado
 
 **Pacotes ZIP usam reprodução leve no tom original**: áudio comprimido, volume/pan/mudo/solo, posição e velocidade com preservação de tom pelo navegador. As faixas usam elementos de mídia com correção periódica de desvio; isso **não garante precisão de amostra para palco**. Saltos e loops podem ter uma pausa. A reprodução leve usa o tom original. O fluxo por arquivos avulsos conserva transposição/velocidade e reproduz arranjos previamente salvos, mas não oferece mais criação manual de cortes, partes ou guia.
 
+**Para tocar no culto**, abra a música pelo repertório e escolha **Preparar palco sincronizado**. A preparação decodifica uma faixa por vez. Todas passam a usar o mesmo relógio de áudio para início, saltos e repetição. O modo palco usa a velocidade original. A resolução de preparação varia de 44,1 a 16 kHz conforme duração, número de canais e orçamento de memória. Se o pacote exceder esse orçamento, o ensaio leve continua disponível.
+
+Com BPM, compasso e partes, escolha **No próximo compasso** e toque no destino. **Repetir esta parte** aguarda o final do trecho para retornar ao início. **Seguir após esta parte** sai do loop ao final da volta. No repertório, cada música informa as faixas encontradas no aparelho, click e guia. Ao terminar, o estúdio abre a próxima música pausada.
+
+Quando faltam marcadores, o estúdio procura chamadas que correspondam às amostras de guia guardadas no aparelho. **Reconhecer partes** também permite baixar um modelo de voz em português (Whisper multilíngue, executado localmente). O primeiro uso do modelo exige internet. A entrada é estimada no primeiro compasso após cada chamada identificada. O resultado depende do áudio, do BPM e do alinhamento do primeiro compasso. As marcações do pacote têm prioridade.
+
 No Estúdio, selecione **Saída de áudio → Duas saídas · igreja e retorno** para usar uma conexão estéreo dividida em dois canais mono. Envie a esquerda para a igreja e a direita exclusivamente para o retorno. Os instrumentos e vocais vão para ambos. Click, metrônomo e voz-guia reconhecidos vão só para a direita. Confira o destino indicado em cada faixa antes de tocar. O navegador lembra essa escolha. Para ouvir com fones em estéreo, selecione **Estéreo · ensaio**. Um click já misturado no arquivo de um instrumento acompanha aquele instrumento.
 
 A guia é importada se vier como áudio identificado (`guide`/`guia`); `lead` significa instrumento solo. Não se inventa locução, cifra nem divisão em verso/refrão quando o pacote não contém isso. Os nomes `...-C# minor-70bpm-441hz.mp3` fornecem tom e BPM; o sufixo `441hz` não é tratado como frequência de amostragem. Compasso pode vir de `_4_4.zip`.
@@ -38,7 +44,7 @@ Opcionalmente, um arquivo **louvor.json** dentro do ZIP pode fornecer dados expl
 {"title":"Minha música","artist":"Minha banda","key":"C#m","bpm":70,"timeSignature":"4/4","sections":[{"start":0,"end":20,"name":"Introdução","text":""}]}
 ```
 
-Não há leitura de projetos proprietários do Playback/AppTrack, transcrição automática da guia nem busca de arquivos comprados por um link público.
+Não há leitura de projetos proprietários do Playback/AppTrack, nem busca de arquivos comprados por um link público.
 
 ## Ficha da música, YouTube e multitrack
 
