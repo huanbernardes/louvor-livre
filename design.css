@@ -147,3 +147,22 @@
   background:transparent;color:#f4f7ff;font-weight:600
  }
 }
+
+@media screen{
+ .simpleStudio .audioWorkspace .zoomControls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+ .simpleStudio:not(.showStudioOptions) .zoomControls>:not(#compactView),.simpleStudio .compactTimeline .zoomControls>:not(#compactView){display:none}
+ #compactView{width:auto;min-height:44px;padding-inline:14px}
+ #compactView[aria-pressed=true]{background:#295981;color:white}
+ .simpleStudio .compactTimeline #timelineScroll{overflow:hidden}
+ .simpleStudio .compactTimeline #timelineBoard{min-width:0;width:100%}
+ .simpleStudio .compactTimeline #studioTracks{display:block;padding:0}
+ .simpleStudio .compactTimeline :is(.timelineHeader,.timelineTrack){display:grid;grid-template-columns:var(--compact-strip) minmax(0,1fr)}
+ .simpleStudio .compactTimeline .timelineLane{display:block;min-width:0;overflow:hidden}
+ .simpleStudio .compactTimeline .trackStrip,.simpleStudio .compactTimeline .waveLane{min-height:44px;height:44px;border-radius:0}
+ .simpleStudio .compactTimeline .trackStrip{display:flex;align-items:center;padding:4px 8px}
+ .simpleStudio .compactTimeline .trackName{width:100%;min-width:0}
+ .compactTimeline .trackStrip>:not(.trackName),.compactTimeline .trackName>:not(strong),.compactTimeline .trackHeader span{display:none!important}
+ .compactTimeline .streamTrackLabel{padding:12px;font-size:12px}
+ .compactTimeline .audioClip{top:4px;bottom:4px;height:auto}
+ .compactTimeline .audioClip canvas{max-height:34px}
+}
