@@ -225,3 +225,12 @@
 .stageSetlist label{display:grid;gap:4px;flex:1 1 170px;min-width:0}
 .stageSetlist select{width:100%;min-width:0}
 .stageSetlist :is(button,select){min-height:44px}
+
+.stageUpcoming{display:none}
+.audioWorkspace.liveStage .stageUpcoming{display:block;font-weight:600}
+.audioWorkspace.liveStage :is(.timelineScroll,.zoomControls,.studioPitchTools,.studioLyrics,.trackCount){display:none!important}
+.audioWorkspace.liveStage .studioSummary,.audioWorkspace.liveStage .stageSetlist{flex-wrap:wrap}
+.audioWorkspace.liveStage .transportPlayback button{min-width:48px;min-height:48px}
+.audioWorkspace.liveStage .studioCurrent strong{font-size:clamp(1.4rem,5vw,2.5rem)}
+.stageSetlist #nextEntry{flex-basis:100%}
+@media(max-width:600px){.audioWorkspace.liveStage .transportBar{position:sticky;bottom:0;z-index:2}.audioWorkspace.liveStage .studioParts{flex-wrap:wrap}}

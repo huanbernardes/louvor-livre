@@ -1,5 +1,5 @@
 const studioColors=['#48b5a0','#7395ec','#bc8be4','#e0b458','#df89a5','#66b5d3'];
-let continueStageRoute='';
+let continueStageRoute='', preparedEntry=null, mobileStage=false;
 function trackColor(name){
  const label=name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/_/g,' ');
  const families=[
@@ -28,9 +28,9 @@ async function studioPage(song){
 
  main.innerHTML=link(returnPlan?'Voltar ao repertório':'Voltar à biblioteca',returnPlan?'cultos/'+returnPlan.id:'musicas','back')+
  heading(song.title,[song.artist,'Tom '+(song.target||'—'),song.bpm?song.bpm+' BPM':'',song.studio?.package?.timeSignature||''].filter(Boolean).join(' · '),`<button data-song-details="${song.id}">Detalhes da música</button>`)+
- `<div class="studioTop"><button class="primary" data-import-package>Importar música</button><button id="studioOptions" aria-expanded="false">Mais opções</button><label class="studioSong">NO ESTÚDIO<select id="studioSong">${db.songs.map(s=>opt(s.id,s.title,song.id)).join('')}</select></label><label class="uploadButton">${icon('plus')} Importar faixas<input id="audioFiles" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" multiple></label><button data-sample-bank>Sons de guia e click</button></div>
- <section class="audioWorkspace panel"><div class="studioSummary"><div class="studioTime"><output id="studioClock" aria-live="off">0:00</output><small id="studioDuration">TEMPO · 0:00</small></div><div class="studioCurrent"><span class="eyebrow">PARTE ATUAL</span><strong id="currentPart">Pronto para ensaiar</strong></div><span id="trackCount" class="trackCount">0 faixas</span></div>
- <div class="studioOutput"><label>Saída de áudio <select id="studioOutput"><option value="stereo">Estéreo · ensaio</option><option value="split">Duas saídas · igreja e retorno</option></select></label><p id="studioRouting" role="status"></p><details class="outputCheck"><summary>Testar saídas</summary><p>Com a música pausada, toque em um canal para ouvir um sinal curto.</p><button id="checkLeft">L · Esquerda</button> <button id="checkRight">R · Direita</button><output id="channelStatus" role="status"></output></details></div>
+ `<div class="studioTop"><button class="primary" data-import-package>Importar música</button><button id="stageView" aria-pressed="false">Modo palco</button><button id="studioOptions" aria-expanded="false">Mais opções</button><label class="studioSong">NO ESTÚDIO<select id="studioSong">${db.songs.map(s=>opt(s.id,s.title,song.id)).join('')}</select></label><label class="uploadButton">${icon('plus')} Importar faixas<input id="audioFiles" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" multiple></label><button data-sample-bank>Sons de guia e click</button></div>
+ <section class="audioWorkspace panel"><div class="studioSummary"><div class="studioTime"><output id="studioClock" aria-live="off">0:00</output><small id="studioDuration">TEMPO · 0:00</small></div><div class="studioCurrent"><span class="eyebrow">PARTE ATUAL</span><strong id="currentPart">Pronto para ensaiar</strong></div><span id="nextPart" class="stageUpcoming"></span><span id="trackCount" class="trackCount">0 faixas</span></div>
+ <div class="studioOutput"><label>Saída de áudio <select id="studioOutput"><option value="stereo">Estéreo · ensaio</option><option value="split">Duas saídas · igreja e retorno</option></select></label><p id="studioRouting" role="status"></p><details class="outputCheck"><summary>Testar saídas</summary><p>Com a música pausada, toque em um canal para ouvir um sinal curto.</p><button id="checkBoth">Testar L/R</button> <button id="checkLeft">L · Esquerda</button> <button id="checkRight">R · Direita</button><output id="channelStatus" role="status"></output></details></div>
  <div class="timelineControls zoomControls"><button id="compactView" aria-pressed="false">Visão compacta</button><button id="zoomOut" aria-label="Diminuir zoom">−</button><output id="zoomLabel">100%</output><button id="zoomIn" aria-label="Aumentar zoom">+</button></div><div class="studioPitchTools"><label>Tom do áudio<select id="studioPitch">${Array.from({length:13},(_,i)=>i-6).map(n=>opt(n,n===0?'Original':(n>0?'+':'')+n+' semitons',0)).join('')}</select></label><button id="studioOriginal">Tom e velocidade originais</button><output id="studioPitchState" aria-live="polite"></output><span id="studioPitchProgress" role="status" hidden></span><button id="cancelPitch" hidden>Cancelar processamento</button></div><div class="stageTransport"><button id="prepareStage" hidden>Preparar palco sincronizado</button><label id="jumpModeLabel" hidden>Ir para a parte <select id="jumpMode"><option value="now">Agora</option><option value="bar">No próximo compasso</option></select></label><button id="sectionRepeat" hidden>Repetir esta parte</button><output id="stageStatus" role="status"></output></div><div id="studioParts" class="studioParts"></div><p class="studioNote" id="guideRecognition" hidden></p>
  <div id="studioLoading" class="studioLoading"><span>Preparando o estúdio…</span><progress id="studioLoadProgress" max="1" value="0" aria-label="Carregamento das faixas"></progress></div>
  <div class="timelineScroll" id="timelineScroll" tabindex="0" aria-label="Linha do tempo das faixas"><div class="timelineBoard" id="timelineBoard"><div class="timelineHeader"><div class="trackHeader">FAIXAS <span>Volume · Mudo · Solo</span></div><div id="timelineRuler" class="timelineLane timelineRuler"></div></div><div id="studioTracks"></div></div></div>
@@ -43,7 +43,10 @@ async function studioPage(song){
  if(bandSession&&!bandSession.offline){const download=document.createElement('button');download.id='downloadOfflineSong';download.textContent='Baixar para ensaio offline';$('studioSong').closest('.studioTop').append(download);bindOfflineDownload(download,[song.id]);}
  const error=e=>{if(generation===studioGeneration&&$('studioError'))$('studioError').textContent=e.message||String(e)};
  const run=async fn=>{try{return await fn()}catch(e){error(e)}};
- let mixer;try{mixer=streaming?new StudioMediaMixer(new AudioContext()):new StudioMixer(new AudioContext());mixer.master.gain.value=.85}catch{error(Error('Web Audio não está disponível neste navegador.'));return}
+ const incoming=preparedEntry?.route===query().join('/')&&preparedEntry.scope===bandSession?preparedEntry:null;
+ if(preparedEntry&&!incoming)void preparedEntry.mixer.close();
+ preparedEntry=null;
+ let mixer;try{mixer=incoming?.mixer||(streaming?new StudioMediaMixer(new AudioContext()):new StudioMixer(new AudioContext()));mixer.master.gain.value=.85}catch{error(Error('Web Audio não está disponível neste navegador.'));return}
  mixer.onerror=error;main.querySelector('.audioWorkspace').insertBefore(main.querySelector('.transportBar'),$('timelineScroll'));
  main.classList.add('simpleStudio');$('studioOptions').onclick=()=>{const open=main.classList.toggle('showStudioOptions');$('studioOptions').setAttribute('aria-expanded',String(open));$('studioOptions').textContent=open?'Menos opções':'Mais opções';drawRuler();clock()};
  if(streaming){main.classList.add('streamingStudio');main.querySelector('.studioNote').textContent='Pacote no tom original. Ajuste os volumes, Mudo e Solo. A reprodução leve é para ensaio; saltos e repetições podem ter uma pequena pausa.';}
@@ -85,6 +88,46 @@ async function studioPage(song){
  }
  try{if(localStorage.getItem('louvor.studio.saida')==='split')output.value='split'}catch{}
  changeOutput();output.onchange=changeOutput;
+ $('checkBoth').onclick=()=>run(async()=>{
+  stopChannelTest();const seq=testSequence;
+  if(mixer.playing||session.busy){notice('Pause a música para testar as saídas.');return}
+  await mixer.context.resume();
+  function signal(side){
+   if(!alive()||seq!==testSequence||mixer.playing)return;
+   $('channelStatus').textContent=side<0?'Esquerda · L':'Direita · R';
+   stopTone=mixer.testChannel(side,()=>{if(!alive()||seq!==testSequence)return;if(side<0)signal(1);else{stopTone=null;$('channelStatus').textContent='Teste L/R concluído'}});
+  }
+  signal(-1);
+ });
+ function setStageView(){
+  main.querySelector('.audioWorkspace').classList.toggle('liveStage',mobileStage);
+  $('stageView').setAttribute('aria-pressed',String(mobileStage));
+  $('stageView').textContent=mobileStage?'Sair do modo palco':'Modo palco';
+ }
+ $('stageView').onclick=()=>{mobileStage=!mobileStage;setStageView();drawRuler();clock()};
+ setStageView();
+ let standby=null,handedOff=false;
+ const preloadAbort=new AbortController();
+ async function preloadNext(){
+  if(!nextItem||!alive())return;
+  const next=music(nextItem.songId),label=$('nextEntry'),light=next.studio?.package?.playback==='stream';
+  try{
+   const records=await studioTracks(next.id);
+   if(!alive())return;
+   if(!records.some(r=>r.purpose!=='guide-sample')||next.studio?.package?.tracks.some(t=>!records.some(r=>r.id===t.id)))throw Error();
+   standby=light?new StudioMediaMixer(new AudioContext()):new StudioMixer(new AudioContext());
+   for(const record of records){
+    if(record.purpose==='guide-sample')continue;
+    record.loadedBlob=await studioBlob(record);
+    if(!alive())return;
+    if(light){const track=await standby.addMedia(record.id,record.loadedBlob,{signal:preloadAbort.signal});track.audio.preload='auto'}
+    else{const buffer=await standby.context.decodeAudioData(await record.loadedBlob.arrayBuffer());if(!alive())return;standby.add(record.id,buffer)}
+   }
+   if(!alive())return;
+   session.nextEntry={route:nextRoute,scope:bandSession,mixer:standby,records};
+   label.textContent+=' · pronta';
+  }catch{if(alive()){if(standby)void standby.close();standby=null;label.textContent+=' · confira as faixas'}}
+ }
  let recognized=[];const speechController=new AbortController();
  const sections=()=>music(song.id)?.studio?.sections?.length?music(song.id).studio.sections:recognized;
  if(itemIndex>=0){
@@ -99,6 +142,7 @@ async function studioPage(song){
   const navigate=route=>{
    if(!alive()||!route)return;
    continueStageRoute=mixer.synchronized?route:'';
+   if(route===nextRoute&&session.nextEntry){preparedEntry=session.nextEntry;handedOff=true}
    mixer.pause();location.hash=route;
   };
   select.onchange=()=>navigate(select.value);
@@ -110,7 +154,7 @@ async function studioPage(song){
   }
   panel.insertAdjacentHTML('beforeend',link('Abrir biblioteca','musicas','button'));
   $('studioParts').after(panel);
-  if(nextRoute)mixer.onend=()=>{if(!mixer.loop)navigate(nextRoute)};
+  if(nextItem){const next=music(nextItem.songId),label=document.createElement('small');label.id='nextEntry';label.textContent='A seguir · '+next.title+' · Tom '+(nextItem.key||next.target||'—');panel.append(label)}
  }
  function barLength(){
   const meter=song.studio?.package?.timeSignature,parts=meter?.split('/').map(Number);
@@ -203,6 +247,7 @@ async function studioPage(song){
  }
  function clock(){
   if(!alive())return;const position=mixer.displayPosition(),section=sections().find(s=>position>=s.start&&position<s.end);
+  if(mobileStage){const upcoming=sections().find(s=>s.start>position);$('nextPart').textContent=upcoming?'Próxima parte · '+upcoming.name:'Sem próxima parte'}
   if(preview&&position>=preview.end)stopPreview();
   const loopLabel=mixer.loop?'Parar repetição':section?'Repetir '+section.name:'Repetir música';
   $('studioLoop').setAttribute('aria-label',loopLabel);$('studioLoop').title=loopLabel;
@@ -217,7 +262,7 @@ async function studioPage(song){
   if(mixer.synchronized)$('studioRate').disabled=true;
   if(streaming)for(const id of ['studioPitch','studioOriginal'])$(id).disabled=true;
   main.querySelectorAll('.trackRemove').forEach(b=>b.disabled=session.loading||session.busy||session.recording||session.exporting);
-  for(const id of ['checkLeft','checkRight'])$(id).disabled=mixer.playing||session.busy;
+  for(const id of ['checkBoth','checkLeft','checkRight'])$(id).disabled=mixer.playing||session.busy;
   const play=$('studioPlay');play.innerHTML=icon(mixer.playing?'pause':'play');play.setAttribute('aria-label',mixer.playing?'Pausar':'Tocar');play.disabled=!mixer.tracks.length||session.recording||session.busy||session.loading;$('studioLoop').setAttribute('aria-pressed',String(Boolean(mixer.loop)));$('trackCount').textContent=session.records.length+' faixa(s)';
  }
  function drawWave(record){
@@ -288,7 +333,7 @@ async function studioPage(song){
   const row=document.createElement('div');row.className='timelineTrack';row.id='track-'+record.id;const track=mixer.tracks.find(t=>t.id===record.id),removable=studioMayRemove(record,bandSession);
   row.style.setProperty('--wave-color',trackColor(record.name));
   row.innerHTML=`<div class="trackStrip"><div class="trackName"><button class="trackMove" title="Arrastar faixa · ↑ ↓ para mover" aria-label="Mover ${esc(record.name)}. Use as setas para cima ou para baixo."><span aria-hidden="true">⠿</span><span class="trackOrdinal">${String(session.records.length).padStart(2,'0')}</span></button><strong title="${esc(record.name)}">${esc(record.name.replace(/\.(mp3|wav|m4a|ogg|flac)$/i,''))}</strong><details class="trackMenu"><summary aria-label="Opções da faixa ${esc(record.name)}">⋯</summary><div><button class="trackDownload">Baixar original</button></div></details>${removable?`<button class="trackRemove danger" aria-label="Remover faixa ${esc(record.name)}">Remover</button>`:''}</div>${record.vocal?`<small class="voiceLabel">${esc(record.vocal)} · ${esc(record.singer)} · ${record.approved?'Liberada':'Pendente'}</small>`:''}<div class="trackFader"><button class="trackMute" aria-label="Mudo: ${esc(record.name)}" aria-pressed="false">M</button><button class="trackSolo" aria-label="Solo: ${esc(record.name)}" aria-pressed="false">S</button><input class="trackVolume" type="range" min="0" max="1.5" step=".01" value=".8" aria-label="Volume: ${esc(record.name)}"><output>80%</output></div><label class="trackPan"><span class="panFace" aria-hidden="true"></span><span class="panEnds" aria-hidden="true">L　R</span><input type="range" min="-1" max="1" step=".01" value="0" aria-label="Pan de ${esc(record.name)}, esquerda ou direita"><output>Centro</output></label></div><div class="timelineLane waveLane" tabindex="0" role="group" aria-label="Posição na faixa ${esc(record.name)}"></div>`;
-  $('studioTracks').append(row);bindTrackMove(row,record);const prefKey='louvor.mix.'+(bandSession?.band.id||'local')+'.'+song.id+'.'+record.id;let pref={};try{pref=JSON.parse(localStorage.getItem(prefKey))||{}}catch{}
+  $('studioTracks').append(row);bindTrackMove(row,record);const prefKey='louvor.mix.'+(bandSession?.band.id||'local')+'.'+song.id+'.'+record.id;let pref=record.portableMix||{};try{pref=JSON.parse(localStorage.getItem(prefKey))||pref}catch{}
   function remember(){try{localStorage.setItem(prefKey,JSON.stringify({volume:track.volume,pan:track.pan.pan.value,mute:track.mute,solo:track.solo,pitchLocked:track.pitchLocked}))}catch{}}
   const packaged=song.studio?.package?.tracks?.find(t=>t.id===record.id);
   const detectedRole=packageFileInfo(packaged?.name||record.name).role;
@@ -371,13 +416,13 @@ async function studioPage(song){
   };
  }
  async function load(){
-  const records=await studioTracks(song.id);if(streaming){const order=new Map(song.studio.package.tracks.map((t,i)=>[t.id,i]));records.sort((a,b)=>(order.get(a.id)??999)-(order.get(b.id)??999))}try{
-   const ids=JSON.parse(localStorage.getItem(orderKey));
+  const records=incoming?.records||await studioTracks(song.id);if(streaming){const order=new Map(song.studio.package.tracks.map((t,i)=>[t.id,i]));records.sort((a,b)=>(order.get(a.id)??999)-(order.get(b.id)??999))}try{
+   records.sort((a,b)=>(a.portableRank??Infinity)-(b.portableRank??Infinity));const ids=JSON.parse(localStorage.getItem(orderKey));
    if(Array.isArray(ids)){const ranks=new Map(ids.map((id,i)=>[id,i]));records.sort((a,b)=>(ranks.get(a.id)??Infinity)-(ranks.get(b.id)??Infinity))}
   }catch{}
   if(!alive())return;session.records=[];session.mediaRecords=records;session.guideAssets=[];const failures=[];$('studioLoadProgress').max=Math.max(1,records.length);
-  for(let i=0;i<records.length;i++){const record=records[i];if(record.purpose==='guide-sample')continue;$('studioLoading').querySelector('span').textContent='Preparando áudio '+(i+1)+' de '+records.length+'…';try{const blob=await studioBlob(record);if(!alive())return;const buffer=streaming?(await mixer.addMedia(record.id,blob)).buffer:await mixer.context.decodeAudioData(await blob.arrayBuffer());if(!alive())return;if(record.edits)validateAudioEdits(record.edits,buffer.duration);record.loadedBlob=blob;if(!streaming)mixer.add(record.id,buffer);session.records.push(record);if(record.edits&&!streaming)mixer.setEdits(record.id,record.edits);addTrackRow(record)}catch(err){failures.push(record.name+': '+err.message)}if(!alive())return;$('studioLoadProgress').value=i+1}
-  if(!alive())return;session.loading=false;session.incomplete=Boolean(failures.length);if(failures.length)error(Error('Algumas faixas não foram carregadas e ficarão fora do mix: '+failures.join('; ')));mixer.mix();$('studioLoading').hidden=true;$('studioEmpty').hidden=Boolean(session.records.length);$('timelineScroll').hidden=!session.records.length;showParts();clock();if(streaming)void prepareStreamWaves();void readGuideSections();
+  for(let i=0;i<records.length;i++){const record=records[i];if(record.purpose==='guide-sample')continue;$('studioLoading').querySelector('span').textContent='Preparando áudio '+(i+1)+' de '+records.length+'…';try{const blob=record.loadedBlob||await studioBlob(record);if(!alive())return;const buffer=incoming?mixer.tracks.find(t=>t.id===record.id).buffer:streaming?(await mixer.addMedia(record.id,blob)).buffer:await mixer.context.decodeAudioData(await blob.arrayBuffer());if(!alive())return;if(record.edits)validateAudioEdits(record.edits,buffer.duration);record.loadedBlob=blob;if(!streaming&&!incoming)mixer.add(record.id,buffer);session.records.push(record);if(record.edits&&!streaming)mixer.setEdits(record.id,record.edits);addTrackRow(record)}catch(err){failures.push(record.name+': '+err.message)}if(!alive())return;$('studioLoadProgress').value=i+1}
+  if(!alive())return;session.loading=false;session.incomplete=Boolean(failures.length);if(failures.length)error(Error('Algumas faixas não foram carregadas e ficarão fora do mix: '+failures.join('; ')));mixer.mix();$('studioLoading').hidden=true;$('studioEmpty').hidden=Boolean(session.records.length);$('timelineScroll').hidden=!session.records.length;showParts();clock();if(streaming)void prepareStreamWaves();void readGuideSections();void preloadNext();
   if(continueStageRoute===query().join('/')){continueStageRoute='';$('prepareStage').click()}
  }
  $('studioPlay').onclick=()=>run(async()=>{stopChannelTest();if(mixer.playing)mixer.pause();else await mixer.play();clock()});$('studioStart').onclick=()=>run(()=>mixer.seek(0));$('studioBack').onclick=()=>run(()=>mixer.seek(mixer.displayPosition()-5));$('studioForward').onclick=()=>run(()=>mixer.seek(mixer.displayPosition()+5));$('studioSeek').oninput=e=>run(()=>mixer.seek(Number(e.target.value)));$('studioMaster').oninput=e=>mixer.master.gain.value=Number(e.target.value);
@@ -406,5 +451,5 @@ async function studioPage(song){
  };
  $('studioDownload').onclick=()=>{for(const record of session.records)saveBlob(record.loadedBlob,record.name)};
  const keyboard=e=>{if(!alive()||dialog.open||e.target.closest('input,textarea,select,button,summary,a')||e.ctrlKey||e.metaKey||e.altKey)return;if(e.code==='Space'){e.preventDefault();$('studioPlay').click()}else if(e.key==='ArrowLeft'){e.preventDefault();$('studioBack').click()}else if(e.key==='ArrowRight'){e.preventDefault();$('studioForward').click()}};
- document.addEventListener('keydown',keyboard);window.addEventListener('resize',drawRuler);session.cleanup=()=>{main.removeEventListener('pointerdown',cancelPreview);main.removeEventListener('keydown',cancelPreview);stopPreview();stopChannelTest();speechController.abort();document.removeEventListener('keydown',keyboard);window.removeEventListener('resize',drawRuler)};session.timer=setInterval(clock,100);showParts();await run(load);
+ document.addEventListener('keydown',keyboard);window.addEventListener('resize',drawRuler);session.cleanup=()=>{preloadAbort.abort();if(standby&&!handedOff)void standby.close();main.removeEventListener('pointerdown',cancelPreview);main.removeEventListener('keydown',cancelPreview);stopPreview();stopChannelTest();speechController.abort();document.removeEventListener('keydown',keyboard);window.removeEventListener('resize',drawRuler)};session.timer=setInterval(clock,100);showParts();await run(load);
 }

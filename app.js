@@ -100,7 +100,7 @@ function render(){
  else if(active==='imprimir')printStudio();else if(active==='ajuda')helpPage();else if(active==='equipe')team();else dashboard();
  if(active==='musicas'&&s)main.querySelector('.tools')?.insertAdjacentHTML('beforeend',link('Abrir estúdio','estudio/'+s.id,'button primary'));
  if(active==='cultos'&&p?.items.length)main.querySelector('.tools')?.insertAdjacentHTML('beforeend',link('Abrir multitrack','estudio/'+p.items[0].songId+'/'+p.id+'/'+p.items[0].id,'button'));
- if(active==='cultos'&&p)enhancePlan(p);
+ if(active==='cultos'&&p)enhancePlan(p);if(active==='cultos')portableServiceButton(p);
  if(active==='musicas'&&s)enhanceSong(s);
  const connection=$('connectionPill');if(connection){connection.textContent=typeof bandSession!=='undefined'&&bandSession?bandSession.band.name+(bandSession.offline?' · Offline':''):'Neste navegador';connection.classList.toggle('connected',Boolean(typeof bandSession!=='undefined'&&bandSession))}
  if(typeof bandSession!=='undefined'&&bandSession?.offline)main.insertAdjacentHTML('afterbegin','<p class="offlineBanner" role="status">Ensaio offline · cópia baixada neste aparelho. Alterações, conversas e sincronização exigem internet. </p>');
