@@ -82,7 +82,7 @@ async function studioPage(song){
  }
  function followPosition(position){
   const scroll=$('timelineScroll');
-  if(!main.classList.contains('showStudioOptions')||session.compact)return;
+  if(session.compact)return;
   const x=position*session.scale,visible=scroll.clientWidth-session.strip;
   if(visible>0&&(x<scroll.scrollLeft||x>=scroll.scrollLeft+visible-2))scroll.scrollLeft=Math.max(0,x-visible*.15);
  }
@@ -97,16 +97,26 @@ async function studioPage(song){
   const play=$('studioPlay');play.innerHTML=icon(mixer.playing?'pause':'play');play.setAttribute('aria-label',mixer.playing?'Pausar':'Tocar');play.disabled=!mixer.tracks.length||session.recording||session.busy||session.loading;$('studioLoop').setAttribute('aria-pressed',String(Boolean(mixer.loop)));$('trackCount').textContent=session.records.length+' faixa(s)';
  }
  function drawWave(record){
-  if(streaming){const row=$('track-'+record.id);if(!row)return;const lane=row.querySelector('.waveLane'),track=mixer.tracks.find(t=>t.id===record.id);lane.innerHTML='<span class="streamTrackLabel">'+esc(record.name)+' · '+studioTime(track.original.duration)+'</span><i class="playhead"></i>';lane.onclick=e=>run(()=>mixer.seek(Math.max(0,(e.clientX-lane.getBoundingClientRect().left)/session.scale)));return}
+  if(streaming){
+   const row=$('track-'+record.id),track=mixer.tracks.find(t=>t.id===record.id);if(!row||!track)return;
+   const lane=row.querySelector('.waveLane'),width=Math.max(2,track.original.duration*session.scale);
+   lane.innerHTML=`<div class="audioClip" style="left:0;width:${width}px"><small>${esc(record.name)}</small><canvas height="70" role="img" aria-label="Forma de onda de ${esc(record.name)}"></canvas></div><i class="playhead"></i>`;
+   const canvas=lane.querySelector('canvas'),peaks=track.previewPeaks;
+   if(peaks){
+    canvas.width=peaks.length;const ctx=canvas.getContext('2d');ctx.fillStyle=row.style.getPropertyValue('--wave-color');
+    for(let x=0;x<peaks.length;x++){const height=Math.max(.5,peaks[x]*34);ctx.fillRect(x,35-height,1,height*2)}
+   }else{lane.querySelector('small').append(track.previewFailed?' · Prévia indisponível':' · Preparando onda…')}
+   lane.onclick=e=>run(()=>mixer.seek(Math.max(0,(e.clientX-lane.getBoundingClientRect().left)/session.scale)));return;
+  }
   const row=document.getElementById('track-'+record.id),track=mixer.tracks.find(t=>t.id===record.id);if(!row||!track)return;const lane=row.querySelector('.waveLane'),edits=record.edits||originalAudioEdits(track.original.duration),color=row.style.getPropertyValue('--wave-color');
-  lane.innerHTML=edits.clips.map(c=>`<div class="audioClip" data-clip="${c.id}" style="left:${c.start*session.scale}px;width:${Math.max(2,c.duration*session.scale)}px;--wave-color:${color}"><small>${Math.round(c.gain*100)}%</small><canvas height="70" role="img" aria-label="Onda do trecho de ${esc(record.name)}"></canvas></div>`).join('')+(session.beatMarkers||'')+'<div class="rangeSelection" hidden></div><i class="playhead"></i>';
+  lane.innerHTML=edits.clips.map(c=>`<div class="audioClip" data-clip="${c.id}" style="left:${c.start*session.scale}px;width:${Math.max(2,c.duration*session.scale)}px;--wave-color:${color}"><small>${esc(record.name)}</small><canvas height="70" role="img" aria-label="Onda do trecho de ${esc(record.name)}"></canvas></div>`).join('')+(session.beatMarkers||'')+'<div class="rangeSelection" hidden></div><i class="playhead"></i>';
   lane.querySelectorAll('canvas').forEach((canvas,index)=>{const clip=edits.clips[index],width=Math.min(4000,Math.max(2,Math.round(clip.duration*session.scale)));canvas.width=width;const ctx=canvas.getContext('2d'),data=track.original.getChannelData(0),from=clip.offset*track.original.sampleRate,length=clip.duration*track.original.sampleRate;ctx.fillStyle=color;for(let x=0;x<width;x++){const a=Math.floor(from+x*length/width),b=Math.min(data.length,Math.floor(from+(x+1)*length/width));let peak=0;for(let i=a;i<b;i+=Math.max(1,Math.floor((b-a)/24)))peak=Math.max(peak,Math.abs(data[i]));const height=Math.max(1,Math.min(32,peak*clip.gain*32));ctx.fillRect(x,35-height,1,height*2)}});
   lane.onpointerdown=e=>{if(e.button!==0||session.busy)return;run(()=>mixer.seek(Math.max(0,(e.clientX-lane.getBoundingClientRect().left)/session.scale)))};
  }
  function addTrackRow(record){
   const row=document.createElement('div');row.className='timelineTrack';row.id='track-'+record.id;const track=mixer.tracks.find(t=>t.id===record.id),removable=studioMayRemove(record,bandSession);
   row.style.setProperty('--wave-color',trackColor(record.name));
-  row.innerHTML=`<div class="trackStrip"><div class="trackName">${icon(record.vocal?'music':'volume')}<strong title="${esc(record.name)}">${esc(record.name.replace(/\.(mp3|wav|m4a|ogg|flac)$/i,''))}</strong><details class="trackMenu"><summary aria-label="Opções da faixa ${esc(record.name)}">⋯</summary><div><button class="trackDownload">Baixar original</button></div></details>${removable?`<button class="trackRemove danger" aria-label="Remover faixa ${esc(record.name)}">Remover</button>`:''}</div>${record.vocal?`<small class="voiceLabel">${esc(record.vocal)} · ${esc(record.singer)} · ${record.approved?'Liberada':'Pendente'}</small>`:''}<div class="trackFader"><button class="trackMute" aria-label="Mudo: ${esc(record.name)}" aria-pressed="false">M</button><button class="trackSolo" aria-label="Solo: ${esc(record.name)}" aria-pressed="false">S</button><input class="trackVolume" type="range" min="0" max="1.5" step=".01" value=".8" aria-label="Volume: ${esc(record.name)}"><output>80%</output></div><label class="trackPan">Pan<input type="range" min="-1" max="1" step=".1" value="0" aria-label="Pan: ${esc(record.name)}"></label></div><div class="timelineLane waveLane" tabindex="0" role="group" aria-label="Posição na faixa ${esc(record.name)}"></div>`;
+  row.innerHTML=`<div class="trackStrip"><div class="trackName"><span class="trackOrdinal">${String(session.records.length).padStart(2,'0')}</span><strong title="${esc(record.name)}">${esc(record.name.replace(/\.(mp3|wav|m4a|ogg|flac)$/i,''))}</strong><details class="trackMenu"><summary aria-label="Opções da faixa ${esc(record.name)}">⋯</summary><div><button class="trackDownload">Baixar original</button></div></details>${removable?`<button class="trackRemove danger" aria-label="Remover faixa ${esc(record.name)}">Remover</button>`:''}</div>${record.vocal?`<small class="voiceLabel">${esc(record.vocal)} · ${esc(record.singer)} · ${record.approved?'Liberada':'Pendente'}</small>`:''}<div class="trackFader"><button class="trackMute" aria-label="Mudo: ${esc(record.name)}" aria-pressed="false">M</button><button class="trackSolo" aria-label="Solo: ${esc(record.name)}" aria-pressed="false">S</button><input class="trackVolume" type="range" min="0" max="1.5" step=".01" value=".8" aria-label="Volume: ${esc(record.name)}"><output>80%</output></div><label class="trackPan">Pan<input type="range" min="-1" max="1" step=".1" value="0" aria-label="Pan: ${esc(record.name)}"></label></div><div class="timelineLane waveLane" tabindex="0" role="group" aria-label="Posição na faixa ${esc(record.name)}"></div>`;
   $('studioTracks').append(row);const prefKey='louvor.mix.'+(bandSession?.band.id||'local')+'.'+song.id+'.'+record.id;let pref={};try{pref=JSON.parse(localStorage.getItem(prefKey))||{}}catch{}
   function remember(){try{localStorage.setItem(prefKey,JSON.stringify({volume:track.volume,pan:track.pan.pan.value,mute:track.mute,solo:track.solo,pitchLocked:track.pitchLocked}))}catch{}}
   const packaged=song.studio?.package?.tracks?.find(t=>t.id===record.id);
@@ -121,10 +131,34 @@ async function studioPage(song){
   row.querySelector('.trackDownload').onclick=()=>saveBlob(record.loadedBlob,record.name);
   if(removable)row.querySelector('.trackRemove').onclick=()=>{if(session.busy||session.loading||session.recording||session.exporting)return;const expected=bandSession;mixer.pause();clock();confirmAction('Remover faixa?',record.name+' será removida desta música. As outras faixas e o arquivo original no seu computador serão preservados.',async()=>{if(!alive())throw Error('O estúdio mudou. Reabra a faixa antes de remover.');session.busy=true;clock();try{await studioDeleteTrack(record,expected);dialog.close();render();notice('Faixa removida.')}finally{session.busy=false;if(alive())clock()}},'Remover')};
  }
+ async function prepareStreamWaves(){
+  // Keep only a small peak envelope per track. Decode one preview at a time.
+  for(const record of session.records){
+   if(!alive())return;
+   const track=mixer.tracks.find(t=>t.id===record.id);
+   try{
+    const decoder=new OfflineAudioContext(1,1,8000);
+    const buffer=await decoder.decodeAudioData(await record.loadedBlob.arrayBuffer());
+    if(!alive())return;
+    const peaks=new Float32Array(Math.min(4096,buffer.length));
+    for(let ch=0;ch<buffer.numberOfChannels;ch++){
+     const samples=buffer.getChannelData(ch);
+     for(let x=0;x<peaks.length;x++){
+      const end=Math.floor((x+1)*samples.length/peaks.length);let peak=peaks[x];
+      for(let i=Math.floor(x*samples.length/peaks.length);i<end;i++)peak=Math.max(peak,Math.abs(samples[i]));
+      peaks[x]=peak;
+     }
+    }
+    track.previewPeaks=peaks;
+   }catch{track.previewFailed=true}
+   if(!alive())return;drawWave(record);
+   await new Promise(resolve=>setTimeout(resolve,0));
+  }
+ }
  async function load(){
   const records=await studioTracks(song.id);if(streaming){const order=new Map(song.studio.package.tracks.map((t,i)=>[t.id,i]));records.sort((a,b)=>(order.get(a.id)??999)-(order.get(b.id)??999))}if(!alive())return;session.records=[];session.mediaRecords=records;session.guideAssets=[];const failures=[];$('studioLoadProgress').max=Math.max(1,records.length);
   for(let i=0;i<records.length;i++){const record=records[i];if(record.purpose==='guide-sample')continue;$('studioLoading').querySelector('span').textContent='Preparando áudio '+(i+1)+' de '+records.length+'…';try{const blob=await studioBlob(record);if(!alive())return;const buffer=streaming?(await mixer.addMedia(record.id,blob)).buffer:await mixer.context.decodeAudioData(await blob.arrayBuffer());if(!alive())return;if(record.edits)validateAudioEdits(record.edits,buffer.duration);record.loadedBlob=blob;if(!streaming)mixer.add(record.id,buffer);session.records.push(record);if(record.edits&&!streaming)mixer.setEdits(record.id,record.edits);addTrackRow(record)}catch(err){failures.push(record.name+': '+err.message)}if(!alive())return;$('studioLoadProgress').value=i+1}
-  if(!alive())return;session.loading=false;if(failures.length)error(Error('Algumas faixas não foram carregadas e ficarão fora do mix: '+failures.join('; ')));mixer.mix();$('studioLoading').hidden=true;$('studioEmpty').hidden=Boolean(session.records.length);$('timelineScroll').hidden=!session.records.length;showParts();clock();
+  if(!alive())return;session.loading=false;if(failures.length)error(Error('Algumas faixas não foram carregadas e ficarão fora do mix: '+failures.join('; ')));mixer.mix();$('studioLoading').hidden=true;$('studioEmpty').hidden=Boolean(session.records.length);$('timelineScroll').hidden=!session.records.length;showParts();clock();if(streaming)void prepareStreamWaves();
  }
  $('studioPlay').onclick=()=>run(async()=>{if(mixer.playing)mixer.pause();else await mixer.play();clock()});$('studioStart').onclick=()=>run(()=>mixer.seek(0));$('studioBack').onclick=()=>run(()=>mixer.seek(mixer.displayPosition()-5));$('studioForward').onclick=()=>run(()=>mixer.seek(mixer.displayPosition()+5));$('studioSeek').oninput=e=>run(()=>mixer.seek(Number(e.target.value)));$('studioMaster').oninput=e=>mixer.master.gain.value=Number(e.target.value);
  if(!sections().length)$('studioLoop').setAttribute('aria-label','Repetir música');
