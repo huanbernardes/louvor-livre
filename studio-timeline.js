@@ -117,7 +117,16 @@ async function studioPage(song){
  function moveTrack(row,target){
   if(!target||row===target||session.loading)return;
   const list=$('studioTracks'),rows=[...list.children];
+  const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tops=animate?rows.map(item=>item.getBoundingClientRect().top):[];
+  for(const item of rows)item.getAnimations().forEach(animation=>animation.cancel());
   list.insertBefore(row,rows.indexOf(row)<rows.indexOf(target)?target.nextSibling:target);
+  if(animate){
+   const shifts=rows.map((item,i)=>tops[i]-item.getBoundingClientRect().top);
+   rows.forEach((item,i)=>{
+    if(shifts[i])item.animate([{transform:'translateY('+shifts[i]+'px)'},{transform:'translateY(0)'}],{duration:220,easing:'cubic-bezier(.2,.75,.25,1)'});
+   });
+  }
   const ids=[...list.children].map((item,index)=>{
    item.querySelector('.trackOrdinal').textContent=String(index+1).padStart(2,'0');
    return item.dataset.trackId;
@@ -154,7 +163,7 @@ async function studioPage(song){
  function addTrackRow(record){
   const row=document.createElement('div');row.className='timelineTrack';row.id='track-'+record.id;const track=mixer.tracks.find(t=>t.id===record.id),removable=studioMayRemove(record,bandSession);
   row.style.setProperty('--wave-color',trackColor(record.name));
-  row.innerHTML=`<div class="trackStrip"><div class="trackName"><button class="trackMove" title="Arrastar faixa · ↑ ↓ para mover" aria-label="Mover ${esc(record.name)}. Use as setas para cima ou para baixo."><span aria-hidden="true">⠿</span><span class="trackOrdinal">${String(session.records.length).padStart(2,'0')}</span></button><strong title="${esc(record.name)}">${esc(record.name.replace(/\.(mp3|wav|m4a|ogg|flac)$/i,''))}</strong><details class="trackMenu"><summary aria-label="Opções da faixa ${esc(record.name)}">⋯</summary><div><button class="trackDownload">Baixar original</button></div></details>${removable?`<button class="trackRemove danger" aria-label="Remover faixa ${esc(record.name)}">Remover</button>`:''}</div>${record.vocal?`<small class="voiceLabel">${esc(record.vocal)} · ${esc(record.singer)} · ${record.approved?'Liberada':'Pendente'}</small>`:''}<div class="trackFader"><button class="trackMute" aria-label="Mudo: ${esc(record.name)}" aria-pressed="false">M</button><button class="trackSolo" aria-label="Solo: ${esc(record.name)}" aria-pressed="false">S</button><input class="trackVolume" type="range" min="0" max="1.5" step=".01" value=".8" aria-label="Volume: ${esc(record.name)}"><output>80%</output></div><label class="trackPan"><span>Pan</span><span>L</span><input type="range" min="-1" max="1" step=".01" value="0" aria-label="Pan de ${esc(record.name)}, esquerda ou direita"><span>R</span><output>Centro</output></label></div><div class="timelineLane waveLane" tabindex="0" role="group" aria-label="Posição na faixa ${esc(record.name)}"></div>`;
+  row.innerHTML=`<div class="trackStrip"><div class="trackName"><button class="trackMove" title="Arrastar faixa · ↑ ↓ para mover" aria-label="Mover ${esc(record.name)}. Use as setas para cima ou para baixo."><span aria-hidden="true">⠿</span><span class="trackOrdinal">${String(session.records.length).padStart(2,'0')}</span></button><strong title="${esc(record.name)}">${esc(record.name.replace(/\.(mp3|wav|m4a|ogg|flac)$/i,''))}</strong><details class="trackMenu"><summary aria-label="Opções da faixa ${esc(record.name)}">⋯</summary><div><button class="trackDownload">Baixar original</button></div></details>${removable?`<button class="trackRemove danger" aria-label="Remover faixa ${esc(record.name)}">Remover</button>`:''}</div>${record.vocal?`<small class="voiceLabel">${esc(record.vocal)} · ${esc(record.singer)} · ${record.approved?'Liberada':'Pendente'}</small>`:''}<div class="trackFader"><button class="trackMute" aria-label="Mudo: ${esc(record.name)}" aria-pressed="false">M</button><button class="trackSolo" aria-label="Solo: ${esc(record.name)}" aria-pressed="false">S</button><input class="trackVolume" type="range" min="0" max="1.5" step=".01" value=".8" aria-label="Volume: ${esc(record.name)}"><output>80%</output></div><label class="trackPan"><span class="panFace" aria-hidden="true"></span><span class="panEnds" aria-hidden="true">L　R</span><input type="range" min="-1" max="1" step=".01" value="0" aria-label="Pan de ${esc(record.name)}, esquerda ou direita"><output>Centro</output></label></div><div class="timelineLane waveLane" tabindex="0" role="group" aria-label="Posição na faixa ${esc(record.name)}"></div>`;
   $('studioTracks').append(row);bindTrackMove(row,record);const prefKey='louvor.mix.'+(bandSession?.band.id||'local')+'.'+song.id+'.'+record.id;let pref={};try{pref=JSON.parse(localStorage.getItem(prefKey))||{}}catch{}
   function remember(){try{localStorage.setItem(prefKey,JSON.stringify({volume:track.volume,pan:track.pan.pan.value,mute:track.mute,solo:track.solo,pitchLocked:track.pitchLocked}))}catch{}}
   const packaged=song.studio?.package?.tracks?.find(t=>t.id===record.id);
@@ -163,16 +172,21 @@ async function studioPage(song){
   const destination=document.createElement('small');destination.className='trackDestination';destination.textContent=track.monitorOnly?'Só no retorno':'Igreja e retorno';
   row.querySelector('.trackName').after(destination);
   mixer.routeTrack(track);describeOutput();
-  track.volume=Number.isFinite(pref.volume)?Math.max(0,Math.min(1.5,pref.volume)):.8;track.pan.pan.value=Number.isFinite(pref.pan)?Math.max(-1,Math.min(1,pref.pan)):0;track.mute=Boolean(pref.mute);track.solo=Boolean(pref.solo);track.pitchLocked=track.monitorOnly||Boolean(pref.pitchLocked);row.querySelector('.trackVolume').value=track.volume;row.querySelector('.trackFader output').textContent=Math.round(track.volume*100)+'%';
+  track.volume=Number.isFinite(pref.volume)?Math.max(0,Math.min(1.5,pref.volume)):.8;track.pan.pan.value=Number.isFinite(pref.pan)?Math.max(-1,Math.min(1,pref.pan)):0;track.mute=Boolean(pref.mute);track.solo=Boolean(pref.solo);track.pitchLocked=track.monitorOnly||Boolean(pref.pitchLocked);row.querySelector('.trackVolume').value=track.volume;drawVolume();
+  function drawVolume(){
+   const volume=row.querySelector('.trackVolume'),value=Math.round(track.volume*100)+'%';
+   volume.style.setProperty('--level',track.volume/1.5*100+'%');
+   volume.setAttribute('aria-valuetext',value);row.querySelector('.trackFader output').textContent=value;
+  }
   const panControl=row.querySelector('.trackPan'),panInput=panControl.querySelector('input');
   function drawPan(){
    const value=track.pan.pan.value,percent=Math.round(Math.abs(value)*100);
-   panInput.value=value;
+   panInput.value=value;panControl.style.setProperty('--angle',value*135+'deg');
    panControl.querySelector('output').textContent=percent?(value<0?'L ':'R ')+percent+'%':'Centro';
    panInput.setAttribute('aria-valuetext',percent?percent+'% à '+(value<0?'esquerda':'direita'):'Centro');
   }
   drawPan();
-  row.querySelector('.trackVolume').oninput=e=>{track.volume=Number(e.target.value);row.querySelector('.trackFader output').textContent=Math.round(track.volume*100)+'%';mixer.mix();remember()};panInput.oninput=()=>{track.pan.pan.value=Number(panInput.value);drawPan();remember()};
+  row.querySelector('.trackVolume').oninput=e=>{track.volume=Number(e.target.value);drawVolume();mixer.mix();remember()};panInput.oninput=()=>{track.pan.pan.value=Number(panInput.value);drawPan();remember()};
   for(const [selector,key] of [['.trackMute','mute'],['.trackSolo','solo']]){const button=row.querySelector(selector);button.setAttribute('aria-pressed',String(track[key]));button.onclick=()=>{track[key]=!track[key];button.setAttribute('aria-pressed',String(track[key]));mixer.mix();remember()}}
   row.querySelector('.trackDownload').onclick=()=>saveBlob(record.loadedBlob,record.name);
   if(removable)row.querySelector('.trackRemove').onclick=()=>{if(session.busy||session.loading||session.recording||session.exporting)return;const expected=bandSession;mixer.pause();clock();confirmAction('Remover faixa?',record.name+' será removida desta música. As outras faixas e o arquivo original no seu computador serão preservados.',async()=>{if(!alive())throw Error('O estúdio mudou. Reabra a faixa antes de remover.');session.busy=true;clock();try{await studioDeleteTrack(record,expected);dialog.close();render();notice('Faixa removida.')}finally{session.busy=false;if(alive())clock()}},'Remover')};

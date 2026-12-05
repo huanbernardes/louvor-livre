@@ -187,15 +187,26 @@
 }
 
 @media screen{
- .audioWorkspace .trackStrip .trackPan{position:relative;display:inline-flex!important;align-items:center;gap:5px;width:auto;min-height:44px;margin:0!important;color:#ced9e7;font:600 10px/1 system-ui!important;cursor:ew-resize}
- .trackPan output{min-width:38px;text-align:center}
- .trackStrip .trackPan input{position:static;width:clamp(42px,7vw,84px);height:32px;min-height:32px!important;margin:0;cursor:pointer;accent-color:var(--wave-color);background:linear-gradient(currentColor,currentColor) center/1px 14px no-repeat}
+ .audioWorkspace:not(.compactTimeline) .trackStrip{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:center;align-content:center;gap:0 4px}
+ .trackStrip>:is(.trackName,.voiceLabel,.trackDestination){grid-column:1/-1}
+ .trackStrip .trackFader{position:relative;min-width:0;gap:3px}
+ .splitStudio .trackStrip .trackFader{grid-column:1/-1}
+ .simpleStudio .trackFader input.trackVolume{appearance:none;flex:1;min-width:0;width:100%;height:36px;margin:0;padding:0;border:0;box-shadow:none;background:linear-gradient(to right,var(--wave-color) var(--level),#525965 var(--level)) center/100% 2px no-repeat}
+ .trackVolume::-webkit-slider-thumb{appearance:none;width:13px;height:13px;background:#263039;border:2px solid var(--wave-color);border-radius:50%}
+ .trackVolume::-moz-range-thumb{width:10px;height:10px;background:#263039;border:2px solid var(--wave-color);border-radius:50%}
+ .trackFader output,.trackPan output{display:none;position:absolute;bottom:100%;right:0;color:white;background:#15191f;padding:3px 5px;border-radius:4px;font-size:11px;z-index:4}
+ .trackFader:has(.trackVolume:is(:hover,:focus-visible,:active)) output,.trackPan:is(:hover,:focus-within) output{display:block}
+ .audioWorkspace .trackStrip .trackPan{position:relative;display:grid!important;place-content:center;justify-items:center;gap:1px;width:40px;height:44px;margin:0!important;color:#bfc6cf}
+ .panFace{width:25px;height:25px;border-radius:50%;background:#262b32;border:1px solid #737c88;transform:rotate(var(--angle))}
+ .panFace::before{content:'';display:block;width:2px;height:9px;margin:2px auto;background:var(--wave-color);border-radius:2px}
+ .panEnds{font:9px/1 system-ui}
+ .trackStrip .trackPan input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:ew-resize}
  .trackPan:focus-within{outline:2px solid #88cfff;outline-offset:1px;border-radius:5px}
  .splitStudio .audioWorkspace .trackStrip .trackPan,.audioWorkspace.compactTimeline .trackStrip .trackPan{display:none!important}
 }
 
 @media screen{
- .simpleStudio .trackFader :is(.trackMute,.trackSolo){font-size:12px;width:32px;min-width:32px;min-height:36px}
+ .simpleStudio .trackFader :is(.trackMute,.trackSolo){font-size:11px;width:26px;min-width:26px;min-height:32px;padding:0}
  .simpleStudio .trackFader :is(.trackMute,.trackSolo)::after{content:none}
  .audioWorkspace .trackName .trackMove{display:inline-flex!important;align-items:center;justify-content:center;gap:1px;flex:none;min-width:30px;height:36px;padding:2px;border:0;background:transparent;color:#b4c2d3;touch-action:none;cursor:grab}
  .trackDragging .trackMove{cursor:grabbing}
