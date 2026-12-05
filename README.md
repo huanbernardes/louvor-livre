@@ -30,6 +30,8 @@ No Estúdio, selecione **Saída de áudio → Duas saídas · igreja e retorno**
 
 A guia é importada se vier como áudio identificado (`guide`/`guia`); `lead` significa instrumento solo. Não se inventa locução, cifra nem divisão em verso/refrão quando o pacote não contém isso. Os nomes `...-C# minor-70bpm-441hz.mp3` fornecem tom e BPM; o sufixo `441hz` não é tratado como frequência de amostragem. Compasso pode vir de `_4_4.zip`.
 
+Ao importar uma música, o estúdio também reconhece capítulos nomeados em MP3 (ID3 CHAP) e rótulos do Audacity em um ZIP (labels.txt, markers.txt, marcadores.txt ou partes.txt). Um marcador de ponto vai até o próximo marcador ou o fim da música. As partes declaradas no manifesto têm prioridade, seguidas pelos rótulos e pelos capítulos.
+
 Opcionalmente, um arquivo **louvor.json** dentro do ZIP pode fornecer dados explícitos e partes em segundos:
 
 ```json

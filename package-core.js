@@ -8,7 +8,7 @@ function packageFileInfo(name){
 }
 function packageMetadata(zipName,files){
  const infos=files.map(f=>packageFileInfo(f.name)),first=infos[0]||{},meter=/(?:^|_)(\d{1,2})_(1|2|4|8|16|32)(?:\.zip)?$/i.exec(zipName),fallback=zipName.replace(/\.zip$/i,'').replace(/_[A-G][#b]?_(?:minor|major)_.*$/i,'').replace(/_/g,' ');
- return {title:first.title||fallback||'Nova multitrack',artist:first.artist||'',key:first.key||'',bpm:first.bpm||null,timeSignature:meter?meter[1]+'/'+meter[2]:'',tracks:infos,warnings:[...(infos.some(i=>i.role==='guide')?[]:['Este pacote não contém uma faixa identificada como voz guia.']), 'Partes da música só serão preenchidas se houver um arquivo louvor.json com essas marcações.']};
+ return {title:first.title||fallback||'Nova multitrack',artist:first.artist||'',key:first.key||'',bpm:first.bpm||null,timeSignature:meter?meter[1]+'/'+meter[2]:'',tracks:infos,warnings:[...(infos.some(i=>i.role==='guide')?[]:['Este pacote não contém uma faixa identificada como voz guia.']), 'Partes da música são importadas quando houver marcadores no pacote ou capítulos no MP3.']};
 }
 function packageSafePath(name){return name&&!name.startsWith('/')&&!name.includes('\\')&&!/^[a-z]:/i.test(name)&&!name.split('/').some(p=>p==='..'||p==='.')&&!/[\x00-\x1f]/.test(name)}
 async function readPackageZip(blob,{maximumBytes=1024*1024*1024}={}){
