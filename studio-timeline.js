@@ -87,12 +87,28 @@ async function studioPage(song){
  changeOutput();output.onchange=changeOutput;
  let recognized=[];const speechController=new AbortController();
  const sections=()=>music(song.id)?.studio?.sections?.length?music(song.id).studio.sections:recognized;
- if(nextRoute){
-  const button=document.createElement('a');button.className='button';button.href='#'+nextRoute;
-  button.textContent='Próxima: '+(music(nextItem.songId)?.title||'Música');$('studioParts').after(button);
-  const continueStage=()=>{if(mixer.synchronized)continueStageRoute=nextRoute};
-  button.addEventListener('click',e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey)continueStage()});
-  mixer.onend=()=>{if(alive()&&!mixer.loop){continueStage();location.hash=nextRoute}};
+ if(itemIndex>=0){
+  const panel=document.createElement('div');panel.className='stageSetlist';
+  const label=document.createElement('label'),select=document.createElement('select');
+  label.append('Repertório · '+(itemIndex+1)+' de '+returnPlan.items.length,select);
+  for(const [i,item] of returnPlan.items.entries()){
+   const route='estudio/'+item.songId+'/'+returnPlan.id+'/'+item.id;
+   select.add(new Option((i+1)+'. '+(music(item.songId)?.title||'Música'),route,false,i===itemIndex));
+  }
+  const navigate=route=>{
+   if(!alive()||!route)return;
+   continueStageRoute=mixer.synchronized?route:'';
+   mixer.pause();location.hash=route;
+  };
+  select.onchange=()=>navigate(select.value);
+  panel.append(label);
+  for(const [index,text] of [[itemIndex-1,'Anterior'],[itemIndex+1,'Próxima']]){
+   const button=document.createElement('button');button.textContent=text;
+   button.disabled=!select.options[index];button.onclick=()=>navigate(select.options[index]?.value);
+   panel.append(button);
+  }
+  $('studioParts').after(panel);
+  if(nextRoute)mixer.onend=()=>{if(!mixer.loop)navigate(nextRoute)};
  }
  function barLength(){
   const meter=song.studio?.package?.timeSignature,parts=meter?.split('/').map(Number);
