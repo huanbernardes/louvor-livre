@@ -1,6 +1,17 @@
 // All sources are scheduled against one AudioContext clock.
 class StudioMixer {
  constructor(context){this.context=context;this.master=context.createGain();this.master.connect(context.destination);this.tracks=[];this.sources=[];this.offset=0;this.started=0;this.playing=false;this.rate=1;this.loop=null;this.duration=0;this.operation=0;this.closed=false;this.onend=()=>{}}
+ testChannel(side,onend){
+  if(side!==-1&&side!==1)throw Error('Escolha esquerda ou direita.');
+  const ctx=this.context,tone=ctx.createOscillator(),level=ctx.createGain(),pan=ctx.createStereoPanner(),now=ctx.currentTime;
+  tone.frequency.value=side<0?440:660;pan.pan.value=side;
+  level.gain.setValueAtTime(0,now);level.gain.linearRampToValueAtTime(.09,now+.025);
+  level.gain.setValueAtTime(.09,now+.52);level.gain.linearRampToValueAtTime(0,now+.56);
+  tone.connect(level);level.connect(pan);pan.connect(this.master);
+  tone.onended=()=>{tone.disconnect();level.disconnect();pan.disconnect();onend?.()};
+  tone.start(now);tone.stop(now+.57);
+  return ()=>{tone.stop()};
+ }
  setSplitOutput(enabled){
   if(enabled && this.context.destination.maxChannelCount===1)throw Error('Esta saída tem apenas um canal. Conecte uma saída estéreo.');
   if(enabled && !this.outputMerger){

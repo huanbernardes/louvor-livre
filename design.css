@@ -218,3 +218,5 @@
 .stageTransport [hidden]{display:none!important}
 .stageTransport button,.stageTransport select{min-height:44px}
 .stageTransport output{font-size:13px}
+
+.outputCheck summary{cursor:pointer;padding:10px 0}.outputCheck button{min-height:44px;margin:6px 0}.outputCheck output{display:block;font-size:13px}

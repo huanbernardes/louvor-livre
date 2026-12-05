@@ -30,7 +30,7 @@ async function studioPage(song){
  heading(song.title,[song.artist,'Tom '+(song.target||'—'),song.bpm?song.bpm+' BPM':'',song.studio?.package?.timeSignature||''].filter(Boolean).join(' · '),`<button data-song-details="${song.id}">Detalhes da música</button>`)+
  `<div class="studioTop"><button class="primary" data-import-package>Importar música</button><button id="studioOptions" aria-expanded="false">Mais opções</button><label class="studioSong">NO ESTÚDIO<select id="studioSong">${db.songs.map(s=>opt(s.id,s.title,song.id)).join('')}</select></label><label class="uploadButton">${icon('plus')} Importar faixas<input id="audioFiles" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" multiple></label><button data-sample-bank>Sons de guia e click</button></div>
  <section class="audioWorkspace panel"><div class="studioSummary"><div class="studioTime"><output id="studioClock" aria-live="off">0:00</output><small id="studioDuration">TEMPO · 0:00</small></div><div class="studioCurrent"><span class="eyebrow">PARTE ATUAL</span><strong id="currentPart">Pronto para ensaiar</strong></div><span id="trackCount" class="trackCount">0 faixas</span></div>
- <div class="studioOutput"><label>Saída de áudio <select id="studioOutput"><option value="stereo">Estéreo · ensaio</option><option value="split">Duas saídas · igreja e retorno</option></select></label><p id="studioRouting" role="status"></p></div>
+ <div class="studioOutput"><label>Saída de áudio <select id="studioOutput"><option value="stereo">Estéreo · ensaio</option><option value="split">Duas saídas · igreja e retorno</option></select></label><p id="studioRouting" role="status"></p><details class="outputCheck"><summary>Testar saídas</summary><p>Com a música pausada, toque em um canal para ouvir um sinal curto.</p><button id="checkLeft">L · Esquerda</button> <button id="checkRight">R · Direita</button><output id="channelStatus" role="status"></output></details></div>
  <div class="timelineControls zoomControls"><button id="compactView" aria-pressed="false">Visão compacta</button><button id="zoomOut" aria-label="Diminuir zoom">−</button><output id="zoomLabel">100%</output><button id="zoomIn" aria-label="Aumentar zoom">+</button></div><div class="studioPitchTools"><label>Tom do áudio<select id="studioPitch">${Array.from({length:13},(_,i)=>i-6).map(n=>opt(n,n===0?'Original':(n>0?'+':'')+n+' semitons',0)).join('')}</select></label><button id="studioOriginal">Tom e velocidade originais</button><output id="studioPitchState" aria-live="polite"></output><span id="studioPitchProgress" role="status" hidden></span><button id="cancelPitch" hidden>Cancelar processamento</button></div><div class="stageTransport"><button id="prepareStage" hidden>Preparar palco sincronizado</button><label id="jumpModeLabel" hidden>Ir para a parte <select id="jumpMode"><option value="now">Agora</option><option value="bar">No próximo compasso</option></select></label><button id="sectionRepeat" hidden>Repetir esta parte</button><output id="stageStatus" role="status"></output></div><div id="studioParts" class="studioParts"></div><p class="studioNote" id="guideRecognition" hidden></p>
  <div id="studioLoading" class="studioLoading"><span>Preparando o estúdio…</span><progress id="studioLoadProgress" max="1" value="0" aria-label="Carregamento das faixas"></progress></div>
  <div class="timelineScroll" id="timelineScroll" tabindex="0" aria-label="Linha do tempo das faixas"><div class="timelineBoard" id="timelineBoard"><div class="timelineHeader"><div class="trackHeader">FAIXAS <span>Volume · Mudo · Solo</span></div><div id="timelineRuler" class="timelineLane timelineRuler"></div></div><div id="studioTracks"></div></div></div>
@@ -55,10 +55,32 @@ async function studioPage(song){
   routing.textContent=mixer.splitOutput?'Esquerda → Igreja: instrumentos e vozes. Direita → Retorno: mesma mistura'+(privateTracks.length?' + '+privateTracks.join(', '):'')+'. Ligue cada canal separadamente na mesa. Para ajustar o pan L/R no fone, selecione Estéreo.':'Os dois canais reproduzem a mistura de ensaio.';
   main.classList.toggle('splitStudio',Boolean(mixer.splitOutput));
  }
+ let stopTone=null,testSequence=0;
+ function stopChannelTest(){
+  testSequence++;stopTone?.();stopTone=null;
+  if(alive())$('channelStatus').textContent='';
+ }
+ for(const [id,side] of [['checkLeft',-1],['checkRight',1]]){
+  $(id).onclick=()=>run(async()=>{
+   stopChannelTest();const sequence=testSequence;
+   if(mixer.playing||session.busy)return;
+   await mixer.context.resume();
+   if(!alive()||sequence!==testSequence||mixer.playing||session.busy)return;
+   const channel=side<0?'esquerdo':'direito';
+   $('channelStatus').textContent='Tocando no canal '+channel;
+   stopTone=mixer.testChannel(side,()=>{
+    if(!alive()||sequence!==testSequence)return;
+    stopTone=null;$('channelStatus').textContent='Fim do sinal no canal '+channel;
+   });
+  });
+ }
  function changeOutput(){
+  stopChannelTest();
   mixer.pause();
   try{mixer.setSplitOutput(output.value==='split');try{localStorage.setItem('louvor.studio.saida',output.value)}catch{}}
   catch(err){output.value=mixer.splitOutput?'split':'stereo';error(err)}
+  $('checkLeft').textContent=mixer.splitOutput?'L · Igreja':'L · Esquerda';
+  $('checkRight').textContent=mixer.splitOutput?'R · Retorno':'R · Direita';
   describeOutput();
  }
  try{if(localStorage.getItem('louvor.studio.saida')==='split')output.value='split'}catch{}
@@ -148,6 +170,7 @@ async function studioPage(song){
   if(mixer.synchronized)$('studioRate').disabled=true;
   if(streaming)for(const id of ['studioPitch','studioOriginal'])$(id).disabled=true;
   main.querySelectorAll('.trackRemove').forEach(b=>b.disabled=session.loading||session.busy||session.recording||session.exporting);
+  for(const id of ['checkLeft','checkRight'])$(id).disabled=mixer.playing||session.busy;
   const play=$('studioPlay');play.innerHTML=icon(mixer.playing?'pause':'play');play.setAttribute('aria-label',mixer.playing?'Pausar':'Tocar');play.disabled=!mixer.tracks.length||session.recording||session.busy||session.loading;$('studioLoop').setAttribute('aria-pressed',String(Boolean(mixer.loop)));$('trackCount').textContent=session.records.length+' faixa(s)';
  }
  function drawWave(record){
@@ -309,7 +332,7 @@ async function studioPage(song){
   if(!alive())return;session.loading=false;session.incomplete=Boolean(failures.length);if(failures.length)error(Error('Algumas faixas não foram carregadas e ficarão fora do mix: '+failures.join('; ')));mixer.mix();$('studioLoading').hidden=true;$('studioEmpty').hidden=Boolean(session.records.length);$('timelineScroll').hidden=!session.records.length;showParts();clock();if(streaming)void prepareStreamWaves();void readGuideSections();
   if(continueStageRoute===query().join('/')){continueStageRoute='';$('prepareStage').click()}
  }
- $('studioPlay').onclick=()=>run(async()=>{if(mixer.playing)mixer.pause();else await mixer.play();clock()});$('studioStart').onclick=()=>run(()=>mixer.seek(0));$('studioBack').onclick=()=>run(()=>mixer.seek(mixer.displayPosition()-5));$('studioForward').onclick=()=>run(()=>mixer.seek(mixer.displayPosition()+5));$('studioSeek').oninput=e=>run(()=>mixer.seek(Number(e.target.value)));$('studioMaster').oninput=e=>mixer.master.gain.value=Number(e.target.value);
+ $('studioPlay').onclick=()=>run(async()=>{stopChannelTest();if(mixer.playing)mixer.pause();else await mixer.play();clock()});$('studioStart').onclick=()=>run(()=>mixer.seek(0));$('studioBack').onclick=()=>run(()=>mixer.seek(mixer.displayPosition()-5));$('studioForward').onclick=()=>run(()=>mixer.seek(mixer.displayPosition()+5));$('studioSeek').oninput=e=>run(()=>mixer.seek(Number(e.target.value)));$('studioMaster').oninput=e=>mixer.master.gain.value=Number(e.target.value);
  if(!sections().length)$('studioLoop').setAttribute('aria-label','Repetir música');
  $('studioLoop').onclick=()=>run(async()=>{if(mixer.loop)await mixer.setLoop(null);else{session.section||=sections().find(s=>mixer.position()>=s.start&&mixer.position()<s.end)||sections()[0];await mixer.setLoop(session.section||{start:0,end:mixer.duration})}clock()});
  $('compactView').onclick=()=>{
@@ -331,5 +354,5 @@ async function studioPage(song){
  };
  $('studioDownload').onclick=()=>{for(const record of session.records)saveBlob(record.loadedBlob,record.name)};
  const keyboard=e=>{if(!alive()||dialog.open||e.target.closest('input,textarea,select,button,summary,a')||e.ctrlKey||e.metaKey||e.altKey)return;if(e.code==='Space'){e.preventDefault();$('studioPlay').click()}else if(e.key==='ArrowLeft'){e.preventDefault();$('studioBack').click()}else if(e.key==='ArrowRight'){e.preventDefault();$('studioForward').click()}};
- document.addEventListener('keydown',keyboard);window.addEventListener('resize',drawRuler);session.cleanup=()=>{speechController.abort();document.removeEventListener('keydown',keyboard);window.removeEventListener('resize',drawRuler)};session.timer=setInterval(clock,100);showParts();await run(load);
+ document.addEventListener('keydown',keyboard);window.addEventListener('resize',drawRuler);session.cleanup=()=>{stopChannelTest();speechController.abort();document.removeEventListener('keydown',keyboard);window.removeEventListener('resize',drawRuler)};session.timer=setInterval(clock,100);showParts();await run(load);
 }
