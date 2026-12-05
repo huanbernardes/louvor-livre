@@ -1,4 +1,21 @@
 const studioColors=['#48b5a0','#7395ec','#bc8be4','#e0b458','#df89a5','#66b5d3'];
+function trackColor(name){
+ const label=name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/_/g,' ');
+ const families=[
+  [/\b(click|metronom[eo])\b/,'#ffd166'],
+  [/\b(guia|guide)\b/,'#ff8fba'],
+  [/\b(baixo|bass)\b/,'#49d0af'],
+  [/\b(bgvs?|backing|coral)\b/,'#ba9aff'],
+  [/\b(drums?|bateria|bumbo|kick|snare|caixa|chimbal|hat|toms?|pratos|cymbals)\b/,'#ff985f'],
+  [/\b(teclados?|keys|piano|pad|synth)\b/,'#76aeff'],
+  [/\b(guitarras?|guitars?|violao|base|rhythm)\b/,'#a9d668'],
+  [/\b(voz|vocals?|vocalista)\b/,'#69daeb']
+ ];
+ const family=families.find(([pattern])=>pattern.test(label));
+ if(family)return family[1];
+ let hash=0;for(const char of label)hash=(Math.imul(hash,31)+char.charCodeAt(0))>>>0;
+ return studioColors[hash%studioColors.length];
+}
 async function studioPage(song){
  const generation=studioGeneration;
  if(!song){main.innerHTML=heading('Seu estúdio começa com uma música','Importe um pacote ZIP para começar a ensaiar.')+'<button class="primary" data-import-package>Importar música</button>'+btn('Adicionar cifra','newSong');return}
@@ -74,14 +91,15 @@ async function studioPage(song){
  }
  function drawWave(record){
   if(streaming){const row=$('track-'+record.id);if(!row)return;const lane=row.querySelector('.waveLane'),track=mixer.tracks.find(t=>t.id===record.id);lane.innerHTML='<span class="streamTrackLabel">'+esc(record.name)+' · '+studioTime(track.original.duration)+'</span><i class="playhead"></i>';lane.onclick=e=>run(()=>mixer.seek(Math.max(0,(e.clientX-lane.getBoundingClientRect().left)/session.scale)));return}
-  const row=document.getElementById('track-'+record.id),track=mixer.tracks.find(t=>t.id===record.id);if(!row||!track)return;const lane=row.querySelector('.waveLane'),edits=record.edits||originalAudioEdits(track.original.duration),color=studioColors[session.records.indexOf(record)%6];
+  const row=document.getElementById('track-'+record.id),track=mixer.tracks.find(t=>t.id===record.id);if(!row||!track)return;const lane=row.querySelector('.waveLane'),edits=record.edits||originalAudioEdits(track.original.duration),color=row.style.getPropertyValue('--wave-color');
   lane.innerHTML=edits.clips.map(c=>`<div class="audioClip" data-clip="${c.id}" style="left:${c.start*session.scale}px;width:${Math.max(2,c.duration*session.scale)}px;--wave-color:${color}"><small>${Math.round(c.gain*100)}%</small><canvas height="70" role="img" aria-label="Onda do trecho de ${esc(record.name)}"></canvas></div>`).join('')+(session.beatMarkers||'')+'<div class="rangeSelection" hidden></div><i class="playhead"></i>';
   lane.querySelectorAll('canvas').forEach((canvas,index)=>{const clip=edits.clips[index],width=Math.min(4000,Math.max(2,Math.round(clip.duration*session.scale)));canvas.width=width;const ctx=canvas.getContext('2d'),data=track.original.getChannelData(0),from=clip.offset*track.original.sampleRate,length=clip.duration*track.original.sampleRate;ctx.fillStyle=color;for(let x=0;x<width;x++){const a=Math.floor(from+x*length/width),b=Math.min(data.length,Math.floor(from+(x+1)*length/width));let peak=0;for(let i=a;i<b;i+=Math.max(1,Math.floor((b-a)/24)))peak=Math.max(peak,Math.abs(data[i]));const height=Math.max(1,Math.min(32,peak*clip.gain*32));ctx.fillRect(x,35-height,1,height*2)}});
   lane.onpointerdown=e=>{if(e.button!==0||session.busy)return;run(()=>mixer.seek(Math.max(0,(e.clientX-lane.getBoundingClientRect().left)/session.scale)))};
  }
  function addTrackRow(record){
   const row=document.createElement('div');row.className='timelineTrack';row.id='track-'+record.id;const track=mixer.tracks.find(t=>t.id===record.id),removable=studioMayRemove(record,bandSession);
-  row.innerHTML=`<div class="trackStrip" style="--wave-color:${studioColors[session.records.indexOf(record)%6]}"><div class="trackName">${icon(record.vocal?'music':'volume')}<strong title="${esc(record.name)}">${esc(record.name.replace(/\.(mp3|wav|m4a|ogg|flac)$/i,''))}</strong><details class="trackMenu"><summary aria-label="Opções da faixa ${esc(record.name)}">⋯</summary><div><button class="trackDownload">Baixar original</button></div></details>${removable?`<button class="trackRemove danger" aria-label="Remover faixa ${esc(record.name)}">Remover</button>`:''}</div>${record.vocal?`<small class="voiceLabel">${esc(record.vocal)} · ${esc(record.singer)} · ${record.approved?'Liberada':'Pendente'}</small>`:''}<div class="trackFader"><button class="trackMute" aria-label="Mudo: ${esc(record.name)}" aria-pressed="false">M</button><button class="trackSolo" aria-label="Solo: ${esc(record.name)}" aria-pressed="false">S</button><input class="trackVolume" type="range" min="0" max="1.5" step=".01" value=".8" aria-label="Volume: ${esc(record.name)}"><output>80%</output></div><label class="trackPan">Pan<input type="range" min="-1" max="1" step=".1" value="0" aria-label="Pan: ${esc(record.name)}"></label></div><div class="timelineLane waveLane" tabindex="0" role="group" aria-label="Posição na faixa ${esc(record.name)}"></div>`;
+  row.style.setProperty('--wave-color',trackColor(record.name));
+  row.innerHTML=`<div class="trackStrip"><div class="trackName">${icon(record.vocal?'music':'volume')}<strong title="${esc(record.name)}">${esc(record.name.replace(/\.(mp3|wav|m4a|ogg|flac)$/i,''))}</strong><details class="trackMenu"><summary aria-label="Opções da faixa ${esc(record.name)}">⋯</summary><div><button class="trackDownload">Baixar original</button></div></details>${removable?`<button class="trackRemove danger" aria-label="Remover faixa ${esc(record.name)}">Remover</button>`:''}</div>${record.vocal?`<small class="voiceLabel">${esc(record.vocal)} · ${esc(record.singer)} · ${record.approved?'Liberada':'Pendente'}</small>`:''}<div class="trackFader"><button class="trackMute" aria-label="Mudo: ${esc(record.name)}" aria-pressed="false">M</button><button class="trackSolo" aria-label="Solo: ${esc(record.name)}" aria-pressed="false">S</button><input class="trackVolume" type="range" min="0" max="1.5" step=".01" value=".8" aria-label="Volume: ${esc(record.name)}"><output>80%</output></div><label class="trackPan">Pan<input type="range" min="-1" max="1" step=".1" value="0" aria-label="Pan: ${esc(record.name)}"></label></div><div class="timelineLane waveLane" tabindex="0" role="group" aria-label="Posição na faixa ${esc(record.name)}"></div>`;
   $('studioTracks').append(row);const prefKey='louvor.mix.'+(bandSession?.band.id||'local')+'.'+song.id+'.'+record.id;let pref={};try{pref=JSON.parse(localStorage.getItem(prefKey))||{}}catch{}
   function remember(){try{localStorage.setItem(prefKey,JSON.stringify({volume:track.volume,pan:track.pan.pan.value,mute:track.mute,solo:track.solo,pitchLocked:track.pitchLocked}))}catch{}}
   const packaged=song.studio?.package?.tracks?.find(t=>t.id===record.id);

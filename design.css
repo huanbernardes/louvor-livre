@@ -134,3 +134,16 @@
  #songDetailsCard .songDetailsArt{height:clamp(88px,19dvh,155px);margin-bottom:12px}
  .songDetailLinks>a,.songDetailLinks>button,.songDetailLinks>.unavailable{min-height:56px;padding:8px}
 }
+
+@media screen{
+ .audioWorkspace .timelineTrack .trackStrip{
+  background-color:color-mix(in srgb,var(--wave-color) 19%,#142033);
+  border-left:5px solid var(--wave-color)
+ }
+ .audioWorkspace .timelineTrack .waveLane{
+  background-color:color-mix(in srgb,var(--wave-color) 29%,#101b2b)
+ }
+ .audioWorkspace .streamTrackLabel{
+  background:transparent;color:#f4f7ff;font-weight:600
+ }
+}
