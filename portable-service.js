@@ -38,8 +38,11 @@ async function importService(file){
   ids.set(t.id,uid());t.blob=file.slice(offset,offset+t.size,typeof t.type==='string'?t.type:'');offset+=t.size;
  }
  if(offset!==file.size)fail();
+ const aligned=new Set();
  for(const song of data.songs){
-  const own=new Set(tracks.filter(t=>t.songId===song.id).map(t=>t.id));
+  const originalTracks=tracks.filter(t=>t.songId===song.id);
+  if(song.studio?.guide?.signature===voiceGuideSignature(song,originalTracks))aligned.add(song);
+  const own=new Set(originalTracks.map(t=>t.id));
   for(const t of song.studio?.package?.tracks||[]){if(!own.has(t.id))fail();t.id=ids.get(t.id)}
   song.id=songs.get(song.id);
   const guide=song.studio?.guide,grid=song.studio?.grid;
@@ -47,7 +50,7 @@ async function importService(file){
   if(guide){guide.renderId=ids.get(guide.renderId)||guide.renderId;for(const cue of guide.cues)cue.assetId=ids.get(cue.assetId)||cue.assetId}
  }
  for(const t of tracks){t.songId=songs.get(t.songId);t.id=ids.get(t.id)}
- for(const song of data.songs)if(song.studio?.guide)song.studio.guide.signature=voiceGuideSignature(song,tracks.filter(t=>t.songId===song.id));
+ for(const song of data.songs)if(song.studio?.guide)song.studio.guide.signature=aligned.has(song)?voiceGuideSignature(song,tracks.filter(t=>t.songId===song.id)):'';
  for(const person of data.people){people.set(person.id,uid());person.id=people.get(person.id)}
  const p=data.plans[0];p.id=uid();p.team=p.team.map(id=>people.get(id));
  for(const item of p.items)item.songId=songs.get(item.songId);
