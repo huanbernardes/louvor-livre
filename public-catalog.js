@@ -51,11 +51,17 @@ function openPublication(song){
   const progress=formEl.querySelector('#publishProgress');
   const active=()=>{if(!dialog.open||!formEl.isConnected)throw Error('Publicação cancelada.');};
   await send('/check',{});
+  await publishCatalogSong(song,auth,send,label=>progress.textContent=label,active);
+  if(formEl.isConnected&&dialog.open){dialog.close();location.hash='publicada/'+song.id;notice('Música publicada no site.');}
+ },'Publicar música');
+}
+
+async function publishCatalogSong(song,auth,send,status,active){
   const records=(await studioTracks(song.id)).filter(r=>r.purpose!=='guide-sample'&&(!r.vocal||r.approved));
   if(song.studio?.package?.tracks.some(t=>!records.some(r=>r.id===t.id)))throw Error('Há uma faixa ausente no pacote desta música.');
   const tracks=[];
   for(const [i,record] of records.entries()){
-   active();progress.textContent='Enviando faixa '+(i+1)+' de '+records.length+'…';
+   active();status('Enviando faixa '+(i+1)+' de '+records.length+'…');
    const blob=await studioBlob(record);
    if(!blob.size||blob.size>50000000)throw Error('A faixa '+record.name+' precisa ter entre 1 byte e 50 MB.');
    const digest=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
@@ -68,9 +74,7 @@ function openPublication(song){
    }
    tracks.push(track);
   }
-  active();progress.textContent='Publicando música…';
+  active();status('Publicando música…');
   const version=song.versions[song.version];
   await send('/publish',{id:song.id,title:song.title,artist:song.artist,key:version.key,chart:parse(version).join('\n').replace(/[\x01\x02]/g,''),club:song.path?clubUrl(song,song.clubView||'main'):'',video:youtubeId(song.youtube),tracks});
-  if(formEl.isConnected&&dialog.open){dialog.close();location.hash='publicada/'+song.id;notice('Música publicada no site.');}
- },'Publicar música');
 }

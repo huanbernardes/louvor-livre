@@ -4,9 +4,9 @@
 
 Aplicativo open source para importar multitracks prontas, ensaiar, organizar repertÃ³rios e imprimir cifras. O uso normal Ã© local, sem telas de entrar/criar conta, microfone ou criaÃ§Ã£o manual de guia/partes. Aplicativo MIT; SoundTouchJS sob MPL-2.0 (vendor/README.md). Node.js 22 ou superior.
 
-## Músicas publicadas
+## MÃºsicas publicadas
 
-Em **Músicas**, abra a música e escolha **Publicar no site**. Informe a chave do responsável para enviar a cifra e as faixas. Na página inicial, qualquer visitante pode abrir **Músicas publicadas** e ouvir cada faixa sem conta. Publicar novamente a mesma música atualiza o mesmo endereço.
+Em **MÃºsicas**, abra a mÃºsica e escolha **Publicar no site**. Informe a chave do responsÃ¡vel para enviar a cifra e as faixas. Na pÃ¡gina inicial, qualquer visitante pode abrir **MÃºsicas publicadas** e ouvir cada faixa sem conta. Publicar novamente a mesma mÃºsica atualiza o mesmo endereÃ§o.
 
 ## Iniciar
 

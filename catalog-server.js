@@ -22,46 +22,46 @@ export async function catalogRequest({route, method, request, database, transact
  if(method==='GET' && !action) return json(catalog.map(({id,title,artist})=>({id,title,artist})));
  if(method==='GET' && action==='song') {
   const song=catalog.find(song=>song.id===id);
-  if(!song) reject(404,'M˙sica indisponÌvel.');
+  if(!song) reject(404,'M√∫sica indispon√≠vel.');
   return json(song);
  }
  if(method==='GET' && action==='audio') {
-  if(!hashPattern.test(id)||!catalog.some(song=>song.tracks.some(track=>track.hash===id))) reject(404,'Faixa indisponÌvel.');
+  if(!hashPattern.test(id)||!catalog.some(song=>song.tracks.some(track=>track.hash===id))) reject(404,'Faixa indispon√≠vel.');
   if(storage) return Response.redirect(await storage.signDownload(objectPath(id)),302);
   return new Response(await readFile(diskPath(id)),{headers:{'content-type':'application/octet-stream','x-content-type-options':'nosniff','content-disposition':'attachment'}});
  }
- if(method!=='POST' && method!=='PUT') reject(405,'MÈtodo inv·lido.');
- if(!ownerKey) reject(503,'Configure a chave do respons·vel pela publicaÁ„o no servidor.');
+ if(method!=='POST' && method!=='PUT') reject(405,'M√©todo inv√°lido.');
+ if(!ownerKey) reject(503,'Configure a chave do respons√°vel pela publica√ß√£o no servidor.');
  const supplied=request.headers.get('authorization')||'';
- if(!timingSafeEqual(digest(supplied),digest('Bearer '+ownerKey.trim()))) reject(403,'Chave de publicaÁ„o incorreta.');
+ if(!timingSafeEqual(digest(supplied),digest('Bearer '+ownerKey.trim()))) reject(403,'Chave de publica√ß√£o incorreta.');
  if(action==='check' && method==='POST') return json({ok:true});
  if(action==='prepare' && method==='POST') {
   const track=await body();
-  if(!hashPattern.test(track.hash)||!Number.isSafeInteger(track.size)||track.size<1||track.size>maximumBytes) reject(400,'Cada faixa deve ter atÈ 50 MB.');
+  if(!hashPattern.test(track.hash)||!Number.isSafeInteger(track.size)||track.size<1||track.size>maximumBytes) reject(400,'Cada faixa deve ter at√© 50 MB.');
   if(await size(track.hash)===track.size) return json({exists:true});
   return json(storage?{uploadUrl:await storage.signUpload(objectPath(track.hash))}:{local:true});
  }
  if(action==='upload' && method==='PUT' && !storage && hashPattern.test(id)) {
   const bytes=Buffer.from(await request.arrayBuffer());
-  if(!bytes.length||bytes.length>maximumBytes||digest(bytes).toString('hex')!==id) reject(400,'¡udio inv·lido.');
+  if(!bytes.length||bytes.length>maximumBytes||digest(bytes).toString('hex')!==id) reject(400,'√Åudio inv√°lido.');
   await writeFile(diskPath(id),bytes);
   return json({ok:true});
  }
  if(action==='publish' && method==='POST') {
   const data=await body();
   const validText=(value,max)=>typeof value==='string' && value.length<=max;
-  if(!idPattern.test(data.id)||typeof data.id!=='string'||!validText(data.title,250)||!data.title.trim()||!validText(data.artist,250)||!validText(data.chart,700000)||!validText(data.key,8)||!Array.isArray(data.tracks)||data.tracks.length>128) reject(400,'M˙sica inv·lida.');
+  if(!idPattern.test(data.id)||typeof data.id!=='string'||!validText(data.title,250)||!data.title.trim()||!validText(data.artist,250)||!validText(data.chart,700000)||!validText(data.key,8)||!Array.isArray(data.tracks)||data.tracks.length>128) reject(400,'M√∫sica inv√°lida.');
   const tracks=[];
   for(const t of data.tracks) {
-   if(!t||!hashPattern.test(t.hash)||!validText(t.name,250)||!Number.isSafeInteger(t.size)||t.size<1||t.size>maximumBytes) reject(400,'Faixa inv·lida.');
+   if(!t||!hashPattern.test(t.hash)||!validText(t.name,250)||!Number.isSafeInteger(t.size)||t.size<1||t.size>maximumBytes) reject(400,'Faixa inv√°lida.');
    tracks.push({name:t.name,hash:t.hash,size:t.size});
   }
-  for(let i=0;i<tracks.length;i+=8) await Promise.all(tracks.slice(i,i+8).map(async t=>{if(await size(t.hash)!==t.size) reject(409,'Uma faixa ainda n„o terminou de enviar.');}));
+  for(let i=0;i<tracks.length;i+=8) await Promise.all(tracks.slice(i,i+8).map(async t=>{if(await size(t.hash)!==t.size) reject(409,'Uma faixa ainda n√£o terminou de enviar.');}));
   const video=/^[\w-]{11}$/.test(data.video||'')?data.video:'';
   const club=typeof data.club==='string' && /^https:\/\/www\.cifraclub\.com\.br\/[\w/.-]+\/?$/.test(data.club)?data.club:'';
   const song={id:data.id,title:data.title,artist:data.artist,chart:data.chart,key:data.key,video,club,tracks};
   await transaction(next=>{const list=next.catalog||=[];const index=list.findIndex(item=>item.id===song.id);if(index<0)list.push(song);else list[index]=song;});
   return json({ok:true});
  }
- reject(404,'Recurso n„o encontrado.');
+ reject(404,'Recurso n√£o encontrado.');
 }
