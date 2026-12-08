@@ -61,11 +61,17 @@ function openBatchCharts(){
   }catch(error){info.textContent=error.message;}finally{input.disabled=false;}
  };
 }
+function canCompleteReference(song,chart){
+ return chart.trim()&&!chartReferences(chart)&&Boolean(chartReferences(parse(song.versions[song.version]).join('\n')));
+}
 function previewBatchCharts(rows,issues){
- const existing=new Set(db.songs.map(batchIdentity));
+ const existing=new Map(db.songs.map(song=>[batchIdentity(song),song]));
+ const seen=new Set();
  const fields=rows.map((r,i)=>{
-  const duplicate=existing.has(batchIdentity(r));if(!r.issue)existing.add(batchIdentity(r));
-  return '<section class="batchRow"><label class="check"><input type="checkbox" data-include '+(!duplicate&&!r.issue?'checked':'')+(r.issue?' disabled':'')+'><span>'+esc(r.title||'Registro '+(i+1))+(duplicate?' · já listado':'')+'</span></label>'+
+  const identity=batchIdentity(r),prior=existing.get(identity);
+  const complete=prior&&canCompleteReference(prior,r.chart);
+  const duplicate=seen.has(identity)||(prior&&!complete);if(!r.issue)seen.add(identity);
+  return '<section class="batchRow"><label class="check"><input type="checkbox" data-include '+(!duplicate&&!r.issue?'checked':'')+(r.issue?' disabled':'')+'><span>'+esc(r.title||'Registro '+(i+1))+(duplicate?' · já listado':complete?' · completar cifra existente':'')+'</span></label>'+
   (r.issue?'<p>'+esc(r.issue)+'</p>':'<details><summary>Conferir cifra e identificação</summary>'+field('Título','title',r.title,'maxlength="250"')+field('Artista','artist',r.artist,'maxlength="250"')+field('Tom','key',r.key,'maxlength="5"')+area('Cifra','chart',r.chart,680000,6)+'</details>')+'</section>';
  }).join('');
  form('Conferir cifras',issues.map(s=>'<p>'+esc(s)+'</p>').join('')+fields,async(_,el)=>{
@@ -78,8 +84,15 @@ function previewBatchCharts(rows,issues){
   });
   const added=[];const active=saveContext();
   if(!await commit(next=>{
-   const known=new Set(next.songs.map(batchIdentity));added.length=0;
-   for(const song of songs){const identity=batchIdentity(song);if(!known.has(identity)){known.add(identity);next.songs.push(song);added.push(song.id);}}
+   const known=new Map(next.songs.map(song=>[batchIdentity(song),song]));added.length=0;
+   for(const song of songs){const identity=batchIdentity(song);const prior=known.get(identity);
+    if(!prior){known.set(identity,song);next.songs.push(song);added.push(song.id);}
+    else if(canCompleteReference(prior,parse(song.versions.main).join('\n'))){
+     const version=prior.versions[prior.version],refs=chartReferences(parse(version).join('\n'));
+     if(!prior.path&&refs.length){const club=clubAddress(refs[0].url);prior.path=club.base;prior.clubView=club.view;prior.clubLinks=Object.fromEntries(refs.map(ref=>clubAddress(ref.url)).filter(link=>link.base===club.base).map(link=>[link.view,link.address]));}
+     version.pre=song.versions.main.pre;if(song.target){version.key=song.target;prior.target=song.target;}
+     added.push(prior.id);
+    }}
   },active)||!active())return;
   dialog.close();render();
   if(!added.length){notice('Todas as cifras selecionadas já existem na biblioteca.');return;}

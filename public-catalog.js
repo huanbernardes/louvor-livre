@@ -20,6 +20,29 @@ function publicCatalogPanel(){
   if(!songs.length)list.textContent='Ainda não há músicas publicadas.';
  }).catch(error=>list.textContent=error.message);
 }
+function chartReferences(text){
+ const lines=text.trim().split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+ const links=lines.map(line=>{
+  const match=line.match(/^(?:(Principal|Simplificada):\s*)?(https?:\/\/\S+)$/i);
+  const club=match&&clubAddress(match[2]);
+  return club?{url:club.address,label:club.view==='simple'?'Cifra simplificada':'Cifra principal'}:null;
+ });
+ return links.length&&links.every(Boolean)?links:null;
+}
+function publicChartReader(section,song){
+ const refs=chartReferences(song.chart);
+ if(refs){
+  section.append(node('p','Esta música tem referências externas. A cifra para leitura aqui ainda não foi adicionada.'));
+  for(const ref of refs){
+   const anchor=node('a',ref.label,'button');anchor.href=ref.url;anchor.target='_blank';anchor.rel='noopener noreferrer';section.append(anchor);
+  }
+  return;
+ }
+ section.classList.add('publicReader');
+ const reader=node('div','','publicReaderBody');reader.innerHTML=scoreControlsMarkup();section.append(reader);
+ const key=song.key||'';
+ bindScoreControls({target:key,version:'main',versions:{main:{key,pre:encodeChart(song.chart)}}});
+}
 async function publicSongPage(id){
  main.innerHTML=link('Voltar ao repertório','inicio','back');
  const section=node('section','Carregando música…','panel');main.append(section);
@@ -36,7 +59,7 @@ async function publicSongPage(id){
    audio.controls=true;audio.preload='none';audio.src=catalogBase+'/audio/'+track.hash;
    audio.setAttribute('aria-label',track.name);audio.style.maxWidth='100%';section.append(label,audio);
   }
-  if(song.chart)section.append(node('h2','Cifra'),node('pre',song.chart));
+  if(song.chart?.trim())publicChartReader(section,song);
  }catch(error){section.textContent=error.message;}
 }
 function publishSongButton(song){

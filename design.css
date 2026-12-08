@@ -234,3 +234,17 @@
 .audioWorkspace.liveStage .studioCurrent strong{font-size:clamp(1.4rem,5vw,2.5rem)}
 .stageSetlist #nextEntry{flex-basis:100%}
 @media(max-width:600px){.audioWorkspace.liveStage .transportBar{position:sticky;bottom:0;z-index:2}.audioWorkspace.liveStage .studioParts{flex-wrap:wrap}}
+
+/* Public chart, shared by musicians on phones and music stands. */
+html .publicReader.panel{overflow:visible;background:#101815;color:#f5f7f5;padding:clamp(14px,3vw,32px);min-width:0}
+html .publicReader h1,html .publicReader p{color:inherit}
+html .publicReaderBody .paper{background:#101815;color:#f5f7f5;padding:12px 0;overflow-x:auto}
+html .publicReader .phrase{color:#eff5f2}
+html .publicReader .chord{color:#66ee9d;font-weight:750}
+html .publicReader .section{color:#a5cac0}
+html .publicReader .rehearsal-controls{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;align-items:end;gap:.6rem;background:#1c2923;border:1px solid #385245;border-radius:12px;padding:.65rem}
+html .publicReader .rehearsal-controls label{color:#cbe1d3;font-size:.8rem}
+html .publicReader .rehearsal-controls select{color:#f6fff8;background:#23342b;max-width:10rem}
+html .publicReader .rehearsal-controls button{background:#78efa4;color:#102217;min-height:44px}
+html .publicReader .rehearsal-controls [hidden]{display:none}
+@media(max-width:700px){html .publicReader .rehearsal-controls{gap:.35rem}html .publicReader #jumpLabel{max-width:42%}html .publicReader .rehearsal-controls select{max-width:100%}}
