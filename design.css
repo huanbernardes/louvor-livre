@@ -248,3 +248,13 @@ html .publicReader .rehearsal-controls select{color:#f6fff8;background:#23342b;m
 html .publicReader .rehearsal-controls button{background:#78efa4;color:#102217;min-height:44px}
 html .publicReader .rehearsal-controls [hidden]{display:none}
 @media(max-width:700px){html .publicReader .rehearsal-controls{gap:.35rem}html .publicReader #jumpLabel{max-width:42%}html .publicReader .rehearsal-controls select{max-width:100%}}
+
+html .publicReader.panel{background:#101212}
+html .publicReaderBody .paper{background:transparent}
+html .publicReader .rehearsal-controls{position:static;background:transparent;border:0;padding:0 0 .6rem}
+html .publicReader .readerDock{position:sticky;bottom:max(.6rem,env(safe-area-inset-bottom));z-index:4;display:flex;align-items:center;gap:.35rem;width:fit-content;max-width:100%;margin:1rem auto 0;padding:.35rem .55rem;border:1px solid #424944;border-radius:2rem;background:#212522;color:#edf5ee;box-shadow:0 4px 15px #0004}
+html .readerDock button{min-width:42px;min-height:44px;padding:.4rem;border-radius:2rem;background:#323934;color:#fff;border:0}
+html .readerDock button:disabled{opacity:.5}
+html .readerDock output{min-width:1ch;text-align:center;font-variant-numeric:tabular-nums}
+html .readerDock #scrollBtn{background:#75eca0;color:#0c2616;padding:.45rem .8rem}
+html .readerDock span{font-size:.85rem}

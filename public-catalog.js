@@ -17,6 +17,15 @@ function publicCatalogPanel(){
    const anchor=node('a','','songrow');anchor.href='#publicada/'+encodeURIComponent(song.id);
    anchor.append(node('strong',song.title),node('small',song.artist));list.append(anchor);
   }
+  if(songs.length>1){
+   const search=document.createElement('input');search.type='search';search.placeholder='Buscar música ou artista';search.setAttribute('aria-label',search.placeholder);
+   const none=node('p','Nenhuma música encontrada.');none.hidden=true;panel.append(none);list.before(search);
+   const fold=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+   search.oninput=()=>{const query=fold(search.value.trim());let count=0;
+    for(const [index,anchor] of Array.from(list.children).entries()){const s=songs[index];const match=fold(s.title+' '+s.artist).includes(query);anchor.style.display=match?'':'none';if(match)count++;}
+    none.hidden=count>0;
+   };
+  }
   if(!songs.length)list.textContent='Ainda não há músicas publicadas.';
  }).catch(error=>list.textContent=error.message);
 }
@@ -40,8 +49,41 @@ function publicChartReader(section,song){
  }
  section.classList.add('publicReader');
  const reader=node('div','','publicReaderBody');reader.innerHTML=scoreControlsMarkup();section.append(reader);
- const key=song.key||'';
- bindScoreControls({target:key,version:'main',versions:{main:{key,pre:encodeChart(song.chart)}}});
+ const controls=reader.querySelector('.rehearsal-controls');
+ const dock=node('div','','readerDock');
+ dock.setAttribute('role','group');dock.setAttribute('aria-label','Rolagem automática');
+ const speed=$('speed'),speedLabel=speed.closest('label');
+ const value=node('output',String(rehearsalSpeed));value.setAttribute('aria-live','polite');
+ const minus=node('button','−'),plus=node('button','+');
+ minus.setAttribute('aria-label','Diminuir velocidade');plus.setAttribute('aria-label','Aumentar velocidade');
+ function updateSpeed(step){
+  rehearsalSpeed=Math.max(1,Math.min(3,rehearsalSpeed+step));
+  speed.value=String(rehearsalSpeed);value.textContent=String(rehearsalSpeed);
+  minus.disabled=rehearsalSpeed===1;plus.disabled=rehearsalSpeed===3;
+ }
+ minus.onclick=()=>updateSpeed(-1);plus.onclick=()=>updateSpeed(1);updateSpeed(0);
+ speedLabel.hidden=true;
+ dock.append(node('span','Rolagem'),minus,value,plus,$('scrollBtn'));
+ reader.append(dock);
+ const versionSelect=node('select');
+ const arrangements={principal:{key:song.key||'',chart:song.chart}};
+ if(song.alternative){
+  arrangements.alternativa=song.alternative;
+  const label=node('label','Versão');versionSelect.setAttribute('aria-label','Versão');
+  const firstSimple=song.alternative.name==='Principal';
+  for(const [id,name] of [['principal',firstSimple?'Simplificada':'Principal'],['alternativa',song.alternative.name]]){
+   const option=node('option',name);option.value=id;versionSelect.append(option);
+  }
+  label.append(versionSelect);controls.prepend(label);
+ }
+ function showArrangement(){
+  stopRehearsalScroll();
+  const arrangement=arrangements[versionSelect.value]||arrangements.principal;
+  const key=arrangement.key;
+  const byline=section.querySelector('h1 + p');if(byline)byline.textContent=[song.artist,key&&'Tom '+key].filter(Boolean).join(' · ');
+  bindScoreControls({target:key,version:'main',versions:{main:{key,pre:encodeChart(arrangement.chart)}}});
+ }
+ versionSelect.onchange=showArrangement;showArrangement();
 }
 async function publicSongPage(id){
  main.innerHTML=link('Voltar ao repertório','inicio','back');
@@ -99,5 +141,9 @@ async function publishCatalogSong(song,auth,send,status,active){
   }
   active();status('Publicando música…');
   const version=song.versions[song.version];
-  await send('/publish',{id:song.id,title:song.title,artist:song.artist,key:version.key,chart:parse(version).join('\n').replace(/[\x01\x02]/g,''),club:song.path?clubUrl(song,song.clubView||'main'):'',video:youtubeId(song.youtube),tracks});
+  const other=song.version==='main'?'simple':song.version==='simple'?'main':null;
+  const alternate=other&&song.versions[other];
+  const chart=alternate&&parse(alternate).join('\n').replace(/[\x01\x02]/g,'');
+  const alternative=chart?.trim()&&!chartReferences(chart)?{name:other==='simple'?'Simplificada':'Principal',key:alternate.key,chart}:undefined;
+  await send('/publish',{alternative,id:song.id,title:song.title,artist:song.artist,key:version.key,chart:parse(version).join('\n').replace(/[\x01\x02]/g,''),club:song.path?clubUrl(song,song.clubView||'main'):'',video:youtubeId(song.youtube),tracks});
 }

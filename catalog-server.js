@@ -60,6 +60,11 @@ export async function catalogRequest({route, method, request, database, transact
   const video=/^[\w-]{11}$/.test(data.video||'')?data.video:'';
   const club=typeof data.club==='string' && /^https:\/\/www\.cifraclub\.com\.br\/[\w/.-]+\/?$/.test(data.club)?data.club:'';
   const song={id:data.id,title:data.title,artist:data.artist,chart:data.chart,key:data.key,video,club,tracks};
+  if(data.alternative!==undefined){
+   const alt=data.alternative;
+   if(!alt||!['Principal','Simplificada'].includes(alt.name)||!validText(alt.key,8)||!validText(alt.chart,700000)||!alt.chart.trim())reject(400,'Versão alternativa inválida.');
+   song.alternative={name:alt.name,key:alt.key,chart:alt.chart};
+  }
   await transaction(next=>{const list=next.catalog||=[];const index=list.findIndex(item=>item.id===song.id);if(index<0)list.push(song);else list[index]=song;});
   return json({ok:true});
  }
