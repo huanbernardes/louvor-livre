@@ -15,6 +15,10 @@ Na nuvem, os uploads vão do navegador diretamente para uma URL assinada do buck
 
 As contas continuam usando senhas derivadas com scrypt. As sessões na nuvem são persistidas por hash e os limites de tentativas são compartilhados entre instâncias. As atualizações do documento usam comparação de versão no PostgreSQL para evitar perda por gravações concorrentes. Esta estrutura é destinada a ministérios pequenos; mantenha a exportação de dados e acompanhe o tamanho do documento e as cotas. Vercel Functions têm limites de payload, então bibliotecas ou históricos muito grandes exigirão paginação/normalização adicionais.
 
+## Publica��o de m�sicas
+
+Configure LOUVOR_PUBLISH_KEY como segredo do servidor e entregue a chave somente ao respons�vel pelo repert�rio. Use uma chave aleat�ria de pelo menos 32 bytes. Na Vercel, reimplante ap�s configurar ou trocar a chave. As faixas ficam no bucket privado e o servidor libera a reprodu��o das que constam no cat�logo.
+
 ## Deploy por Git
 
 Conecte `huanbernardes/louvor-livre` ao projeto Vercel. Configuração: Framework **Other**, raiz do repositório, build `npm run build`, saída `dist/public`. A configuração completa está em `vercel.json`.

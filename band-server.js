@@ -1,6 +1,7 @@
 import {randomBytes,randomUUID,createHash,scrypt as scryptCallback,timingSafeEqual} from 'node:crypto';
 import {promisify} from 'node:util';
 import {mkdir,readFile,writeFile,rename,unlink} from 'node:fs/promises';
+import {catalogRequest} from './catalog-server.js';
 import path from 'node:path';
 import {validate,validateAudioEdits} from './dist/server/validate.js';
 const scrypt=promisify(scryptCallback),token=()=>randomBytes(24).toString('hex');
@@ -9,7 +10,7 @@ function text(value,max,required=true){if(typeof value!=='string'||value.length>
 const empty=()=>({format:3,songs:[],plans:[],people:[]});
 function rehearsalSignature(state,planId,itemId){const plan=state.plans.find(p=>p.id===planId),item=plan?.items.find(i=>i.id===itemId),song=state.songs.find(s=>s.id===item?.songId);return song?createHash('sha256').update(JSON.stringify([item.songId,item.version,item.key,song.versions[item.version],song.studio])).digest('hex'):null}
 function currentRehearsals(band){return (band.rehearsals||[]).filter(r=>band.state.plans.find(p=>p.id===r.planId)?.team.includes(r.userId)&&r.signature===rehearsalSignature(band.state,r.planId,r.itemId)).map(({signature,...r})=>r)}
-export async function createBandHandler({directory=path.resolve('.data'),storage=null}={}){
+export async function createBandHandler({directory=path.resolve('.data'),storage=null,ownerKey=process.env.LOUVOR_PUBLISH_KEY}={}){
  const filename=path.join(directory,'database.json');if(!storage)await mkdir(path.join(directory,'audio'),{recursive:true});
  let database;if(storage)database=await storage.load();else try{database=JSON.parse(await readFile(filename,'utf8'));if(database.format!==1||!Array.isArray(database.users)||!Array.isArray(database.bands)||!Array.isArray(database.media))throw Error('Banco inválido.')}catch(e){if(e.code!=='ENOENT')throw e;database={format:1,users:[],bands:[],media:[]}}
  const sessions=new Map(),attempts=new Map();let queue=Promise.resolve();
@@ -29,6 +30,7 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
    if(method!=='GET'&&request.headers.get('origin')!==url.origin)throw fail(403,'Origem não permitida.');
    if(['POST','PUT','PATCH'].includes(method)&&Number(request.headers.get('content-length')||0)>160*1024*1024)throw fail(413,'Arquivo grande demais.');
    const body=async()=>{const raw=await request.text();if(Buffer.byteLength(raw)>16000000)throw fail(413,'Dados grandes demais.');try{return JSON.parse(raw)}catch{throw fail(400,'JSON inválido.')}};
+   if(route==='/catalog'||route.startsWith('/catalog/'))return await catalogRequest({route,method,request,database,transaction,storage,directory,ownerKey,body,json});
    if(route==='/register'&&method==='POST'){
     await rateLimit('register:'+request.headers.get('x-client-ip'));const data=await body(),name=text(data.name,160),email=text(data.email,250).toLowerCase(),password=text(data.password,200);
     if(password.length<10||!/^\S+@\S+\.\S+$/.test(email))throw fail(400,'Informe um e-mail válido e senha com pelo menos 10 caracteres.');

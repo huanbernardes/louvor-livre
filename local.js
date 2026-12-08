@@ -14,7 +14,7 @@ export async function createLouvorServer(options={}){
    if(!allowedOrigin&&!/^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(:\d+)?$/.test(host)){res.writeHead(403);res.end('Configure PUBLIC_ORIGIN para este endereço.');return}
    const origin=allowedOrigin||'http://'+host;
    const isBody=['POST','PUT','PATCH','DELETE'].includes(req.method),chunks=[];let size=0;
-   if(isBody){const limit=req.url==='/api/band/media'?160*1024*1024:req.url.startsWith('/api/band/')?16*1024*1024:300000;for await(const chunk of req){size+=chunk.length;if(size>limit){res.writeHead(413);res.end('Arquivo grande demais.');return}chunks.push(chunk)}}
+   if(isBody){const limit=(req.url==='/api/band/media'||req.url.startsWith('/api/band/catalog/upload/'))?160*1024*1024:req.url.startsWith('/api/band/')?16*1024*1024:300000;for await(const chunk of req){size+=chunk.length;if(size>limit){res.writeHead(413);res.end('Arquivo grande demais.');return}chunks.push(chunk)}}
    const headers=new Headers();for(const [key,value] of Object.entries(req.headers))if(value!==undefined)headers.set(key,Array.isArray(value)?value.join(','):value);headers.set('x-client-ip',req.socket.remoteAddress||'local');
    const request=new Request(new URL(req.url,origin),{method:req.method,headers,body:isBody&&chunks.length?Buffer.concat(chunks):undefined});
    let answer;

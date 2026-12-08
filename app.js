@@ -92,7 +92,8 @@ function render(){
  stopRehearsalScroll();const [page,id,index]=query();const active=labels[page]?page:'inicio',s=music(id),p=plan(id);
  document.body.classList.toggle('stage',page==='palco');document.querySelectorAll('nav a').forEach(a=>{const on=a.hash==='#'+active;a.classList.toggle('active',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
  $('crumb').textContent=labels[active]+(typeof bandSession!=='undefined'&&bandSession?' · '+bandSession.band.name:'');document.title=(s?.title||p?.title||labels[active])+' · Louvor Livre';
- if(page==='palco'&&(s||p?.items.length))stagePage(s,p,Number(index)||0);
+ if(page==='publicada')publicSongPage(id);
+ else if(page==='palco'&&(s||p?.items.length))stagePage(s,p,Number(index)||0);
  else if(active==='musicas')s?songPage(s):library();
  else if(active==='cultos')p?planPage(p):agenda();
  else if(active==='estudio')studioPage(s||db.songs[0]);
@@ -102,6 +103,10 @@ function render(){
  if(active==='cultos'&&p?.items.length)main.querySelector('.tools')?.insertAdjacentHTML('beforeend',link('Abrir multitrack','estudio/'+p.items[0].songId+'/'+p.id+'/'+p.items[0].id,'button'));
  if(active==='cultos'&&p)enhancePlan(p);if(active==='cultos')portableServiceButton(p);
  if(active==='musicas'&&s)enhanceSong(s);
+ if(location.protocol!=='file:'&&page!=='publicada'){
+  if(active==='inicio'||(active==='musicas'&&!s))publicCatalogPanel();
+  if(active==='musicas'&&s)main.querySelector('.tools')?.append(publishSongButton(s));
+ }
  const connection=$('connectionPill');if(connection){connection.textContent=typeof bandSession!=='undefined'&&bandSession?bandSession.band.name+(bandSession.offline?' · Offline':''):'Neste navegador';connection.classList.toggle('connected',Boolean(typeof bandSession!=='undefined'&&bandSession))}
  if(typeof bandSession!=='undefined'&&bandSession?.offline)main.insertAdjacentHTML('afterbegin','<p class="offlineBanner" role="status">Ensaio offline · cópia baixada neste aparelho. Alterações, conversas e sincronização exigem internet. </p>');
  main.insertAdjacentHTML('afterbegin',storageFault?'<section class="storageRecovery" role="alert"><h2>Não foi possível carregar seus dados</h2><p>Esta tela não representa sua biblioteca salva. Nenhuma música de exemplo foi carregada.</p><p>Abra <strong>Backup e restauração</strong> no menu. Primeiro, tente baixar o original como cópia de emergência. Depois, escolha um backup válido para restaurar. A substituição só ocorre após sua confirmação.</p></section>':'');
