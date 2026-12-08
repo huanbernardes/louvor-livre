@@ -50,6 +50,7 @@ function publicChartReader(section,song){
  section.classList.add('publicReader');
  const reader=node('div','','publicReaderBody');reader.innerHTML=scoreControlsMarkup();section.append(reader);
  const controls=reader.querySelector('.rehearsal-controls');
+ if(!song.alternative&&song.versionName)controls.prepend(node('strong',song.versionName));
  const dock=node('div','','readerDock');
  dock.setAttribute('role','group');dock.setAttribute('aria-label','Rolagem automática');
  const speed=$('speed'),speedLabel=speed.closest('label');
@@ -76,13 +77,43 @@ function publicChartReader(section,song){
   }
   label.append(versionSelect);controls.prepend(label);
  }
+ function tuningControl(name){
+  const label=node('label',name),select=node('select');
+  select.setAttribute('aria-label',name);label.append(select);controls.append(label);return select;
+ }
+ const sourceKey=tuningControl('Tom das formas originais');
+ const target=tuningControl('Tom para tocar');
+ const capo=tuningControl('Capotraste');
+ for(let i=0;i<=11;i++)capo.add(new Option(i?i+'ª casa':'Sem capotraste',String(i)));
+ let current;
+ function tune(){
+  current.target=target.value||sourceKey.value;
+  current.capo=Number(capo.value);
+  const byline=section.querySelector('h1 + p');
+  if(byline)byline.textContent=[song.artist,chartInfo(current)].filter(Boolean).join(' · ');
+  renderChart(current,$('score'));
+ }
+ function setBase(preferred){
+  const key=sourceKey.value;
+  current.versions.main.key=key;
+  target.innerHTML=targetKeys(key,preferred||key);
+  target.disabled=capo.disabled=!key;
+  if(!key)capo.value='0';
+  tune();
+ }
  function showArrangement(){
   stopRehearsalScroll();
   const arrangement=arrangements[versionSelect.value]||arrangements.principal;
-  const key=arrangement.key;
-  const byline=section.querySelector('h1 + p');if(byline)byline.textContent=[song.artist,key&&'Tom '+key].filter(Boolean).join(' · ');
-  bindScoreControls({target:key,version:'main',versions:{main:{key,pre:encodeChart(arrangement.chart)}}});
+  const key=keyOK(arrangement.key)?arrangement.key:'';
+  sourceKey.innerHTML=opt('','Selecionar tom','')+allKeys.map(k=>opt(k,k,key)).join('');
+  sourceKey.value=key;sourceKey.parentElement.hidden=Boolean(key);
+  const primary=arrangement===arrangements.principal;
+  capo.value=String(primary?song.capo||0:0);
+  current={target:key,capo:0,version:'main',versions:{main:{key,pre:encodeChart(arrangement.chart)}}};
+  setBase(primary?song.target:key);
+  bindScoreControls(current);
  }
+ sourceKey.onchange=()=>setBase(sourceKey.value);target.onchange=tune;capo.onchange=tune;
  versionSelect.onchange=showArrangement;showArrangement();
 }
 async function publicSongPage(id){
@@ -145,5 +176,5 @@ async function publishCatalogSong(song,auth,send,status,active){
   const alternate=other&&song.versions[other];
   const chart=alternate&&parse(alternate).join('\n').replace(/[\x01\x02]/g,'');
   const alternative=chart?.trim()&&!chartReferences(chart)?{name:other==='simple'?'Simplificada':'Principal',key:alternate.key,chart}:undefined;
-  await send('/publish',{alternative,id:song.id,title:song.title,artist:song.artist,key:version.key,chart:parse(version).join('\n').replace(/[\x01\x02]/g,''),club:song.path?clubUrl(song,song.clubView||'main'):'',video:youtubeId(song.youtube),tracks});
+  await send('/publish',{alternative,versionName:clubViews[song.version],target:song.target,capo:song.capo,id:song.id,title:song.title,artist:song.artist,key:version.key,chart:parse(version).join('\n').replace(/[\x01\x02]/g,''),club:song.path?clubUrl(song,song.clubView||'main'):'',video:youtubeId(song.youtube),tracks});
 }

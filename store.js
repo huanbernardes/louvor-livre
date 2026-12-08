@@ -17,7 +17,7 @@ function encodeChart(raw,marks=[],editing=false){
  const html=text.split('\n').map(line=>{
    const section=line.match(/^\s*\[[^\]]+\]\s*/)?.[0]||'';
    const parts=line.slice(section.length).trim().split(/\s+/);
-   const chordLine=parts.some(p=>chordPattern.test(p))&&parts.every(p=>chordPattern.test(p)||/^[|:%·-]+$/.test(p));
+   const chordLine=parts.some(p=>chordPattern.test(p))&&parts.every(p=>chordPattern.test(p)||/^[()|:%·-]+$/.test(p));
    const spans=[];
    if(chordLine)for(const m of line.slice(section.length).matchAll(/\S+/g)){if(chordPattern.test(m[0]))spans.push([section.length+m.index,section.length+m.index+m[0].length])}
    while(markIndex<marks.length&&marks[markIndex][0]<offset+line.length){

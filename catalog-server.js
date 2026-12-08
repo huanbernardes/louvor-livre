@@ -60,6 +60,9 @@ export async function catalogRequest({route, method, request, database, transact
   const video=/^[\w-]{11}$/.test(data.video||'')?data.video:'';
   const club=typeof data.club==='string' && /^https:\/\/www\.cifraclub\.com\.br\/[\w/.-]+\/?$/.test(data.club)?data.club:'';
   const song={id:data.id,title:data.title,artist:data.artist,chart:data.chart,key:data.key,video,club,tracks};
+  if(['Principal','Simplificada','Guitarra','Baixo'].includes(data.versionName))song.versionName=data.versionName;
+  if(data.target){if(!/^[A-G][#b]?m?$/.test(data.target))reject(400,'Tom inválido.');song.target=data.target;}
+  if(data.capo!=null){if(!Number.isInteger(data.capo)||data.capo<0||data.capo>11)reject(400,'Capotraste inválido.');song.capo=data.capo;}
   if(data.alternative!==undefined){
    const alt=data.alternative;
    if(!alt||!['Principal','Simplificada'].includes(alt.name)||!validText(alt.key,8)||!validText(alt.chart,700000)||!alt.chart.trim())reject(400,'Versão alternativa inválida.');
