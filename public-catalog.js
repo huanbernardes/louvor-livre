@@ -4,31 +4,6 @@ async function catalogApi(path,options={}){
  if(!response.ok){const result=await response.json().catch(()=>({}));throw Error(result.error||'O repertório publicado está indisponível.');}
  return response.json();
 }
-function publicCatalogPanel(){
- const panel=node('section','','panel');
- const title=node('h2','Músicas publicadas');
- const list=node('div','Carregando repertório…');
- panel.append(title,list);
- main.querySelector('.head')?.after(panel);
- catalogApi('').then(songs=>{
-  if(!panel.isConnected)return;
-  list.replaceChildren();
-  for(const song of songs){
-   const anchor=node('a','','songrow');anchor.href='#publicada/'+encodeURIComponent(song.id);
-   anchor.append(node('strong',song.title),node('small',song.artist));list.append(anchor);
-  }
-  if(songs.length>1){
-   const search=document.createElement('input');search.type='search';search.placeholder='Buscar música ou artista';search.setAttribute('aria-label',search.placeholder);
-   const none=node('p','Nenhuma música encontrada.');none.hidden=true;panel.append(none);list.before(search);
-   const fold=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
-   search.oninput=()=>{const query=fold(search.value.trim());let count=0;
-    for(const [index,anchor] of Array.from(list.children).entries()){const s=songs[index];const match=fold(s.title+' '+s.artist).includes(query);anchor.style.display=match?'':'none';if(match)count++;}
-    none.hidden=count>0;
-   };
-  }
-  if(!songs.length)list.textContent='Ainda não há músicas publicadas.';
- }).catch(error=>list.textContent=error.message);
-}
 function chartReferences(text){
  const lines=text.trim().split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
  const links=lines.map(line=>{
@@ -122,6 +97,8 @@ async function publicSongPage(id){
  try{
   const song=await catalogApi('/song/'+encodeURIComponent(id));if(!section.isConnected)return;
   section.replaceChildren(node('h1',song.title),node('p',[song.artist,song.key&&'Tom '+song.key].filter(Boolean).join(' · ')));
+  section.querySelector('h1').append(favoriteButton(song,'publica'));
+  const add=node('button','Adicionar ao repertório');add.onclick=()=>addPublicToPlaylist(song);section.append(add);publicPlaylistNav(section,song);
   document.title=song.title+' · Louvor Livre';
   if(song.video||song.club){
    const urls=[[song.video&&'https://www.youtube.com/watch?v='+song.video,'Ouvir no YouTube'],[song.club,'Ver cifra no Cifra Club']];

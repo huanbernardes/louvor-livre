@@ -258,3 +258,37 @@ html .readerDock button:disabled{opacity:.5}
 html .readerDock output{min-width:1ch;text-align:center;font-variant-numeric:tabular-nums}
 html .readerDock #scrollBtn{background:#75eca0;color:#0c2616;padding:.45rem .8rem}
 html .readerDock span{font-size:.85rem}
+/* Catalog, personal favorites and set lists */
+.musicianPanel{max-width:880px;margin-inline:auto}
+.musicHero,.repertoireHero{border-radius:18px;padding:clamp(18px,4vw,32px);margin-bottom:18px}
+html .musicHero{background:#14261e;border:1px solid #385e46;color:#edfff2}
+html .musicHero h1,html .repertoireHero h1{color:inherit;font-size:clamp(1.55rem,4vw,2.3rem);line-height:1.12;margin:0}
+html .musicHero p{color:inherit;margin:.45rem 0 0}
+html .favHero{background:linear-gradient(105deg,#48e786,#18b669);color:#082814;border:0}
+html .repertoireHero{color:white;background:linear-gradient(110deg,#624dc8,#45369c)}
+html .repertoireHero p{color:#ece9ff}
+.musicSearch{display:flex;align-items:center;gap:.6rem;padding:0 .85rem;min-height:48px;border:1px solid var(--ui-line);border-radius:14px;background:var(--ui-panel)}
+.musicSearch svg{width:20px;flex:none}
+html .musicSearch input{min-width:0;width:100%;background:transparent;border:0;color:inherit;padding:.75rem 0}
+.musicShortcuts{display:flex;flex-wrap:wrap;gap:.5rem;margin:12px 0 18px}
+.musicStatus:empty{display:none}
+.musicianList{background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:15px;padding:0 12px}
+.musicianRow,.musicianSong{display:flex;align-items:center;gap:.75rem;min-width:0}
+.musicianRow{min-height:62px;border-bottom:1px solid var(--ui-line)}
+.musicianRow:last-child{border:0}
+html .musicianSong{flex:1;color:inherit;text-decoration:none;padding:8px 0}
+.musicianName{display:grid;min-width:0;overflow-wrap:anywhere}
+.musicianName small{color:var(--ui-muted)}
+.musicInitial{display:grid;place-items:center;flex:0 0 40px;height:40px;border-radius:9px;background:#5043a2;color:white;font-weight:bold;font-size:.85rem}
+.musicInitial[data-color="1"]{background:#994d24}.musicInitial[data-color="2"]{background:#22657d}.musicInitial[data-color="3"]{background:#8d385e}.musicInitial[data-color="4"]{background:#33644f}
+html .favoriteHeart{border:0;background:transparent;color:inherit;min-width:44px;min-height:44px;padding:10px;display:inline-grid;vertical-align:middle;place-items:center}
+.favoriteHeart svg{width:23px;height:23px}
+html .favoriteHeart[aria-pressed="true"] svg{color:#159556;fill:currentColor}
+.publicReader h1 .favoriteHeart{margin-left:.5rem}
+.personalPlans p{padding:0 16px 16px}
+@media(max-width:700px){
+ html .publicReader .readerDock{bottom:calc(64px + env(safe-area-inset-bottom))}
+ html .workspace:has(.musicianPanel) .top{display:none}
+ html main:has(.musicianPanel){padding:16px 12px}
+ .musicHero{margin-bottom:12px}.musicianRow{gap:.35rem}.musicianRow button{min-width:40px;min-height:44px}
+}

@@ -1,9 +1,9 @@
 const paths={home:'M3 11 12 3l9 8v10h-6v-7H9v7H3z',music:'M9 17V6l12-3v12 M9 9l12-3 M9 17c0 4-7 5-7 2s7-5 7-2zm12-2c0 4-7 5-7 2s7-5 7-2z',calendar:'M3 7h18v14H3z M3 10h18 M7 3v5m10-5v5',users:'M15 20v-2c0-5-12-5-12 0v2 M12 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M16 4c5 0 5 7 0 7m2 3c3 0 4 2 4 5',plus:'M12 5v14M5 12h14',backup:'M4 14v6h16v-6 M12 15V3m-4 4 4-4 4 4',search:'M16 16l5 5 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0z',play:'m8 4 13 8-13 8z',print:'M7 8V3h10v5 M7 17H3V9h18v8h-4 M7 14h10v7H7z',list:'M8 6h13M8 12h13M8 18h13 M3 6h1m-1 6h1m-1 6h1',edit:'m4 16 12-12 4 4L8 20l-5 1z',note:'M5 3h14v18H5z M8 8h8m-8 4h8m-8 4h5',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z M12 6v6l4 3'};
-Object.assign(paths,{headphones:'M3 14v-3a9 9 0 0 1 18 0v3 M3 12h4v9H3z M17 12h4v9h-4z',message:'M21 4H3v14h5l4 4v-4h9z M7 9h10M7 13h6',check:'m5 12 4 4L19 6',pause:'M7 4v16M17 4v16',rewind:'M5 4v16m15-15-11 7 11 7z',undo:'M9 5 3 11l6 6 M3 11h10a6 6 0 0 1 6 6',zoom:'M16 16l5 5 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0z M7 10h6m-3-3v6',cursor:'m5 3 14 9-7 2-3 7z',cut:'m8 8 12 12M8 16 20 4 M8 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M8 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0',move:'M12 3v18M3 12h18 M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3',trim:'M6 3v15h15M3 6h15v15',volume:'m3 9 5 0 5-5v16l-5-5H3z M17 8a6 6 0 0 1 0 8',repeat:'m17 2 4 4-4 4 M3 10V6h18 M7 22l-4-4 4-4 M21 14v4H3',magnet:'M5 3v10a7 7 0 0 0 14 0V3h-5v10a2 2 0 0 1-4 0V3z'});
+Object.assign(paths,{heart:'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z',headphones:'M3 14v-3a9 9 0 0 1 18 0v3 M3 12h4v9H3z M17 12h4v9h-4z',message:'M21 4H3v14h5l4 4v-4h9z M7 9h10M7 13h6',check:'m5 12 4 4L19 6',pause:'M7 4v16M17 4v16',rewind:'M5 4v16m15-15-11 7 11 7z',undo:'M9 5 3 11l6 6 M3 11h10a6 6 0 0 1 6 6',zoom:'M16 16l5 5 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0z M7 10h6m-3-3v6',cursor:'m5 3 14 9-7 2-3 7z',cut:'m8 8 12 12M8 16 20 4 M8 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M8 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0',move:'M12 3v18M3 12h18 M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3',trim:'M6 3v15h15M3 6h15v15',volume:'m3 9 5 0 5-5v16l-5-5H3z M17 8a6 6 0 0 1 0 8',repeat:'m17 2 4 4-4 4 M3 10V6h18 M7 22l-4-4 4-4 M21 14v4H3',magnet:'M5 3v10a7 7 0 0 0 14 0V3h-5v10a2 2 0 0 1-4 0V3z'});
 function icon(k){return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]||paths.music}"/></svg>`}
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
 const main=$('content'),dialog=$('dialog'),body=$('dialogBody');
-const labels={inicio:'Início',musicas:'Músicas',cultos:'Repertório',estudio:'Estúdio',equipe:'Equipe',imprimir:'Imprimir',ajuda:'Ajuda'};
+const labels={inicio:'Início',favoritos:'Meus favoritos',visao:'Visão geral',musicas:'Músicas',cultos:'Repertório',estudio:'Estúdio',equipe:'Equipe',imprimir:'Imprimir',ajuda:'Ajuda'};
 const btn=(label,action,style='',ic='')=>`<button type="button" data-act="${esc(action)}" class="${style}">${ic?icon(ic):''}${esc(label)}</button>`;
 const link=(text,url,cls='')=>`<a class="${cls}" href="#${url}">${esc(text)}</a>`;
 const opt=(v,label,sel)=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(label)}</option>`;
@@ -76,7 +76,7 @@ function songPage(s){
  $('version').onchange=async e=>{const input=e.target,v=input.value;if(s.versions[v]){if(await commit(n=>{const x=n.songs.find(x=>x.id===s.id);x.version=v;if(x.path)x.clubView=v;x.target=x.versions[v].key||''},()=>input.isConnected))render()}};
 }
 function agenda(){
- main.innerHTML=heading('Cultos e ensaios','Programe o repertório e a escala de cada encontro.',btn('Criar programação','newPlan','primary','plus'))+`<div class="panel"><div class="panelhead"><h2>Programações</h2><small>${db.plans.length} no total</small></div>${planRows(sortedPlans())}</div>`;
+ main.innerHTML=heading('Meus repertórios','Programe o repertório e a escala de cada encontro.',btn('Criar programação','newPlan','primary','plus'))+`<div class="panel"><div class="panelhead"><h2>Programações</h2><small>${db.plans.length} no total</small></div>${planRows(sortedPlans())}</div>`;
 }
 function planPage(p){
  main.innerHTML=link('Cultos e ensaios','cultos','back')+heading(p.title,`${p.type} · ${dateText(p.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})} · ${p.time}`,btn('Editar programação','editPlan','','edit'))+
@@ -92,22 +92,24 @@ function render(){
  if(typeof disposeStudio==='function')disposeStudio();
  if(typeof stopCommunity==='function')stopCommunity();
  stopLessonAudio();
- stopRehearsalScroll();const [page,id,index]=query();const active=labels[page]?page:'inicio',s=music(id),p=plan(id);
+ stopRehearsalScroll();const [page,id,index]=query();const active=page==='sequencia'?'cultos':labels[page]?page:'inicio',s=music(id),p=plan(id);
  document.body.classList.toggle('stage',page==='palco');document.querySelectorAll('nav a').forEach(a=>{const on=a.hash==='#'+active;a.classList.toggle('active',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
  $('crumb').textContent=labels[active]+(typeof bandSession!=='undefined'&&bandSession?' · '+bandSession.band.name:'');document.title=(s?.title||p?.title||labels[active])+' · Louvor Livre';
- if(page==='publicada')publicSongPage(id);
+ if(page==='sequencia')personalPlaylistPage(id);
+ else if(page==='publicada')publicSongPage(id);
  else if(page==='palco'&&(s||p?.items.length))stagePage(s,p,Number(index)||0);
  else if(active==='musicas')s?songPage(s):library();
  else if(active==='cultos')p?planPage(p):agenda();
  else if(active==='estudio')studioPage(s||db.songs[0]);
 
- else if(active==='imprimir')printStudio();else if(active==='ajuda')helpPage();else if(active==='equipe')team();else dashboard();
+ else if(active==='imprimir')printStudio();else if(active==='ajuda')helpPage();else if(active==='equipe')team();else if(active==='visao')dashboard();else musicianPanel(active==='favoritos');
  if(active==='musicas'&&s)main.querySelector('.tools')?.insertAdjacentHTML('beforeend',link('Abrir estúdio','estudio/'+s.id,'button primary'));
  if(active==='cultos'&&p?.items.length)main.querySelector('.tools')?.insertAdjacentHTML('beforeend',link('Abrir multitrack','estudio/'+p.items[0].songId+'/'+p.id+'/'+p.items[0].id,'button'));
- if(active==='cultos'&&p)enhancePlan(p);if(active==='cultos')portableServiceButton(p);
- if(active==='musicas'&&s)enhanceSong(s);
+ if(active==='cultos')main.querySelector('.head')?.classList.add('repertoireHero');
+ if(active==='cultos'&&p)enhancePlan(p);if(page==='cultos'){portableServiceButton(p);if(!p)showPersonalPlaylists();}
+ if(active==='musicas'&&s){enhanceSong(s);main.querySelector('.head')?.append(favoriteButton(s,musicScope()));}
  if(location.protocol!=='file:'&&page!=='publicada'){
-  if(active==='inicio'||(active==='musicas'&&!s))publicCatalogPanel();
+  if(active==='musicas'&&!s)main.querySelector('.head')?.insertAdjacentHTML('afterend',link('Buscar no catálogo de músicas','inicio','button'));
   if(active==='musicas'&&s)main.querySelector('.tools')?.append(publishSongButton(s));
  }
  const connection=$('connectionPill');if(connection){connection.textContent=typeof bandSession!=='undefined'&&bandSession?bandSession.band.name+(bandSession.offline?' · Offline':''):'Neste navegador';connection.classList.toggle('connected',Boolean(typeof bandSession!=='undefined'&&bandSession))}
