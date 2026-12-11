@@ -309,3 +309,15 @@ html .favoriteHeart[aria-pressed="true"] svg{color:#159556;fill:currentColor}
  .medleyReader .block[hidden]{display:none}
  .medleyReader .liveLine {background:var(--ui-blue-soft);box-shadow:inset 3px 0 var(--ui-blue)}
 }
+@media screen {
+ html .musicHero,html .favHero{background:linear-gradient(115deg,#122c28,#205247);color:#f4fff8;padding:clamp(20px,4vw,34px)}
+ .musicHero .musicSearch{margin-top:1rem;background:#fff;color:#16362f;border:0}
+ .catalogFilters{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.85rem}
+ html .catalogFilters button{border:1px solid #82a699;color:white;background:transparent;min-height:42px;border-radius:1.5rem;padding:.45rem .9rem}
+ html .catalogFilters button[aria-pressed=true]{background:#daf9e7;color:#163a30;border-color:transparent}
+ html .musicHero p{font-size:.88rem;color:#d6e9e1}
+ html .musicianList .musicInitial{background:var(--ui-soft);color:var(--ui-ink)}
+ .readerSettings{margin:.75rem 0;padding:.55rem .75rem;border:1px solid #567467;border-radius:10px}
+ .readerSettings summary{cursor:pointer;padding:.4rem;font-weight:650}
+ .readerSettings[open] summary{margin-bottom:.6rem}
+}

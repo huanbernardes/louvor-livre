@@ -121,7 +121,7 @@ function estimatePracticeKey(weights){
  return key;
 }
 function practiceHome(header){
- const area=node('details','','panel practiceHome');area.append(node('summary','Ferramentas e aulas de violão'));header.after(area);
+ const area=node('details','','panel practiceHome');area.append(node('summary','Ferramentas livres de ensaio'));header.after(area);
  const tone=node('select');tone.setAttribute('aria-label','Tom do pad');
  for(const key of allKeys)tone.add(new Option(key,key));tone.value='C';
  const label=node('label','Tom do pad');label.append(tone);area.append(label);
@@ -177,7 +177,7 @@ function instrumentPracticePage(){
   if(instrument==='Libras')exercise.insertAdjacentHTML('beforeend',link('Escolher letra para ensaiar','musicas','button'));
   const tools=node('div');exercise.append(tools);mountPracticeTools(tools,()=>({target:sharp[root%12]}),60);
  }
- choice.onchange=draw;draw();
+ choice.onchange=draw;draw();practiceHome(panel);
 }
 function medleyPage(plan){
  main.innerHTML=link('Voltar ao repertório','cultos/'+plan.id,'back')+heading(plan.title,'Medley · '+plan.items.length+' música(s)');

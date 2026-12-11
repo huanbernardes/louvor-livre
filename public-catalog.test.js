@@ -26,7 +26,7 @@ test('only the owner publishes; visitors can read the persisted song and its aud
  assert.equal((await request('/audio/'+hash)).status,404);
  assert.equal((await request('/publish','POST',song,options.ownerKey)).status,200);
  handler=await createBandHandler(options);
- assert.deepEqual(await (await request()).json(),[{id:'sample',title:'Amostra',artist:'Teste'}]);
+ assert.deepEqual(await (await request()).json(),[{id:'sample',title:'Amostra',artist:'Teste',key:'C',kind:'chart'}]);
  assert.equal((await (await request('/song/sample')).json()).chart,song.chart);
  assert.deepEqual(Buffer.from(await (await request('/audio/'+hash)).arrayBuffer()),audio);
  assert.equal((await request('/publish','POST',{...song,title:'Atualizada'},options.ownerKey)).status,200);

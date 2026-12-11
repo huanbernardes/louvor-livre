@@ -94,10 +94,13 @@ function publicChartReader(section,song){
  }
  sourceKey.onchange=()=>setBase(sourceKey.value);target.onchange=()=>{savePersonalTone(personalToneKey(song.id,versionSelect.value,'publica'),target.value||sourceKey.value);tune()};capo.onchange=tune;
  versionSelect.onchange=showArrangement;showArrangement();
+ const options=node('details','','readerSettings');
+ options.append(node('summary','Ajustes e ferramentas de ensaio'));
+ reader.prepend(options);options.append(controls,diagrams);
  mountPracticeTools(controls,()=>current,song.bpm);
 }
 async function publicSongPage(id){
- main.innerHTML=link('Voltar ao repertório','inicio','back');
+ main.innerHTML=link('Voltar à busca','inicio','back');
  const section=node('section','Carregando música…','panel');main.append(section);
  try{
   const bundled=bundledPsalms.find(song=>song.id===id);

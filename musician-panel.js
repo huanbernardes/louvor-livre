@@ -17,7 +17,7 @@ function favoriteButton(song,scope,onChange){
  };
  update();return button;
 }
-let catalogQuery='',favoriteQuery='';
+let catalogQuery='',favoriteQuery='',catalogFilter='all';
 async function musicianPanel(onlyFavorites){
  main.innerHTML='';
  const panel=node('section','','musicianPanel');
@@ -27,10 +27,14 @@ async function musicianPanel(onlyFavorites){
  const find=node('label','','musicSearch');
  const input=document.createElement('input');input.type='search';input.placeholder='Buscar música, artista ou tom';input.setAttribute('aria-label',input.placeholder);input.value=onlyFavorites?favoriteQuery:catalogQuery;
  find.innerHTML=icon('search');find.append(input);
- const links=node('div','','musicShortcuts');
- links.innerHTML=link(onlyFavorites?'Todas as músicas':'Meus favoritos',onlyFavorites?'inicio':'favoritos','button')+link('Meus repertórios','cultos','button');
+ const filters=node('div','','catalogFilters');filters.setAttribute('role','group');filters.setAttribute('aria-label','Filtrar por conteúdo');
+ for(const [value,label] of [['all','Todas'],['chart','Cifra no app'],['reference','Links externos']]){
+  const button=node('button',label);button.type='button';button.dataset.filter=value;
+  button.onclick=()=>{catalogFilter=value;draw()};filters.append(button);
+ }
  const status=node('p','','musicStatus'),list=node('div','','musicianList');
- main.append(panel);panel.append(header,find,links,status,list);
+ count.setAttribute('aria-live','polite');
+ main.append(panel);panel.append(header,status,list);header.append(find);if(!onlyFavorites)header.append(filters);
  const localScope=musicScope();let published=[],ready=location.protocol==='file:';
  function draw(){
   if(!panel.isConnected)return;
@@ -40,22 +44,27 @@ async function musicianPanel(onlyFavorites){
   const fold=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
   const term=fold(input.value.trim());
   const available=onlyFavorites?rows.filter(({song,scope})=>{try{return localStorage.getItem(favoriteStorageKey(song,scope))==='1';}catch{return false;}}):rows;
-  available.sort((a,b)=>a.song.title.localeCompare(b.song.title,'pt-BR'));
-  if(ready){const total=available.length;count.textContent=total+' '+(onlyFavorites?(total===1?'favorita neste navegador':'favoritas neste navegador'):(total===1?'música no catálogo':'músicas no catálogo'));}
-  list.replaceChildren();
+  available.sort((a,b)=>a.song.title.localeCompare(b.song.title,'pt-BR',{numeric:true}));
+  for(const b of filters.children)b.setAttribute('aria-pressed',String(b.dataset.filter===catalogFilter));
+  list.replaceChildren();let matches=0;
   for(const {song,scope} of available){
+   const raw=song.versions?.[song.version]?.pre||'';
+   const kind=song.kind||(song.chart?'chart':raw?(chartReferences(raw.replace(/<br\s*\/?>/gi,'\n'))?'reference':'chart'):'media');
+   if(!onlyFavorites&&catalogFilter!=='all'&&catalogFilter!==kind)continue;
    if(term&&!fold([song.title,song.artist,song.target,song.key,song.chart,...Object.values(song.versions||{}).map(v=>v.pre.replace(/<[^>]*>/g,' '))].filter(Boolean).join(' ')).includes(term))continue;
+   matches++;
    const row=node('div','','musicianRow'),a=node('a','','musicianSong');
    a.href='#'+(scope==='publica'?'publicada':'musicas')+'/'+encodeURIComponent(song.id);
    const badge=node('span',song.title.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase(),'musicInitial');
    badge.dataset.color=String(song.title.codePointAt(0)%5);badge.setAttribute('aria-hidden','true');
-   const names=node('span','','musicianName');names.append(node('strong',song.title),node('small',song.artist||(scope==='publica'?'Publicada':'Biblioteca')));
+   const names=node('span','','musicianName');names.append(node('strong',song.title),node('small',[song.artist,kind==='chart'?'Cifra no app':kind==='reference'?'Link externo':'Sem cifra'].filter(Boolean).join(' · ')));
    a.append(badge,names);row.append(a,favoriteButton(song,scope,onlyFavorites?draw:null));list.append(row);
   }
+  if(ready)count.textContent=matches+(matches===1?' música':' músicas')+(onlyFavorites?' nos favoritos':term?' na busca':'');
   if(ready&&!list.children.length)list.append(node('p',term?'Nenhuma música corresponde à busca.':onlyFavorites?'Toque no coração de uma música para salvá-la aqui.':'Nenhuma música disponível.'));
  }
  input.oninput=()=>{if(onlyFavorites)favoriteQuery=input.value;else catalogQuery=input.value;draw();};
- if(!onlyFavorites)practiceHome(header);
+
  draw();
  if(!ready){
   try{published=await catalogApi('');}catch{status.textContent='Não foi possível carregar as músicas publicadas.';const retry=node('button','Tentar novamente');retry.onclick=()=>musicianPanel(onlyFavorites);status.append(' ',retry);}

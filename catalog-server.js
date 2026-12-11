@@ -19,7 +19,12 @@ export async function catalogRequest({route, method, request, database, transact
   try { return (await stat(diskPath(hash))).size; }
   catch(error) { if(error.code!=='ENOENT') throw error; }
  }
- if(method==='GET' && !action) return json(catalog.map(({id,title,artist})=>({id,title,artist})));
+ if(method==='GET' && !action) return json(catalog.map(({id,title,artist,key,chart,alternative})=>{
+  const lines=(chart||'').trim().split(/\r?\n/).filter(line=>line.trim());
+  const external=lines.length&&lines.every(line=>/^(?:(?:Principal|Simplificada):\s*)?https?:\/\/\S+$/i.test(line.trim()));
+  const kind=alternative?.chart||lines.length&&!external?'chart':external?'reference':'media';
+  return {id,title,artist,key:key||'',kind};
+ }));
  if(method==='GET' && action==='song') {
   const song=catalog.find(song=>song.id===id);
   if(!song) reject(404,'Música indisponível.');
