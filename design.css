@@ -292,3 +292,20 @@ html .favoriteHeart[aria-pressed="true"] svg{color:#159556;fill:currentColor}
  html main:has(.musicianPanel){padding:16px 12px}
  .musicHero{margin-bottom:12px}.musicianRow{gap:.35rem}.musicianRow button{min-width:40px;min-height:44px}
 }
+@media screen {
+ .practiceTools,.practiceChords {display:flex;flex-wrap:wrap;gap:.55rem;align-items:center}
+ .practiceTools input {width:5rem}
+ .practiceTools button[aria-pressed=true]{background:var(--ui-blue-soft);color:var(--ui-blue);border-color:currentColor}
+ .practiceTools output:not(:empty){flex-basis:100%}
+ .practiceHome>details,.bandSlot {padding:.75rem 0;border-top:1px solid var(--ui-line)}
+ .bandSlot {display:grid;gap:.3rem}
+ .bandSlot>.tools,.bandSlot>button{justify-self:start}
+ .bandSlot small{color:var(--ui-muted)}
+ .practiceChords .voicing,#chips .voicing{display:grid;justify-items:center;gap:.35rem}
+ .practiceChords .voicing button,#chips .voicing button{min-height:32px;padding:3px 10px}
+}
+@media screen {
+ .medleyReader article+article {border-top:1px solid var(--ui-line);padding-top:1rem;margin-top:1rem}
+ .medleyReader .block[hidden]{display:none}
+ .medleyReader .liveLine {background:var(--ui-blue-soft);box-shadow:inset 3px 0 var(--ui-blue)}
+}

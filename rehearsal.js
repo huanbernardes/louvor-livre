@@ -53,7 +53,7 @@ function stagePage(song, program, position) {
   const total = program?.items.length || 1;
   const index = rehearsalPosition(position, total);
   const item = program?.items[index];
-  const chart = song || forItem(item);
+  const chart = song ? practiceSong(song) : forItem(item);
   const id = program?.id || song.id;
   const route = 'palco/' + id + '/';
   const previous = index > 0 ? link('Anterior', route + (index - 1), 'button') : '';

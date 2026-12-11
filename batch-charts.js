@@ -39,6 +39,8 @@ function batchSong(row){
 }
 function openBatchCharts(){
  modal('Importar cifras em lote','<label>Arquivos TXT, HTML ou CSV<input id="batchFiles" multiple type="file" accept=".txt,.htm,.html,.csv"></label><p>Use um TXT ou HTML de cifra por música, ou uma planilha CSV com várias músicas. No CSV, use as colunas titulo, artista, tom e cifra. Mantenha as quebras de linha da cifra dentro da mesma célula.</p><button id="batchExample">Baixar modelo CSV</button><p id="batchInfo" role="status"></p>');
+ const collection=node('button','Importar coleção de salmos ('+bundledPsalms.length+' cifras)');
+ collection.onclick=()=>previewBatchCharts(bundledPsalms,[]);$('batchFiles').closest('label').before(collection);
  $('batchExample').onclick=()=>saveBlob(new Blob(['\uFEFFtitulo;artista;tom;cifra\r\nEnsaio de exemplo;Equipe local;G;"G     D\nLinha de exemplo"\r\n'],{type:'text/csv;charset=utf-8'}),'modelo-cifras.csv');
  const input=$('batchFiles'),info=$('batchInfo');
  input.onchange=async()=>{

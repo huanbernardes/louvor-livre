@@ -140,7 +140,7 @@ function action(name){
  case 'delPlan':confirmAction('Excluir programação?',`Excluir “${p.title}” e sua escala? As músicas ficam na biblioteca.`,()=>finish(n=>n.plans=n.plans.filter(x=>x.id!==id),'cultos','Programação excluída.'));break;
  case 'delPerson':confirmAction('Excluir integrante?','O integrante também será retirado das escalas.',()=>finish(n=>{n.people=n.people.filter(x=>x.id!==arg);n.plans.forEach(p=>p.team=p.team.filter(i=>i!==arg))},'equipe','Integrante excluído.'));break;
  case 'playPlan':case 'playSong':location.hash='palco/'+id+'/0';break;
- case 'printSong':printOptions([s]);break;case 'printLib':printOptions(db.songs);break;case 'printPlan':printOptions(p.items.map(forItem),p);break;
+ case 'printSong':printOptions([practiceSong(s)]);break;case 'printLib':printOptions(db.songs);break;case 'printPlan':printOptions(p.items.map(forItem),p);break;
  case 'printGuide':printGuide(p);break;case 'export':download();break;
  }
 }

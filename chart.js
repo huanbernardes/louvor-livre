@@ -39,7 +39,7 @@ function renderChart(s,dest){
  else{(pair||block).append(visual(line,d,key));pair=null}}
 }
 const shapes = {
- A:'x02220', Am:'x02210', A7:'x02020', B:'x24442', Bm:'x24432',
+ A:'x02220', Am:'x02210', A7:'x02020', B:'x24442', Bm:'x24432', Bm7:'x24232', Em7:'022030', C9:'x32333',
  C:'x32010', C7:'x32310', D:'xx0232', Dm:'xx0231', D2:'xx0230',
  Dsus2:'xx0230', Dsus4:'xx0233', 'D/F#':'200232', E:'022100',
  Em:'022000', E7:'020100', F:'133211', Fm:'133111', 'F#m':'244222',

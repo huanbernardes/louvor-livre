@@ -53,7 +53,7 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
     leader(user,band);const data=await body();try{validate(data.state)}catch(e){throw fail(400,e.message)}
     // Registered accounts always remain available for scheduling.
     for(const account of database.users.filter(u=>u.bandId===band.id))if(!data.state.people.some(p=>p.id===account.id))data.state.people.push({id:account.id,name:account.name,role:'Integrante'});
-    const result=await transaction(next=>{const current=next.bands.find(b=>b.id===band.id);if(data.revision!==current.revision)throw fail(409,'Outra pessoa alterou a banda. Atualize antes de salvar.');current.state=data.state;current.revision++;return {state:current.state,revision:current.revision}});return json(result);
+    const result=await transaction(next=>{const current=next.bands.find(b=>b.id===band.id);if(data.revision!==current.revision)throw fail(409,'Outra pessoa alterou a banda. Atualize antes de salvar.');current.responses=current.responses.filter(r=>data.state.plans.some(p=>p.id===r.planId&&p.team.includes(r.userId)));current.state=data.state;current.revision++;return {state:current.state,revision:current.revision}});return json(result);
    }
    if(route==='/invite'&&method==='POST'){leader(user,band);const invite=await transaction(next=>{const b=next.bands.find(b=>b.id===band.id);b.invite=token();return b.invite});return json({invite})}
    if(route==='/messages'&&method==='POST'){
@@ -61,8 +61,49 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
     const entry={id:randomUUID(),text:message,scope,author:user.name,authorId:user.id,pinned:Boolean(data.pinned),created:new Date().toISOString()};await transaction(next=>{const list=next.bands.find(b=>b.id===band.id).messages;if(list.length>=10000)throw fail(409,'Exporte as conversas antes de continuar: limite de 10 mil mensagens.');list.push(entry)});return json(entry,201);
    }
    if(route.startsWith('/messages/')&&method==='DELETE'){const id=route.split('/')[2];await transaction(next=>{const b=next.bands.find(b=>b.id===band.id),msg=b.messages.find(m=>m.id===id);if(!msg)throw fail(404,'Mensagem não encontrada.');if(msg.authorId!==user.id)leader(user,band);b.messages=b.messages.filter(m=>m.id!==id)});return json({ok:true})}
+   if(route==='/stage'&&method==='GET'){
+    const planId=new URL(request.url).searchParams.get('planId');
+    const plan=band.state.plans.find(p=>p.id===planId);
+    if(!plan||(user.id!==band.leader&&!plan.team.includes(user.id)))throw fail(403,'Palco disponível para a equipe escalada.');
+    return json(band.stage?.planId===planId?band.stage:null);
+   }
+   if(route==='/stage'&&method==='POST'){
+    leader(user,band);const data=await body();
+    await transaction(next=>{
+     const current=next.bands.find(b=>b.id===band.id);
+     const plan=current.state.plans.find(p=>p.id===data.planId);
+     if(!plan?.items.some(i=>i.id===data.itemId)||!Number.isInteger(data.line)||data.line<0||data.line>100000)throw fail(400,'Posição de palco inválida.');
+     current.stage={planId:plan.id,itemId:data.itemId,line:data.line};
+    });
+    return json({ok:true});
+   }
    if(route==='/responses'&&method==='POST'){
-    const data=await body(),plan=band.state.plans.find(p=>p.id===data.planId);if(!plan||!plan.team.includes(user.id))throw fail(403,'Você não está escalado neste encontro.');if(!['confirmed','declined','swap'].includes(data.status))throw fail(400,'Resposta inválida.');await transaction(next=>{const b=next.bands.find(b=>b.id===band.id);b.responses=b.responses.filter(r=>!(r.userId===user.id&&r.planId===plan.id));b.responses.push({userId:user.id,planId:plan.id,status:data.status,note:text(data.note||'',500,false)})});return json({ok:true});
+    const data=await body();
+    if(!['confirmed','declined','swap'].includes(data.status))throw fail(400,'Resposta inválida.');
+    await transaction(next=>{
+     const current=next.bands.find(b=>b.id===band.id), plan=current.state.plans.find(p=>p.id===data.planId);
+     if(!plan?.team.includes(user.id))throw fail(403,'Você não está escalado neste encontro.');
+     const previous=current.responses.find(r=>r.userId===user.id&&r.planId===plan.id);
+     current.responses=current.responses.filter(r=>r.userId!==user.id||r.planId!==plan.id);
+     current.responses.push({userId:user.id,planId:plan.id,status:data.status,role:previous?.role,note:text(data.note||'',500,false)});
+    });
+    return json({ok:true});
+   }
+   if(route==='/substitutions'&&method==='POST'){
+    const data=await body();
+    await transaction(next=>{
+     const current=next.bands.find(b=>b.id===band.id);
+     const plan=current.state.plans.find(p=>p.id===data.planId);
+     const request=current.responses.find(r=>r.planId===data.planId&&r.userId===data.memberId&&r.status==='swap');
+     if(!plan||!request||!plan.team.includes(data.memberId))throw fail(409,'O pedido de substituição já foi resolvido.');
+     if(plan.team.includes(user.id)||current.availability.some(a=>a.date===plan.date&&a.userId===user.id))throw fail(409,'Você já está escalado ou indisponível.');
+     plan.team[plan.team.indexOf(data.memberId)]=user.id;
+     current.responses=current.responses.filter(r=>r.planId!==plan.id||(r.userId!==data.memberId&&r.userId!==user.id));
+     const role=request.role||current.state.people.find(p=>p.id===data.memberId)?.role;
+     current.responses.push({planId:plan.id,userId:user.id,status:'confirmed',role,note:''});
+     current.revision++;
+    });
+    return json({ok:true});
    }
    if(route==='/availability'&&method==='POST'){
     const data=await body();if(typeof data.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(data.date)||!Number.isFinite(Date.parse(data.date+'T12:00:00Z'))||!new Date(data.date+'T12:00:00Z').toISOString().startsWith(data.date))throw fail(400,'Data inválida.');await transaction(next=>{const b=next.bands.find(b=>b.id===band.id);b.availability=b.availability.filter(a=>!(a.userId===user.id&&a.date===data.date));if(!data.remove)b.availability.push({userId:user.id,date:data.date,note:text(data.note||'',500,false)})});return json({ok:true});

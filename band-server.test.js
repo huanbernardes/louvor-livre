@@ -25,5 +25,18 @@ test('banda: contas, concorrência, escalas, mensagens e privacidade dos áudios
   const upload=async(options,purpose='guide-sample',vocal='')=>{const form=new FormData();for(const [key,value] of Object.entries({songId:'song',name:'intro.wav',purpose,vocal}))form.set(key,value);form.set('audio',new Blob(['fala'],{type:'audio/wav'}),'intro.wav');return call('/media',options({method:'POST',body:form}))};
   const before=(await call('/media-index',l())).data;assert.equal((await upload(m)).status,403);assert.equal((await upload(l,'invalido')).status,400);const sample=await upload(l);assert.equal(sample.status,201);assert.deepEqual((await call('/media-index',l())).data,before);assert.equal((await call('/audio/'+sample.data.id,m())).status,200);assert.equal((await call('/audio/'+sample.data.id,o())).status,404);assert.equal((await upload(l,'guide-sample','Tenor')).status,400);
  });
+ await t.test('substituição requer vaga aberta e apenas uma aceitação vence',async()=>{
+  const body={planId:'plan',memberId:member.data.user.id};
+  const accept=options=>call('/substitutions',options({method:'POST',body}));
+  assert.equal((await accept(l)).status,409);
+  await call('/responses',m({method:'POST',body:{planId:'plan',status:'swap'}}));
+  assert.equal((await accept(o)).status,409);
+  assert.equal((await accept(m)).status,409);
+  const answers=await Promise.all([accept(l),accept(l)]);
+  assert.deepEqual(answers.map(a=>a.status).sort(),[200,409]);
+  const snapshot=(await call('/state',l())).data;
+  assert.deepEqual(snapshot.state.plans.find(p=>p.id==='plan').team,[leader.data.user.id]);
+  assert.equal(snapshot.responses.find(r=>r.planId==='plan'&&r.userId===leader.data.user.id).status,'confirmed');
+ });
  await t.test('persistência mantém senhas derivadas e reinício exige nova sessão',async()=>{const raw=await readFile(path.join(directory,'database.json'),'utf8');assert.ok(!raw.includes('senha-forte-teste'));handle=await createBandHandler({directory});assert.equal((await call('/session',l())).status,401);const login=await call('/login',{method:'POST',body:{email:'leader@example.test',password:'senha-forte-teste'}});assert.equal(login.status,200);assert.equal((await call('/state',{cookie:login.cookie})).data.state.songs[0].id,'song');assert.equal((await call('/audio/'+mediaId,{cookie:login.cookie})).status,200)});
 });

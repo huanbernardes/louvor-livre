@@ -57,16 +57,20 @@ function publicChartReader(section,song){
   select.setAttribute('aria-label',name);label.append(select);controls.append(label);return select;
  }
  const sourceKey=tuningControl('Tom das formas originais');
- const target=tuningControl('Tom para tocar');
+ const target=tuningControl('Meu tom');
+ const reset=node('button','Original');controls.append(reset);reset.onclick=()=>{target.value=sourceKey.value;target.onchange()};
  const capo=tuningControl('Capotraste');
  for(let i=0;i<=11;i++)capo.add(new Option(i?i+'ª casa':'Sem capotraste',String(i)));
  let current;
+ const diagrams=node('div','','practiceChords'); controls.after(diagrams);
  function tune(){
+  stopMusicPractice();
   current.target=target.value||sourceKey.value;
   current.capo=Number(capo.value);
   const byline=section.querySelector('h1 + p');
   if(byline)byline.textContent=[song.artist,chartInfo(current)].filter(Boolean).join(' · ');
   renderChart(current,$('score'));
+  renderPracticeChords(current,diagrams);
  }
  function setBase(preferred){
   const key=sourceKey.value;
@@ -85,19 +89,24 @@ function publicChartReader(section,song){
   const primary=arrangement===arrangements.principal;
   capo.value=String(primary?song.capo||0:0);
   current={target:key,capo:0,version:'main',versions:{main:{key,pre:encodeChart(arrangement.chart)}}};
-  setBase(primary?song.target:key);
+  setBase(readPersonalTone(personalToneKey(song.id,versionSelect.value,'publica'),key)||(primary?song.target:key));
   bindScoreControls(current);
  }
- sourceKey.onchange=()=>setBase(sourceKey.value);target.onchange=tune;capo.onchange=tune;
+ sourceKey.onchange=()=>setBase(sourceKey.value);target.onchange=()=>{savePersonalTone(personalToneKey(song.id,versionSelect.value,'publica'),target.value||sourceKey.value);tune()};capo.onchange=tune;
  versionSelect.onchange=showArrangement;showArrangement();
+ mountPracticeTools(controls,()=>current,song.bpm);
 }
 async function publicSongPage(id){
  main.innerHTML=link('Voltar ao repertório','inicio','back');
  const section=node('section','Carregando música…','panel');main.append(section);
  try{
-  const song=await catalogApi('/song/'+encodeURIComponent(id));if(!section.isConnected)return;
+  const bundled=bundledPsalms.find(song=>song.id===id);
+  const song=bundled?{...bundled,tracks:[]}:await catalogApi('/song/'+encodeURIComponent(id));if(!section.isConnected)return;
   section.replaceChildren(node('h1',song.title),node('p',[song.artist,song.key&&'Tom '+song.key].filter(Boolean).join(' · ')));
   section.querySelector('h1').append(favoriteButton(song,'publica'));
+  if(bundled){
+   const source=node('a','Fonte · Comissão Brasileira de Salmodia (CC0)');source.href='https://salterio.com.br/downloads';source.target='_blank';source.rel='noopener noreferrer';section.append(source);
+  }
   const add=node('button','Adicionar ao repertório');add.onclick=()=>addPublicToPlaylist(song);section.append(add);publicPlaylistNav(section,song);
   document.title=song.title+' · Louvor Livre';
   if(song.video||song.club){
