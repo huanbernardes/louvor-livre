@@ -10,6 +10,7 @@ function Slot({mount, className = ''}) {
 function SongScreen({model}) {
   const [version, setVersion] = useState(model.version);
   const [tone, setTone] = useState(model.tone);
+  const [remembered, setRemembered] = useState(model.remembered(model.version));
   const [capo, setCapo] = useState(model.capo);
   const [lyrics, setLyrics] = useState(model.lyrics);
   const [fontSize, setFontSize] = useState(18);
@@ -53,6 +54,7 @@ function SongScreen({model}) {
       const result = await model.changeVersion(value);
       if (!result) return;
       setVersion(value);
+      setRemembered(model.remembered(value));
       setTone(result.tone);
       setCapo(result.capo);
     } catch (error) {setMessage(error.message)}
@@ -61,6 +63,7 @@ function SongScreen({model}) {
   function chooseTone(value) {
     if (model.saveTone(version, value)) {
       model.stopAudio();
+      if(value===original&&tone&&tone!==original)setRemembered(tone);
       setTone(value);
       setMessage('Tom salvo neste aparelho.');
     }
@@ -102,7 +105,9 @@ function SongScreen({model}) {
           {model.keys(base).map(key => <option key={key}>{key}</option>)}
           {!base && <option value="">Defina o tom</option>}
         </select></label>
-        <button type="button" disabled={!original || currentTone === original || busy} onClick={() => chooseTone(original)}>Original {original}</button>
+        <button type="button" disabled={!original || (currentTone === original && !remembered) || busy}
+          onClick={() => chooseTone(currentTone===original&&remembered?remembered:original)}>
+          {currentTone===original&&remembered?'Meu tom '+remembered:'Original '+original}</button>
         <span className="songTempo">{model.bpm ? model.bpm + ' BPM' : ''}</span>
         <button type="button" className="songQuiet" onClick={openSettings}>Ajustar ensaio</button>
       </div>

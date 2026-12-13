@@ -35,7 +35,14 @@ function mountSongScreen(original, published = false) {
   allKeys,chart,favorite,toggleFavorite,hasChart,references,playingKey,
   originalKey:version=>arrangements[version].key,
   keys:base=>allKeys.filter(k=>k.endsWith('m')===base.endsWith('m')),
-  saveTone:(version,tone)=>savePersonalTone(preference(version),tone),
+  remembered:version=>readPersonalTone(preference(version)+'.saved',arrangements[version].key),
+  saveTone(version,tone){
+   const previous=readPersonalTone(preference(version),arrangements[version].key);
+   if(tone===arrangements[version].key&&previous&&previous!==tone){
+    if(!savePersonalTone(preference(version)+'.saved',previous))return false;
+   }
+   return savePersonalTone(preference(version),tone);
+  },
   async saveCapo(version,value){
    const saved=published||bandSession?savePersonalTone(preference(version)+'.capo',String(value)):
     await commit(next=>next.songs.find(s=>s.id===original.id).capo=value,()=>host.isConnected);
