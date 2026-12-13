@@ -104,20 +104,7 @@ async function publicSongPage(id){
  const section=node('section','Carregando música…','panel');main.append(section);
  try{
   const song=await catalogApi('/song/'+encodeURIComponent(id));if(!section.isConnected)return;
-  section.replaceChildren(node('h1',song.title),node('p',[song.artist,song.key&&'Tom '+song.key].filter(Boolean).join(' · ')));
-  section.querySelector('h1').append(favoriteButton(song,'publica'));
-  const add=node('button','Adicionar ao repertório');add.onclick=()=>addPublicToPlaylist(song);section.append(add);publicPlaylistNav(section,song);
-  document.title=song.title+' · Louvor Livre';
-  if(song.video||song.club){
-   const urls=[[song.video&&'https://www.youtube.com/watch?v='+song.video,'Ouvir no YouTube'],[song.club,'Ver cifra no Cifra Club']];
-   for(const [url,label] of urls)if(url){const a=node('a',label,'button');a.href=url;a.target='_blank';a.rel='noopener noreferrer';section.append(a);}
-  }
-  for(const track of song.tracks){
-   const label=node('p',track.name),audio=document.createElement('audio');
-   audio.controls=true;audio.preload='none';audio.src=catalogBase+'/audio/'+track.hash;
-   audio.setAttribute('aria-label',track.name);audio.style.maxWidth='100%';section.append(label,audio);
-  }
-  if(song.chart?.trim())publicChartReader(section,song);
+  mountSongScreen(song,true);
  }catch(error){section.textContent=error.message;}
 }
 function publishSongButton(song){

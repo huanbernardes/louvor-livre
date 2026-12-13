@@ -104,6 +104,7 @@ function team(){
  main.innerHTML=heading('Equipe','Integrantes e funções do ministério.',btn('Novo integrante','newPerson','primary','plus'))+`<div class="panel"><div class="panelhead"><h2>Integrantes</h2><small>${db.people.length} no total</small></div>${db.people.length?[...db.people].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<div class="songrow"><span class="avatar">${esc(p.name.split(/\s+/).slice(0,2).map(n=>n[0]).join(''))}</span><div class="name"><strong>${esc(p.name)}</strong><small>${esc(p.role||'Função em aberto')}</small></div>${btn('Editar','person/'+p.id)}</div>`).join(''):empty('Monte sua equipe','Cadastre os músicos e vocalistas para incluí-los nas escalas.')}</div>`;
 }
 function render(){
+ globalThis.LouvorSongUI?.unmount();
  main.classList.remove('simpleStudio','showStudioOptions','streamingStudio','splitStudio');
  if(typeof disposeStudio==='function')disposeStudio();
  if(typeof stopCommunity==='function')stopCommunity();
@@ -115,7 +116,7 @@ function render(){
  else if(page==='sequencia')personalPlaylistPage(id);
  else if(page==='publicada')publicSongPage(id);
  else if(page==='palco'&&(s||p?.items.length))stagePage(s,p,Number(index)||0);
- else if(active==='musicas')s?songPage(s):library();
+ else if(active==='musicas')s?mountSongScreen(s):library();
  else if(active==='cultos')p?planPage(p):agenda();
  else if(active==='aprender')instrumentPracticePage();
  else if(active==='livros')practiceBookPage();
@@ -126,7 +127,7 @@ function render(){
  if(page==='cultos'&&p?.items.length)main.querySelector('.tools')?.insertAdjacentHTML('beforeend',link('Abrir multitrack','estudio/'+p.items[0].songId+'/'+p.id+'/'+p.items[0].id,'button'));
  if(active==='cultos')main.querySelector('.head')?.classList.add('repertoireHero');
  if(page==='cultos'&&p){enhancePlan(p);if(p.items.length)main.querySelector('.tools').insertAdjacentHTML('beforeend',link('Tocar medley','medley/'+p.id,'button'))}if(page==='cultos'){portableServiceButton(p);if(!p)showPersonalPlaylists();}
- if(active==='musicas'&&s)enhanceSongView(s);
+
  if(active==='equipe'||page==='cultos'&&p||active==='inicio'&&(!page||page==='inicio'))bandDashboard(active,p);
  if(location.protocol!=='file:'&&page!=='publicada'){
   if(active==='musicas'&&!s)main.querySelector('.head')?.insertAdjacentHTML('afterend',link('Buscar no catálogo de músicas','inicio','button'));
