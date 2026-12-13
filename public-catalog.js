@@ -103,13 +103,9 @@ async function publicSongPage(id){
  main.innerHTML=link('Voltar à busca','inicio','back');
  const section=node('section','Carregando música…','panel');main.append(section);
  try{
-  const bundled=bundledPsalms.find(song=>song.id===id);
-  const song=bundled?{...bundled,tracks:[]}:await catalogApi('/song/'+encodeURIComponent(id));if(!section.isConnected)return;
+  const song=await catalogApi('/song/'+encodeURIComponent(id));if(!section.isConnected)return;
   section.replaceChildren(node('h1',song.title),node('p',[song.artist,song.key&&'Tom '+song.key].filter(Boolean).join(' · ')));
   section.querySelector('h1').append(favoriteButton(song,'publica'));
-  if(bundled){
-   const source=node('a','Fonte · Comissão Brasileira de Salmodia (CC0)');source.href='https://salterio.com.br/downloads';source.target='_blank';source.rel='noopener noreferrer';section.append(source);
-  }
   const add=node('button','Adicionar ao repertório');add.onclick=()=>addPublicToPlaylist(song);section.append(add);publicPlaylistNav(section,song);
   document.title=song.title+' · Louvor Livre';
   if(song.video||song.club){

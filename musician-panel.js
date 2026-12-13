@@ -38,9 +38,8 @@ async function musicianPanel(onlyFavorites){
  const localScope=musicScope();let published=[],ready=location.protocol==='file:';
  function draw(){
   if(!panel.isConnected)return;
-  const collection=[...published,...bundledPsalms];
-  const pubIds=new Set(collection.map(s=>s.id));
-  const rows=[...collection.map(song=>({song,scope:'publica'})),...db.songs.filter(s=>onlyFavorites||!pubIds.has(s.id)).map(song=>({song,scope:localScope}))];
+  const pubIds=new Set(published.map(s=>s.id));
+  const rows=[...published.map(song=>({song,scope:'publica'})),...db.songs.filter(s=>onlyFavorites||!pubIds.has(s.id)).map(song=>({song,scope:localScope}))];
   const fold=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
   const term=fold(input.value.trim());
   const available=onlyFavorites?rows.filter(({song,scope})=>{try{return localStorage.getItem(favoriteStorageKey(song,scope))==='1';}catch{return false;}}):rows;
