@@ -26,13 +26,95 @@ function mountSongScreen(original, published = false) {
  }
  function references(song){return chartReferences(parse(song.versions[song.version]).join('\n'))}
  const host=node('div');main.replaceChildren(host);
+ let quickTools=null,toolSong=null;
+ const video=published?original.video:youtubeId(original.youtube);
+ const makeLink=(element,text,href)=>{
+  const a=node('a',text,'button');a.href=href;element.append(a);return a;
+ };
+
  const model={
   title:original.title,artist:original.artist,bpm:original.bpm,version:initial,
   tone:getTone(initial),capo:savedCapo(initial),
   lyrics:requestedSongTab?.id===original.id&&requestedSongTab.tab==='lyrics',
-  back:published?{href:'#inicio',label:'Voltar à busca'}:{href:'#musicas',label:'Voltar à biblioteca'},
+  back:published?{href:'#louvores',label:'Voltar à busca'}:{href:'#musicas',label:'Voltar à biblioteca'},
   versions:Object.keys(arrangements).map(id=>({id,name:published?(id==='principal'?(original.versionName||(original.alternative?.name==='Principal'?'Simplificada':'Principal')):(original.alternative.name||'Alternativa')):(clubViews[id]||id)})),
   allKeys,chart,favorite,toggleFavorite,hasChart,references,playingKey,
+  pitch:idx,
+  chromaticKeys:base=>sharp.map(key=>key+(base.endsWith('m')?'m':'')),
+  noteName(key){const names=['Dó','Dó sustenido','Ré','Mi bemol','Mi','Fá','Fá sustenido','Sol','Lá bemol','Lá','Si bemol','Si'];return key?names[idx(key)]+(key.endsWith('m')?' menor':''):''},
+  duration:songDuration(original)?studioTime(songDuration(original)):'',
+  playbackRoute:!published&&!video?('#estudio/'+original.id):'',
+  openPlayback(){location.hash='estudio/'+original.id},
+  async share(){
+   const url=published?location.href:original.youtube||location.href;
+   if(navigator.share){await navigator.share({title:original.title,url});return}
+   if(!navigator.clipboard)throw Error('O navegador não permitiu copiar o link.');
+   await navigator.clipboard.writeText(url);
+  },
+  async toggleTool(mode,song){
+   toolSong=song;
+   if(!quickTools){
+    quickTools=node('div');quickTools.hidden=true;document.body.append(quickTools);
+    const marker=node('div');quickTools.append(marker);
+    mountPracticeTools(marker,()=>toolSong,original.bpm);
+   }
+   const button=[...quickTools.querySelectorAll('button')].find(b=>b.textContent===mode);
+   if(!button)throw Error('Ferramenta indisponível.');
+   await button.onclick();
+   const enabled=button.getAttribute('aria-pressed')==='true';
+   if(!enabled&&quickTools.querySelector('output')?.textContent)throw Error(quickTools.querySelector('output').textContent);
+   return enabled;
+  },
+  mountPlayback(element){
+   if(video){
+    const frame=document.createElement('iframe');frame.src='https://www.youtube-nocookie.com/embed/'+video+'?autoplay=1';
+    frame.title='Ouvir '+original.title;frame.allow='autoplay; encrypted-media; picture-in-picture';frame.allowFullscreen=true;
+    frame.className='songVideoPlayer';element.append(frame);
+   }else if(published&&(original.tracks||[]).length){
+    for(const track of original.tracks){const label=node('label',track.name),audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.src=catalogBase+'/audio/'+track.hash;label.append(audio);element.append(label)}
+   }else{
+    element.append(node('p','Esta música ainda não tem áudio ou referência do YouTube.'));
+    if(!published){const edit=node('button','Vincular vídeo');edit.dataset.act='editSong';element.append(edit)}
+   }
+   return ()=>{
+    element.querySelectorAll('audio').forEach(audio=>{audio.pause();audio.removeAttribute('src');audio.load()});
+    element.querySelectorAll('iframe').forEach(frame=>{frame.src='about:blank'});
+   };
+  },
+  mountMedleyChoices(element,close,activeSong){
+   const text=node('p','Escolha um repertório para montar seu medley.');element.append(text);
+   for(const plan of sortedPlans()){
+    const button=node('button',plan.title);element.append(button);
+    button.onclick=async()=>{
+     try{
+      let selected=music(original.id);
+      if(!selected&&published){
+       const imported=await commit(next=>{
+        if(next.songs.some(song=>song.id===original.id))return;
+        const versions={main:{key:arrangements.principal.key,pre:arrangements.principal.pre}};
+        if(arrangements.alternativa)versions.simple={key:arrangements.alternativa.key,pre:arrangements.alternativa.pre};
+        next.songs.push({id:original.id,title:original.title,artist:original.artist||'',tag:'',path:'',version:'main',target:arrangements.principal.key,versions,youtube:video?'https://www.youtube.com/watch?v='+video:''});
+       },()=>host.isConnected);
+       if(!imported)return;
+       selected=music(original.id);
+      }
+      const medleyModel=createMedleyModel(plan),draft=structuredClone(medleyModel.initial);
+      if(!draft.entries.some(entry=>entry.songId===selected.id)){
+       const entry=medleyModel.newEntry(selected.id,draft.key);
+       if(activeSong){entry.version=published?(activeSong.version==='alternativa'?'simple':'main'):activeSong.version;entry.key=activeSong.target||entry.key}
+       draft.entries.push(entry);
+       await medleyModel.save(draft);
+      }
+      close();location.hash='medley/'+plan.id;
+     }catch(error){notice(error.message)}
+    };
+   }
+   if(!db.plans.length)element.append(node('p','Crie um repertório na tela inicial.'));
+   makeLink(element,'Abrir repertórios','#cultos');
+   if(published){
+    const add=node('button','Adicionar ao repertório deste aparelho');add.onclick=()=>{close();addPublicToPlaylist(original)};element.append(add);
+   }
+  },
   originalKey:version=>arrangements[version].key,
   keys:base=>allKeys.filter(k=>k.endsWith('m')===base.endsWith('m')),
   remembered:version=>readPersonalTone(preference(version)+'.saved',arrangements[version].key),
@@ -74,8 +156,16 @@ function mountSongScreen(original, published = false) {
    else renderChart(song,element);
   },
   sections:song=>parse(song.versions[song.version]).filter(line=>/^\s*\[/.test(line)).map(line=>line.trim()),
-  mountChords:(element,song)=>renderPracticeChords(song,element),
-  stopAudio(){stopMusicPractice();stopLessonAudio()},
+  mountChords(element,song){
+   renderPracticeChords(song,element);
+   for(const card of element.children){
+    const button=card.querySelector('button');
+    if(!button)continue;
+    const content=[...card.childNodes].filter(child=>child!==button);
+    button.replaceChildren(...content);card.replaceChildren(button);
+   }
+  },
+  stopAudio(){stopMusicPractice();stopLessonAudio();quickTools?.remove();quickTools=null},
   mountTools(element,song){
    const controls=node('div');element.append(controls);mountPracticeTools(controls,()=>song,original.bpm);
    return ()=>{stopMusicPractice();stopLessonAudio()};
@@ -89,8 +179,7 @@ function mountSongScreen(original, published = false) {
    if(!published){
     const notes=node('details'),title=node('summary','Orientações da banda'),body=node('div');
     notes.append(title,body);element.append(notes);bandNotes(song,body);
-    const guide=node('details','','guitarGuide');element.append(guide);bindGuitarGuide(song,guide);
-    if(!hasChart(song))guide.hidden=true;
+
     if(song.path){const club=node('details'),summary=node('summary','Referências da música'),content=node('div');club.append(summary,content);element.append(club);clubPanel(song,content)}
    }
   },

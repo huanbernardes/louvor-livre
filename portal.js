@@ -136,7 +136,10 @@ function action(name){
  case 'assign':assign(p);break;case 'addItem':editItem(p);break;case 'item':editItem(p,p.items.find(i=>i.id===arg));break;
  case 'up':case 'down':finish(n=>{const items=n.plans.find(x=>x.id===id).items,i=items.findIndex(x=>x.id===arg),j=i+(a==='up'?-1:1);if(j>=0&&j<items.length)[items[i],items[j]]=[items[j],items[i]]});break;
  case 'removeItem':finish(n=>{const x=n.plans.find(x=>x.id===id);x.items=x.items.filter(i=>i.id!==arg)});break;
- case 'delSong':confirmAction('Excluir música?',`“${s.title}” será removida da biblioteca e dos repertórios em que aparece.`,()=>finish(n=>{n.songs=n.songs.filter(x=>x.id!==id);n.plans.forEach(p=>p.items=p.items.filter(i=>i.songId!==id))},'musicas','Música excluída.'));break;
+ case 'delSong':confirmAction('Excluir música?',`“${s.title}” será removida da biblioteca, dos repertórios e dos medleys em que aparece.`,()=>finish(n=>{n.songs=n.songs.filter(x=>x.id!==id);n.plans.forEach(p=>{
+ p.items=p.items.filter(i=>i.songId!==id);
+ if(p.medley?.entries.some(entry=>entry.songId===id)){p.medley.entries=p.medley.entries.filter(entry=>entry.songId!==id);p.medley.revision++}
+})},'musicas','Música excluída.'));break;
  case 'delPlan':confirmAction('Excluir programação?',`Excluir “${p.title}” e sua escala? As músicas ficam na biblioteca.`,()=>finish(n=>n.plans=n.plans.filter(x=>x.id!==id),'cultos','Programação excluída.'));break;
  case 'delPerson':confirmAction('Excluir integrante?','O integrante também será retirado das escalas.',()=>finish(n=>{n.people=n.people.filter(x=>x.id!==arg);n.plans.forEach(p=>p.team=p.team.filter(i=>i!==arg))},'equipe','Integrante excluído.'));break;
  case 'playPlan':case 'playSong':location.hash='palco/'+id+'/0';break;

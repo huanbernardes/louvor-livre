@@ -74,6 +74,27 @@ function validate(data){
  for(const p of data.plans){
    if(p.rehearsed!==undefined&&(!Array.isArray(p.rehearsed)||p.rehearsed.some(value=>!id(value))))throw Error('Preparação do repertório inválida.');
    if(!str(p.title,200)||!p.title.trim()||!['Culto','Ensaio'].includes(p.type)||!validDate(p.date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(p.time)||!str(p.notes,5000)||!unique(p.items)||!Array.isArray(p.team)||!p.team.every(i=>peopleIds.has(i)))throw Error('Há uma programação inválida.');
+   if(p.medley!==undefined){
+    const m=p.medley;
+    if(!obj(m)||!Number.isInteger(m.revision)||m.revision<0||!str(m.title,200)||!m.title.trim()||
+      !goodKey(m.key)||!['charts','youtube'].includes(m.source)||!str(m.youtube,2000)||
+      !Number.isFinite(m.start)||!Number.isFinite(m.end)||m.start<0||m.end<0||
+      m.start>86400||m.end>86400||m.end>0&&m.end<=m.start||!unique(m.entries)||m.entries.length>100)
+     throw Error('Dados do medley inválidos.');
+    if(m.source==='youtube'){
+     let video;
+     try{video=new URL(m.youtube)}catch{throw Error('Referência do medley inválida.')}
+     if(!['http:','https:'].includes(video.protocol)||!['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com','youtu.be'].includes(video.hostname))
+      throw Error('Use um vídeo do YouTube no medley.');
+    }
+    for(const entry of m.entries){
+     const song=data.songs.find(song=>song.id===entry.songId);
+     if(!song?.versions[entry.version]||!goodKey(entry.key)||!Array.isArray(entry.sections)||entry.sections.length>64||
+       entry.sections.some(part=>!str(part,300)||!part.trim())||new Set(entry.sections).size!==entry.sections.length||
+       !str(entry.transition,500)||entry.bpm!==null&&(!Number.isInteger(entry.bpm)||entry.bpm<30||entry.bpm>300))
+      throw Error('Confira as músicas e os trechos do medley.');
+    }
+   }
    for(const i of p.items)if(!songIds.has(i.songId)||!goodKey(i.key)||!str(i.note,500)||!Object.hasOwn(clubViews,i.version)||!data.songs.find(s=>s.id===i.songId).versions[i.version])throw Error('Confira as músicas da programação.');
  }
  return data;

@@ -89,6 +89,7 @@ document.addEventListener('keydown', event => {
 
 storageReady.then(async()=>{
  await initializeBand();
+ globalThis.LouvorSongUI.initializeNavigation();
  render();
  if(storageWriteError)notice(storageWriteError);
  else if(storageFault)notice('Dados locais indisponíveis. Verifique o armazenamento deste navegador.');

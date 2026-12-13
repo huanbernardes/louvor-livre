@@ -1,116 +1,103 @@
-/* Hallmark v2.0.0 · theme: locked DESIGN.md · shape: app screen · genre: modern-minimal · signature: readable chord sheet · redesign: full */
-/* Critique: repeated headers and scattered controls replaced by one reader and an inline rehearsal dock. */
-/* finish-review: subagent; persistence, version references and mobile section access corrected. */
-/* answered F19: the existing shell retains its text weights from DESIGN.md. */
+/* Hallmark v2.0.0 · theme: locked DESIGN.md · shape: app screen · genre: modern-minimal · signature: compact chord workbench · redesign: full */
+/* Critique: the supplied mobile control order puts playing, transposition and diagrams directly above the music. */
+/* Hallmark · waive 39b · stacked icon-and-label touch targets in the supplied reference · the musician needs room for home tool tiles, playable chord diagrams and clearly labeled rehearsal actions. */
 :root {
  --song-paper:var(--ui-panel);--song-ink:var(--ui-ink);--song-muted:var(--ui-muted);
  --song-rule:var(--ui-line);--song-soft:var(--ui-soft);--song-accent:var(--ui-blue);
  --song-action:#2468dc;--song-action-ink:#fff;--song-glass:color-mix(in srgb,var(--ui-panel) 88%,transparent);
- --song-field-edge:#758297;--song-focus:var(--ui-blue);--song-shadow:0 10px 30px #1026380b;
+ --song-field-edge:#758297;--song-focus:var(--ui-blue);
  --song-font:Inter,"Segoe UI",Arial,sans-serif;--song-mono:"Courier New",monospace;
+ --song-clear:transparent;--song-selected:var(--ui-blue-soft);
 }
-html[data-theme=dark] {--song-action:#9dc2ff;--song-action-ink:#101c30}
+html[data-theme=dark]{--song-action:#9dc2ff;--song-action-ink:#101c30}
 html,body{overflow-x:clip}
 @media screen {
  html .workspace:has(.songScreen)>.top{display:none}
- html main:has(.songScreen){padding:32px clamp(16px,4vw,56px) 112px}
- html .songScreen{max-width:1180px;margin:0 auto;color:var(--song-ink);font-family:var(--song-font);font-size:16px}
- html .songScreen h1{font:700 32px/1.15 var(--song-font);letter-spacing:-.035em;text-wrap:balance;overflow-wrap:break-word;min-width:0;margin:0}
- html .songScreen h2{font:650 20px/1.3 var(--song-font);margin:0 0 12px}
- html .songBack{display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:var(--song-muted);text-decoration:none;margin-bottom:12px}
- html .songBack:hover{color:var(--song-accent)}
- .songIdentity{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
- .songIdentity>div{min-width:0}
- html .songIdentity p{color:var(--song-muted);font-size:16px;margin:12px 0 0}
- html .songScreen button,html .songScreen a.button{
-  font:550 14px/1.3 var(--song-font);min-height:44px;border-radius:10px;padding:12px 16px;
+ html main:has(.songScreen){padding:20px 24px 112px}
+ html .songScreen{max-width:840px;margin:0 auto;color:var(--song-ink);font:400 16px/1.5 var(--song-font)}
+ html .songScreen h1{font:650 22px/1.25 var(--song-font);letter-spacing:-.025em;text-wrap:balance;overflow-wrap:break-word;min-width:0;margin:0}
+ html .songScreen h2,html .songModal h2{font:650 20px/1.3 var(--song-font);margin:0}
+ .songCompactHeader{display:flex;align-items:center;gap:8px;padding:8px 0 16px;border-bottom:1px solid var(--song-rule)}
+ .songCompactHeader>div{flex:1;min-width:0}
+ html .songCompactHeader p{font-size:13px;color:var(--song-muted);margin:4px 0 0}
+ html .songScreen button,html .songScreen a.button,html .songModal button{
+  font:500 14px/1.3 var(--song-font);min-height:44px;border-radius:10px;padding:12px;
   color:var(--song-ink);border:1px solid var(--song-rule);background-color:var(--song-glass);
  }
- html .songScreen button:disabled{opacity:.5;cursor:not-allowed}
- html .songScreen button[aria-pressed=true],html .songScreen button[aria-selected=true]{background-color:var(--song-soft);color:var(--song-accent)}
- html .songScreen button:focus-visible,html .songScreen a:focus-visible,html .songScreen select:focus-visible,html .songScreen summary:focus-visible{
+ html .songScreen button:disabled,html .songModal button:disabled{opacity:.5;cursor:not-allowed}
+ html .songScreen button[aria-pressed=true],html .songScreen button[aria-selected=true],html .songModal button[aria-selected=true]{background-color:var(--song-selected);color:var(--song-accent)}
+ html :is(.songScreen,.songModal) :is(button,a,select,input,summary):focus-visible{
   outline:3px solid var(--song-focus);outline-offset:3px;transition:none;
  }
- html .songScreen .songFavorite{flex:none;padding:12px;background:transparent;border:0}
- .songFavorite svg{width:23px;height:23px;stroke:currentColor;stroke-width:1.7;fill:none}
- .songFavorite[aria-pressed=true] svg{fill:currentColor}
- .songQuickControls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:28px 0 32px}
- html .songScreen label{display:grid;gap:8px;font:500 13px/1.4 var(--song-font);letter-spacing:0;text-transform:none;color:var(--song-muted)}
- html .songScreen select,html .songScreen input{
-  min-height:44px;border:1px solid var(--song-field-edge);background:var(--song-paper);color:var(--song-ink);
-  padding:8px 12px;border-radius:8px;font:500 15px/1.3 var(--song-font);max-width:100%;
- }
- .songQuickControls label{min-width:112px}
- .songTempo{margin:auto 8px 12px;color:var(--song-muted);font-size:14px}
- html .songQuickControls .songQuiet{margin-left:auto}
- .songWorkspace{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:32px;align-items:start}
- .songReading{min-width:0;background:var(--song-paper);border:1px solid var(--song-rule);border-radius:14px}
- .songReadingBar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-bottom:1px solid var(--song-rule)}
- .songReadingTabs,.songFontControls{display:flex;gap:4px}
- html .songReadingTabs button{border:0;background:transparent;box-shadow:none;backdrop-filter:none}
- html .songReadingTabs button[aria-selected=true]{color:var(--song-accent);background:var(--song-soft)}
- html .songFontControls button{border:0;background:transparent;box-shadow:none;backdrop-filter:none}
- html .songScreen .songScore{padding:32px;min-height:280px;border:0;box-shadow:none;margin:0;background:var(--song-paper);color:var(--song-ink);border-radius:0 0 14px 14px;overflow-x:auto;overscroll-behavior-x:contain;font-family:var(--song-mono)}
- html .songScore .phrase{font-size:var(--chart-size);line-height:1.7;font-family:var(--song-mono)}
+ html .songScreen .songIconButton{display:inline-grid;place-items:center;flex:none;width:44px;padding:12px;background:var(--song-clear);border:0;box-shadow:none}
+ html .songBackIcon{color:var(--song-ink);text-decoration:none}
+ .songScreen svg{width:20px;height:20px;flex:none}
+ .songIconButton[aria-pressed=true] svg{fill:currentColor}
+ .songReferenceControls{padding:20px 0 0}
+ .songToneRow{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+ .songToneStepper{display:flex;gap:8px;align-items:center}
+ html .songCurrentTone{display:grid;gap:0;min-width:64px;line-height:1.1}
+ .songCurrentTone strong{font-size:20px;color:var(--song-accent)}
+ .songCurrentTone small{font-size:12px;color:var(--song-muted);font-weight:400}
+ .songToneChoices{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:12px}
+ html .songToneChoices button{display:grid;gap:0;min-height:52px;padding:8px}
+ .songToneChoices span{font-size:12px;font-weight:400}
+ .songToneChoices strong{font-size:15px;color:var(--song-accent)}
+ html .songToneChoices button[aria-pressed=true]{border-color:var(--song-accent);background-image:none}
+ .songUtilityRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+ html .songUtilityRow label{display:flex;align-items:center;gap:4px;color:var(--song-muted);font-size:13px}
+ html .songUtilityRow select{font:500 13px var(--song-font);max-width:160px;min-height:44px;padding:8px;border:1px solid var(--song-field-edge);border-radius:10px;background:var(--song-paper);color:var(--song-ink)}
+ .songUtilityRow button{display:inline-flex;gap:8px}
+ html .songReferenceMeta{font-size:13px;color:var(--song-muted);margin:12px 0}
+ .songReferenceMeta:empty{margin:8px}
+ .songCommandBar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
+ html .songCommandBar button{display:flex;flex-direction:column;gap:4px;min-height:64px;padding:12px 4px;font-size:12px}
+ html .songCommandBar .songPlayAction{background-image:none;background-color:var(--song-action);color:var(--song-action-ink);border-color:var(--song-action)}
+ html .songScreen .songChordRibbon{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:16px;padding:20px 4px 12px;max-width:100%;margin-bottom:12px}
+ html .songChordRibbon .voicing{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;flex:0 0 80px;min-width:80px;background:var(--song-clear);border:0;border-radius:4px;padding:4px;box-shadow:none;color:var(--song-ink)}
+ .songChordRibbon .voicing>b{color:var(--song-accent);font-size:14px}
+ html .songChordRibbon .voicing button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;min-width:72px;font-size:14px;background:var(--song-clear);background-image:none;border:0;box-shadow:none;color:var(--song-ink)}
+ .songChordRibbon .voicing button>b{color:var(--song-accent)}
+ html .songChordRibbon .voicing button:focus-visible{outline:3px solid var(--song-focus);outline-offset:2px}
+ .songReferenceReading{min-width:0}
+ html .songReference .songScore{padding:12px 4px 24px;min-height:280px;border:0;box-shadow:none;margin:0;background:var(--song-clear);color:var(--song-ink);border-radius:0;overflow-x:auto;overscroll-behavior-x:contain;font-family:var(--song-mono)}
+ html .songScore .phrase{font-size:var(--chart-size);line-height:1.65;font-family:var(--song-mono)}
  html .songScore .lyricsText{font:400 var(--chart-size)/1.9 var(--song-font);white-space:pre-wrap;overflow-wrap:break-word}
  html .songScore .chord{color:var(--song-accent);font-weight:700}
- html .songScore .section{color:var(--song-muted);font:600 14px/1.7 var(--song-font);margin-bottom:16px;letter-spacing:0;text-transform:none}
- html .songScore .block{margin-bottom:28px}
- .songCompanion{min-width:0}
- html .songCompanion details{margin:0;border:0;border-bottom:1px solid var(--song-rule);border-radius:0;background:transparent;box-shadow:none;padding:0}
- html .songCompanion summary{padding:20px 0;min-height:48px;cursor:pointer;font:600 15px/1.5 var(--song-font);color:var(--song-ink);letter-spacing:0;text-transform:none}
- .songSettingsFields{display:grid;gap:16px;padding-bottom:20px}
- .songSettingsFields p{font-size:14px;color:var(--song-muted)}
- .songScreen .practiceTools{gap:8px;padding-bottom:20px}
- .songScreen .practiceTools label{min-width:0}
- .songScreen .practiceTools button{flex:1 1 112px}
- .songScreen .practiceChords{padding-bottom:20px;gap:12px}
- html .songScreen .voicing{background:var(--song-soft);border:0;border-radius:8px;min-width:68px}
- .songActionList{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding-bottom:20px}
- .songActionList audio{max-width:100%;width:100%}
- html .songScreen .guitarGuide .panel,html .songScreen .panel{background:transparent;border:0;box-shadow:none}
- .songNoChart{padding:32px}
+ html .songScore .section{color:var(--song-muted);font:600 13px/1.7 var(--song-font);margin-bottom:12px;letter-spacing:0;text-transform:none}
+ html .songScore .block{margin-bottom:24px}
+ .songNoChart{padding:24px 4px}
  .songNoChart p{color:var(--song-muted);line-height:1.6}
  .songNoChart a.button{margin:8px 8px 0 0}
- html .songScreen .songFeedback{color:var(--song-muted);font-size:14px;margin:12px 0}
- .songDock{position:sticky;bottom:20px;z-index:5;margin:24px auto 0;display:flex;align-items:end;justify-content:center;gap:16px;width:fit-content;max-width:100%;padding:12px;border:1px solid var(--song-rule);border-radius:16px;background:var(--song-glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:none}
- html .songScreen button.songPrimary{background-image:none;color:var(--song-action-ink);background-color:var(--song-action);border-color:var(--song-action)}
- html .songScreen .songPrimary:hover{filter:brightness(.95)}
- @media(max-width:1000px){
-  .songWorkspace{grid-template-columns:minmax(0,1fr);gap:20px}
-  .songCompanion{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px}
-  .songCompanion>.songSettings{grid-column:1/-1}
-  .songCompanion>.songMore{grid-column:1/-1}
- }
+ html .songFeedback{color:var(--song-muted);font-size:13px;margin:12px 0}
+ html .songModal{width:min(560px,calc(100% - 24px));max-height:85dvh;box-sizing:border-box;padding:0;color:var(--song-ink);background:var(--song-paper);border:1px solid var(--song-rule);border-radius:16px}
+ .songModal>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px;border-bottom:1px solid var(--song-rule)}
+ .songModalBody{padding:20px;display:grid;gap:20px}
+ html .songModal label{display:grid;gap:8px;font:500 14px/1.4 var(--song-font);color:var(--song-muted)}
+ html .songModal :is(select,input){font:400 16px var(--song-font);min-height:44px;max-width:100%;padding:8px 12px;border:1px solid var(--song-field-edge);border-radius:8px;color:var(--song-ink);background:var(--song-paper)}
+ .songModalBody p{color:var(--song-muted);margin:0;font-size:14px}
+ .songModal .songReadingTabs,.songModal .songFontControls{display:flex;align-items:center;gap:12px}
+ .songModal .songActionList{display:grid;gap:8px}
+ .songModalBody audio{width:100%;max-width:100%}
+ .songVideoPlayer{width:100%;aspect-ratio:16/9;border:0}
+ .songModal .practiceTools{display:flex;flex-wrap:wrap;gap:8px}
+ .songModal details{border-bottom:1px solid var(--song-rule);padding-bottom:12px}
+ .songModal summary{cursor:pointer;min-height:44px;font-size:15px}
+ html .songScreen button:not(:disabled):active,html .songModal button:not(:disabled):active{transform:translateY(1px)}
  @media(max-width:600px){
-  html main:has(.songScreen){padding:12px 12px 100px}
-  html .songScreen h1{font-size:27px}
-  .songBack{margin-bottom:8px}
-  .songQuickControls{gap:8px;margin:24px 0}
-  .songQuickControls label{min-width:90px}
-  html .songScreen button{padding:12px}
-  html .songQuickControls .songQuiet{margin-left:0}
-  .songTempo:empty{display:none}
-  .songReadingBar{padding:8px 12px}
-  html .songScreen .songScore{padding:24px 16px}
-  .songCompanion{display:block}
-  .songDock{bottom:calc(72px + env(safe-area-inset-bottom));gap:12px;padding:12px;width:100%;box-sizing:border-box;justify-content:space-between}
-  .songDock .songSectionJump{display:none}
-  .songDock label{flex:1;max-width:125px}
-  .songDock .songPrimary{flex:1;min-height:52px}
+  html main:has(.songScreen){padding:4px 16px 100px}
+  html .songScreen h1{font-size:17px}
+  html .songCompactHeader p{font-size:12px}
+  .songCompactHeader{gap:4px;padding:4px 0 12px}
+  .songReferenceControls{padding-top:16px}
+  .songUtilityRow{gap:8px}
+  html .songUtilityRow button{font-size:12px;padding:8px}
+  html .songUtilityRow select{font-size:12px;max-width:132px}
+  html .songChordRibbon .voicing{flex-basis:76px;min-width:76px}
+  .songModal>header{padding:16px}
+  .songModalBody{padding:16px}
  }
- @media(prefers-reduced-motion:reduce){html .songScreen *,html .songScreen *::before,html .songScreen *::after{animation:none;transition:none;scroll-behavior:auto}}
- @media(prefers-reduced-transparency:reduce){.songDock{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--song-paper)}}
+ @media(prefers-reduced-motion:reduce){html :is(.songScreen,.songModal) *{animation:none;transition:none;scroll-behavior:auto}html :is(.songScreen,.songModal) button:active{transform:none}}
 }
 
-@media screen {
- html body:has(.songScreen) .skip {background:var(--song-action);color:var(--song-action-ink)}
- html body:has(.songScreen) .navCaption {font-size:12px;letter-spacing:0;text-transform:none}
- html body:has(.songScreen) .brand em {font-size:12px;letter-spacing:0}
- html .songScreen button:not(:disabled):active {transform:translateY(1px)}
- @media(prefers-reduced-motion:reduce){html .songScreen button:active{transform:none}}
-}
-
-@media screen {
- html body:has(.songScreen) .openSourceTag,html body:has(.songScreen) .openSourceTag span{font-size:12px;letter-spacing:0}
-}
+@media screen{.songChordRibbon .mark.dot{background:var(--song-accent)}html .songChordRibbon .voicing button{background-color:var(--song-clear);background-image:none}html .songReferenceControls .songToneChoices button[aria-pressed=true]{background-image:none}}

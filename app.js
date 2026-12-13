@@ -3,7 +3,7 @@ Object.assign(paths,{heart:'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.
 function icon(k){return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]||paths.music}"/></svg>`}
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
 const main=$('content'),dialog=$('dialog'),body=$('dialogBody');
-const labels={inicio:'Início',favoritos:'Meus favoritos',visao:'Visão geral',musicas:'Músicas',cultos:'Repertório',estudio:'Estúdio',equipe:'Equipe',aprender:'Aprender',livros:'E-books',imprimir:'Imprimir',ajuda:'Ajuda'};
+const labels={inicio:'Início',louvores:'Louvores',ajustes:'Ajustes',favoritos:'Meus favoritos',visao:'Visão geral',musicas:'Músicas',cultos:'Repertório',estudio:'Estúdio',equipe:'Equipe',aprender:'Aprender',livros:'E-books',imprimir:'Imprimir',ajuda:'Ajuda'};
 const btn=(label,action,style='',ic='')=>`<button type="button" data-act="${esc(action)}" class="${style}">${ic?icon(ic):''}${esc(label)}</button>`;
 const link=(text,url,cls='')=>`<a class="${cls}" href="#${url}">${esc(text)}</a>`;
 const opt=(v,label,sel)=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(label)}</option>`;
@@ -109,30 +109,20 @@ function render(){
  if(typeof disposeStudio==='function')disposeStudio();
  if(typeof stopCommunity==='function')stopCommunity();
  stopLessonAudio();stopMusicPractice();
- stopRehearsalScroll();const [page,id,index]=query();const active=['sequencia','medley'].includes(page)?'cultos':labels[page]?page:'inicio',s=music(id),p=plan(id);
+ stopRehearsalScroll();const [page,id,index]=query();const active=['sequencia','medley','montar-medley','medley-palco'].includes(page)?'cultos':['publicada','palco'].includes(page)?'louvores':['aprender','livros'].includes(page)?'ajustes':labels[page]?page:'inicio',s=music(id),p=plan(id);
  document.body.classList.toggle('stage',page==='palco');document.querySelectorAll('nav a').forEach(a=>{const on=a.hash==='#'+active;a.classList.toggle('active',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
  $('crumb').textContent=labels[active]+(typeof bandSession!=='undefined'&&bandSession?' · '+bandSession.band.name:'');document.title=(s?.title||p?.title||labels[active])+' · Louvor Livre';
- if(page==='medley'&&p)medleyPage(p);
- else if(page==='sequencia')personalPlaylistPage(id);
+ if(['medley','montar-medley'].includes(page))reactMedleyPage(p);
+ else if(page==='medley-palco'&&p)legacyReactPage(()=>medleyPage(p));
+ else if(page==='sequencia')legacyReactPage(()=>personalPlaylistPage(id));
  else if(page==='publicada')publicSongPage(id);
- else if(page==='palco'&&(s||p?.items.length))stagePage(s,p,Number(index)||0);
- else if(active==='musicas')s?mountSongScreen(s):library();
- else if(active==='cultos')p?planPage(p):agenda();
- else if(active==='aprender')instrumentPracticePage();
- else if(active==='livros')practiceBookPage();
- else if(active==='estudio')studioPage(s||db.songs[0]);
-
- else if(active==='imprimir')printStudio();else if(active==='ajuda')helpPage();else if(active==='equipe')team();else if(active==='visao')dashboard();else musicianPanel(active==='favoritos');
-
- if(page==='cultos'&&p?.items.length)main.querySelector('.tools')?.insertAdjacentHTML('beforeend',link('Abrir multitrack','estudio/'+p.items[0].songId+'/'+p.id+'/'+p.items[0].id,'button'));
- if(active==='cultos')main.querySelector('.head')?.classList.add('repertoireHero');
- if(page==='cultos'&&p){enhancePlan(p);if(p.items.length)main.querySelector('.tools').insertAdjacentHTML('beforeend',link('Tocar medley','medley/'+p.id,'button'))}if(page==='cultos'){portableServiceButton(p);if(!p)showPersonalPlaylists();}
-
- if(active==='equipe'||page==='cultos'&&p||active==='inicio'&&(!page||page==='inicio'))bandDashboard(active,p);
- if(location.protocol!=='file:'&&page!=='publicada'){
-  if(active==='musicas'&&!s)main.querySelector('.head')?.insertAdjacentHTML('afterend',link('Buscar no catálogo de músicas','inicio','button'));
-
- }
+ else if(page==='palco'&&(s||p?.items.length))legacyReactPage(()=>stagePage(s,p,Number(index)||0));
+ else if(active==='musicas'&&s)mountSongScreen(s);
+ else if(['inicio','visao','louvores','musicas','favoritos','cultos','equipe','ajustes'].includes(active))reactAppPage(active,p);
+ else if(active==='estudio')legacyReactPage(()=>studioPage(s||db.songs[0]));
+ else if(active==='imprimir')legacyReactPage(()=>printStudio());
+ else if(active==='ajuda')legacyReactPage(()=>helpPage());
+ else reactAppPage('inicio');
  const connection=$('connectionPill');if(connection){connection.textContent=typeof bandSession!=='undefined'&&bandSession?bandSession.band.name+(bandSession.offline?' · Offline':''):'Neste navegador';connection.classList.toggle('connected',Boolean(typeof bandSession!=='undefined'&&bandSession))}
  if(typeof bandSession!=='undefined'&&bandSession?.offline)main.insertAdjacentHTML('afterbegin','<p class="offlineBanner" role="status">Ensaio offline · cópia baixada neste aparelho. Alterações, conversas e sincronização exigem internet. </p>');
  main.insertAdjacentHTML('afterbegin',storageFault?'<section class="storageRecovery" role="alert"><h2>Não foi possível carregar seus dados</h2><p>Esta tela não representa sua biblioteca salva. Nenhuma música de exemplo foi carregada.</p><p>Abra <strong>Backup e restauração</strong> no menu. Primeiro, tente baixar o original como cópia de emergência. Depois, escolha um backup válido para restaurar. A substituição só ocorre após sua confirmação.</p></section>':'');

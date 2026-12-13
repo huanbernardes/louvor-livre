@@ -1,0 +1,193 @@
+/* Hallmark v2.0.0 · theme: locked DESIGN.md · shape: app screens · genre: modern-minimal · signature: real agenda and rehearsal tools */
+/* finish-review: subagent; real agenda, clear destinations and responsive control hierarchy confirmed. */
+/* Critique: one shared reading rhythm replaces disconnected dashboards, with the current task leading each screen. */
+/* Hallmark · dismissed 3 · the colored edge on scale requests follows the user's supplied mobile reference. */
+/* Hallmark · answered F7 · shared control geometry makes the app pages predictable across rehearsal tasks. */
+/* Hallmark · answered F19 · retain the existing project's font weights across the shared shell and working screens. */
+:root {
+ --app-bg:var(--ui-bg);--app-paper:var(--ui-panel);--app-ink:var(--ui-ink);
+ --app-muted:var(--ui-muted);--app-line:var(--ui-line);--app-soft:var(--ui-soft);
+ --app-accent:var(--ui-blue);--app-action:#2468dc;--app-on-action:#fff;
+ --app-field:#718198;--app-success:#226d58;--app-success-soft:#e9f5ee;
+ --app-warning:#905526;--app-warning-soft:#fbf0e8;--app-danger:#a93642;
+ --app-glass:color-mix(in srgb,var(--ui-panel) 88%,transparent);
+ --app-font:Inter,"Segoe UI",Arial,sans-serif;
+}
+html[data-theme=dark] {
+ --app-action:#9dc2ff;--app-on-action:#101c30;--app-field:#7c8ea7;
+ --app-success:#a4ddc2;--app-success-soft:#172f2a;--app-warning:#ebc29d;
+ --app-warning-soft:#35281f;--app-danger:#ffb0b9;
+}
+html,body {overflow-x:clip}
+@media screen {
+ html .workspace:has(.appPage)>.top {display:none}
+ html main:has(.appPage) {padding:32px clamp(16px,4vw,56px) 112px}
+ html .appPage {max-width:1080px;margin:0 auto;font:400 16px/1.6 var(--app-font);color:var(--app-ink)}
+ html .appPage :is(h1,h2,h3,p) {margin:0}
+ html .appPage h1 {font:700 32px/1.2 var(--app-font);letter-spacing:-.035em;text-wrap:balance;overflow-wrap:break-word;min-width:0}
+ html .appPage h2 {font:600 20px/1.4 var(--app-font);letter-spacing:-.02em;overflow-wrap:break-word;min-width:0}
+ html .appPage h3 {font:600 16px/1.4 var(--app-font);letter-spacing:0;overflow-wrap:break-word;min-width:0}
+ .appPageHeader {margin-bottom:28px}
+ .appPageHeading {display:flex;align-items:center;justify-content:space-between;gap:20px}
+ .appPageHeading>div {min-width:0}
+ html .appPageHeader p {color:var(--app-muted);margin-top:8px;font-size:15px}
+ html .appBack {display:inline-flex;align-items:center;min-height:44px;color:var(--app-muted);font-size:14px;margin-bottom:12px;text-decoration:none}
+ html .appPage svg {width:20px;height:20px;flex:none}
+ html .appPage :is(button,.button) {min-height:44px;border:1px solid var(--app-line);border-radius:10px;padding:12px 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:500 14px/1.3 var(--app-font);color:var(--app-ink);background-color:var(--app-glass);text-transform:none;letter-spacing:0}
+ html .appPage :is(button,.button):disabled {opacity:.5;cursor:not-allowed}
+ html .appPage :is(button,.button):not(:disabled):active {transform:translateY(1px)}
+ html .appPage :is(button,.button):hover {border-color:var(--app-field)}
+ html .appPage .appPrimary {background-color:var(--app-action);color:var(--app-on-action);border-color:var(--app-action);background-image:none}
+ html .appPage :is(button,a,input,select,textarea,summary):focus-visible {outline:3px solid var(--app-accent);outline-offset:3px;transition:none}
+ html .appPage button[aria-pressed=true] {background-color:var(--app-soft);color:var(--app-accent);border-color:var(--app-field)}
+ html .appPage :is(input,select,textarea) {font:400 16px/1.5 var(--app-font);background:var(--app-paper);color:var(--app-ink);border:1px solid var(--app-field);padding:12px;border-radius:8px;min-height:44px;max-width:100%;box-sizing:border-box}
+ html .appPage label {display:grid;gap:8px;font:500 14px/1.4 var(--app-font);color:var(--app-muted);letter-spacing:0;text-transform:none}
+ html .appPage summary {min-height:48px;padding:12px 0;cursor:pointer;font:600 15px/1.6 var(--app-font);color:var(--app-ink)}
+ .appAvatar {display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--app-soft);color:var(--app-accent);font-weight:600;text-decoration:none;flex:none}
+ .appToolGrid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:32px}
+ html .appToolGrid button {min-height:108px;flex-direction:column;padding:16px 8px;border-radius:14px}
+ .appToolGrid svg {width:26px;height:26px;color:var(--app-accent);margin-bottom:8px}
+ .appSection {margin-top:32px}
+ .appSectionHead {display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+ .appSectionHead>div {display:flex;align-items:center;gap:16px}
+ .appSectionHead>a,.appSectionHead>div>a {color:var(--app-accent);font-size:14px;min-height:44px;display:inline-flex;align-items:center}
+ .appSectionHead>span {font-size:14px;color:var(--app-muted)}
+ .appList {border-top:1px solid var(--app-line)}
+ .appList>p {padding:20px 0}
+ .appAgendaRow {display:flex;align-items:center;gap:16px;padding:20px 0;color:var(--app-ink);text-decoration:none;border-bottom:1px solid var(--app-line);min-height:88px}
+ .appAgendaRow>span:nth-child(2) {display:grid;gap:4px;min-width:0;flex:1}
+ .appAgendaRow strong {overflow-wrap:break-word}
+ .appAgendaRow small {font-size:14px;color:var(--app-muted)}
+ .appAgendaRow>svg {color:var(--app-muted);margin-left:auto}
+ .appDate {width:48px;min-height:52px;display:grid;place-items:center;align-content:center;flex:none;background:var(--app-soft);border-radius:10px;line-height:1.3}
+ .appDate strong {font-size:20px;font-weight:600}
+ .appDate small {font-size:12px}
+ .appEmpty {padding:32px 8px;text-align:left}
+ .appEmpty p {margin-top:8px;color:var(--app-muted);max-width:52ch}
+ .appEmpty :is(button,.button) {margin-top:20px}
+ .appQuickLinks {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+ .appQuickLinks>a {display:flex;align-items:center;gap:12px;padding:20px 0;border-block:1px solid var(--app-line);color:var(--app-ink);text-decoration:none;min-width:0}
+ .appQuickLinks>a>span {display:grid;gap:4px;flex:1;min-width:0}
+ .appQuickLinks>a>span strong {font-size:15px}
+ .appQuickLinks>a>span small {font-size:13px;color:var(--app-muted)}
+ .appQuickLinks>a>svg:first-child {color:var(--app-accent)}
+ .appQuickLinks>a>svg:last-child {width:16px}
+ .appRequestList {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+ .appRequest {display:flex;align-items:flex-start;gap:16px;margin:12px 0;padding:20px;background:var(--app-paper);border-left:3px solid var(--app-accent);border-radius:0 12px 12px 0}
+ .appRequest>svg {margin-top:4px;color:var(--app-accent)}
+ .appRequest>div {display:grid;gap:8px;min-width:0;flex:1}
+ .appRequest :is(p,small) {font-size:14px;color:var(--app-muted)}
+ .appRequest .appButtonRow {margin-top:8px}
+ .appRequestSwap {border-left-color:var(--app-warning)}
+ .appRequestSwap>svg {color:var(--app-warning)}
+ .appButtonRow,.appPlanActions {display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+ .appButtonRow .tools {margin:0}
+ .appConversationLink {display:flex;align-items:center;gap:16px;color:var(--app-ink);text-decoration:none;border-block:1px solid var(--app-line);padding:20px 0;margin-top:24px}
+ .appConversationLink>span {display:grid;flex:1;gap:4px}
+ .appConversationLink small {font-size:14px;color:var(--app-muted)}
+ .appConversationLink>svg:first-child {color:var(--app-success)}
+ .appSearch {position:relative;margin:20px 0}
+ html .appSearch input {width:100%;padding-left:44px}
+ .appSearch>svg {position:absolute;left:16px;top:14px;color:var(--app-muted)}
+ .appPageTabs {display:flex;gap:24px;border-bottom:1px solid var(--app-line);overflow-x:auto}
+ .appPageTabs a {display:flex;align-items:center;min-height:48px;font-size:14px;color:var(--app-muted);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap}
+ .appPageTabs a[aria-current=page] {color:var(--app-accent);border-bottom-color:var(--app-accent)}
+ .appFilterRow {display:flex;gap:8px;flex-wrap:wrap}
+ html .appFilterRow button {font-size:13px;min-height:40px;padding:8px 12px;border-radius:20px}
+ .appResultCount {font-size:14px;color:var(--app-muted);padding:20px 0 12px}
+ .appSongRow {display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--app-line);min-height:96px;flex-wrap:wrap}
+ .appSongRow>a {display:flex;gap:16px;align-items:center;min-width:0;flex:1;color:var(--app-ink);text-decoration:none;padding:16px 0}
+ .appSongRow>a>span:last-child {display:grid;gap:4px;min-width:0}
+ .appSongRow strong {font-size:16px;font-weight:600;overflow-wrap:break-word}
+ .appSongRow small {font-size:13px;color:var(--app-muted)}
+ .appSongGlyph {display:grid;place-items:center;width:44px;height:44px;background:var(--app-soft);color:var(--app-accent);border-radius:10px;flex:none}
+ html .appFavorite {border:0;background-color:transparent;box-shadow:none;padding:12px}
+ .appFavorite[aria-pressed=true] svg {fill:currentColor}
+ .appFavorite svg {width:22px;height:22px}
+ .appError {font-size:14px;color:var(--app-danger);overflow-wrap:break-word}
+ .appSongRow>.appError {flex-basis:100%;padding-bottom:12px}
+ .appLoadError {padding:20px 0;color:var(--app-danger)}
+ .appLoadError button {margin-top:12px}
+ .appImportOptions {margin-top:16px;border-bottom:1px solid var(--app-line)}
+ .appImportOptions>.appButtonRow {padding-bottom:20px}
+ .appRepertoireRow {border-bottom:1px solid var(--app-line);padding-bottom:16px}
+ .appRepertoireRow .appAgendaRow {border:0;padding-bottom:12px}
+ .appMedleyLink {display:inline-flex;gap:8px;align-items:center;min-height:44px;color:var(--app-accent);font-size:14px;margin-left:64px}
+ .appSimpleRow {display:flex;align-items:center;gap:16px;min-height:80px;padding:16px 0;border-bottom:1px solid var(--app-line);color:var(--app-ink);text-decoration:none}
+ .appSimpleRow>span:not(.appPersonAvatar) {display:grid;gap:4px;min-width:0;flex:1}
+ .appSimpleRow small {font-size:14px;color:var(--app-muted)}
+ .appSimpleRow button,.appSimpleRow>svg:last-child {margin-left:auto}
+ .appPlanSongs {list-style:none;padding:0;margin:0;border-top:1px solid var(--app-line)}
+ .appPlanSongs>li {display:flex;align-items:flex-start;gap:16px;padding:24px 0;border-bottom:1px solid var(--app-line)}
+ .appOrder {width:28px;height:28px;display:grid;place-items:center;background:var(--app-soft);color:var(--app-accent);border-radius:50%;font-size:14px;font-weight:600;flex:none}
+ .appPlanSongContent {min-width:0;flex:1}
+ .appPlanSongContent>a {color:var(--app-ink);text-decoration:none}
+ .appPlanSongContent strong {font-size:17px;font-weight:600;overflow-wrap:break-word}
+ .appPlanSongContent p,.appPlanSongContent small {font-size:14px;color:var(--app-muted);padding-top:4px}
+ .appPlanSongActions {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
+ .appPlanSongActions>a {font-size:14px;color:var(--app-accent);min-height:44px;display:inline-flex;align-items:center;margin-right:8px}
+ html .appPlanSongActions button {font-size:13px;padding:8px 12px}
+ .appPreparation {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 24px;margin-top:24px;padding:20px 0;border-block:1px solid var(--app-line)}
+ .appPreparation>span {font-size:15px;font-weight:600}
+ .appPreparation progress {width:100%;max-width:100%;height:12px;align-self:center;accent-color:var(--app-accent)}
+ .appPreparation p {font-size:14px;color:var(--app-muted)}
+ .appNotes {white-space:pre-wrap;line-height:1.8;color:var(--app-muted);padding-top:12px}
+ .appMoreOptions {border-bottom:1px solid var(--app-line);padding:12px 0;margin-top:24px}
+ .appMoreOptions>.appButtonRow {padding-bottom:20px}
+ .appMoreOptions>label {margin-bottom:16px}
+ .appMoreOptions code {overflow-wrap:anywhere;font-size:14px}
+ .appPersonAvatar {display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--app-soft);color:var(--app-accent);font-weight:600;flex:none}
+ .appBandAccess {border-block:1px solid var(--app-line);padding:24px 0}
+ .appBandAccess p {color:var(--app-muted);margin-top:8px}
+ .appBandAccess .appButtonRow {margin-top:20px}
+ .appResponseRow {padding:20px 0;border-bottom:1px solid var(--app-line)}
+ .appResponseRow p {font-size:14px;color:var(--app-muted)}
+ .appResponseRow>span {font-size:14px;color:var(--app-success)}
+ .appResponseRow>.appButtonRow {margin-top:12px}
+ .appMessages>article {padding:16px 0;border-bottom:1px solid var(--app-line)}
+ .appMessages strong {font-size:14px;font-weight:600}
+ .appMessages p {white-space:pre-wrap;font-size:15px;color:var(--app-muted);overflow-wrap:break-word;padding-top:4px}
+ .appMessageForm {display:grid;gap:12px;margin-top:20px}
+ .appMessageForm textarea {min-height:96px;resize:vertical}
+ .appMessageForm button {justify-self:start}
+ html .appMuted {color:var(--app-muted)}
+ .appOffline {padding:16px;background:var(--app-soft);color:var(--app-muted);border-radius:10px}
+ .appSettingsList {border-top:1px solid var(--app-line)}
+ .appSettingRow {display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px 0;border-bottom:1px solid var(--app-line)}
+ .appSettingRow>span {display:grid;gap:4px;min-width:0}
+ .appSettingRow small {font-size:14px;color:var(--app-muted)}
+ .appSettingRow>button,.appSettingRow>.button {flex:none}
+ .appLogout {margin-top:32px}
+ @media(max-width:800px) {
+  html main:has(.appPage) {padding:16px 16px 112px}
+  html .appPage h1 {font-size:27px}
+  .appPageHeader {margin-bottom:24px}
+  .appToolGrid {gap:8px;margin-bottom:28px}
+  html .appToolGrid button {font-size:12px;padding:12px 4px;min-height:96px}
+  .appToolGrid svg {width:24px;height:24px;margin-bottom:4px}
+  .appQuickLinks,.appRequestList {grid-template-columns:minmax(0,1fr)}
+  .appQuickLinks {gap:0}
+  .appQuickLinks>a {border-top:0}
+  .appSection {margin-top:28px}
+  .appSectionHead {gap:12px}
+  .appSectionHead>div {gap:12px}
+  html .appSectionHead button {padding:8px 12px;font-size:13px}
+  .appRequest {padding:16px;gap:12px}
+  .appRequest .appButtonRow {gap:8px}
+  html .appRequest button {font-size:13px;padding:12px}
+  .appPlanSongs>li {gap:12px}
+  .appPlanSongContent strong {font-size:16px}
+  .appPlanSongActions {gap:8px}
+  .appPreparation {grid-template-columns:minmax(0,1fr)}
+  .appSettingRow {gap:16px;flex-wrap:wrap}
+  .appSettingRow>span {flex:1 1 180px}
+ }
+ @media(prefers-reduced-motion:reduce) {
+  html .appPage *,html .appPage *::before,html .appPage *::after {animation:none;transition:none;scroll-behavior:auto}
+  html .appPage :is(button,.button):active {transform:none}
+ }
+ @media(prefers-reduced-transparency:reduce) {
+  html .appPage :is(button,.button) {background-color:var(--app-paper);backdrop-filter:none;-webkit-backdrop-filter:none;background-image:none}
+  html .appPage .appPrimary {background-color:var(--app-action)}
+ }
+}
