@@ -321,3 +321,53 @@ html .favoriteHeart[aria-pressed="true"] svg{color:#159556;fill:currentColor}
  .readerSettings summary{cursor:pointer;padding:.4rem;font-weight:650}
  .readerSettings[open] summary{margin-bottom:.6rem}
 }
+/* Glass surfaces are limited to navigation, action bars and buttons. */
+@media screen {
+ html {
+  --glass-surface:color-mix(in srgb,var(--ui-panel) 82%,transparent);
+  --glass-edge:color-mix(in srgb,var(--ui-line) 75%,white 25%);
+  --glass-highlight:inset 0 1px 0 #ffffff80;
+ }
+ html[data-theme=dark] {--glass-highlight:inset 0 1px 0 #ffffff20}
+ @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  html :is(.top,.mobileTabs,.stagebar,.transportBar,.readerDock) {
+   background:var(--glass-surface);
+   -webkit-backdrop-filter:blur(18px) saturate(140%);
+   backdrop-filter:blur(18px) saturate(140%);
+   border-color:var(--glass-edge);
+   box-shadow:var(--glass-highlight),0 6px 20px #1026380c;
+  }
+  html :is(.audioWorkspace .transportBar,.publicReader .readerDock) {
+   background:#172624dc;color:#f3fff8;border-color:#ffffff30;
+  }
+  html :is(button,a.button) {
+   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+   background-image:linear-gradient(160deg,#ffffff30,#ffffff05 60%);
+   box-shadow:var(--glass-highlight),0 2px 5px #1026380a;
+  }
+  html :is(button,a.button):not(.primary,.lime,.danger,[aria-pressed=true]):not(:hover):not(:disabled) {
+   background-color:var(--glass-surface);
+  }
+  html :is(.sidebar,.audioWorkspace,.musicHero,.publicReader) :is(button,a.button):not(.primary,[aria-pressed=true]):not(:hover):not(:disabled) {
+   background-color:#ffffff10;color:inherit;border-color:#ffffff30;
+  }
+  html .mobileTabs a {color:var(--ui-muted)}
+  html .mobileTabs a.active {color:var(--ui-blue);background:var(--ui-blue-soft)}
+ }
+ html :is(button,a.button):focus-visible {outline:3px solid var(--ui-blue);outline-offset:3px}
+ @media (hover:hover) and (pointer:fine) {
+  html :is(button,a.button):not(:disabled):hover {box-shadow:var(--glass-highlight),0 3px 9px #1026381a}
+ }
+ html :is(button,a.button):not(:disabled):active {transform:translateY(1px)}
+ @media (prefers-reduced-motion:reduce) {
+  html :is(button,a.button) {transition:none}
+  html :is(button,a.button):active {transform:none}
+ }
+ @media (prefers-reduced-transparency:reduce) {
+  html :is(.top,.mobileTabs,.stagebar,.transportBar,.readerDock) {
+   -webkit-backdrop-filter:none;backdrop-filter:none;background:var(--ui-panel);
+  }
+  html :is(.audioWorkspace .transportBar,.publicReader .readerDock) {background:#172624}
+  html :is(button,a.button) {-webkit-backdrop-filter:none;backdrop-filter:none;background-image:none}
+ }
+}
