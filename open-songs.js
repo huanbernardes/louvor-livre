@@ -1,0 +1,28 @@
+import {randomUUID,createHash} from 'node:crypto';
+import {parseFragment} from 'parse5';
+import {validate,encodeChart} from './dist/server/validate.js';
+const revision=song=>createHash('sha256').update(JSON.stringify(song)).digest('hex');
+const plain=html=>{const walk=n=>n.nodeName==='#text'?n.value:(n.childNodes||[]).map(walk).join('');return walk(parseFragment(html))};
+const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
+export async function openSongsRequest({route,method,body,database,transaction,json}){
+ const band=database.bands.find(b=>b.id===database.churchHomeBandId);
+ if(!band)fail(404,'Coleção indisponível.');
+ const id=route.split('/')[2],song=band.state.songs.find(s=>s.id===id);
+ if(method==='GET'&&song)return json({id:song.id,title:song.title,artist:song.artist,capo:song.capo||0,version:song.version,revision:revision(song),versions:Object.fromEntries(Object.entries(song.versions).map(([id,v])=>[id,{key:v.key,chart:plain(v.pre)}]))});
+ if(method!=='POST'&&method!=='PATCH')fail(405,'Método inválido.');
+ const data=await body();
+ if(!['main','simple'].includes(data.version)||typeof data.chart!=='string'||!data.chart.trim()||data.chart.length>680000||typeof data.title!=='string'||!data.title.trim()||typeof data.artist!=='string')fail(400,'Preencha o título e a cifra.');
+ if(method==='POST'&&id||method==='PATCH'&&!song)fail(404,'Música indisponível.');
+ const result=await transaction(next=>{
+  const currentBand=next.bands.find(b=>b.id===band.id),current=method==='PATCH'?currentBand.state.songs.find(s=>s.id===id):null;
+  if(method==='PATCH'&&(!current||data.revision!==revision(current)))fail(409,'Esta música foi alterada em outra aba. Reabra a edição para carregar a versão atual.');
+  if(!current&&currentBand.state.songs.length>=1000)fail(409,'Limite de músicas atingido.');
+  const edited=current?structuredClone(current):{id:randomUUID(),title:'',artist:'',tag:'',path:'',version:data.version,target:'',versions:{}};
+  Object.assign(edited,{title:data.title.trim(),artist:data.artist.trim(),capo:data.capo,target:data.key});
+  edited.versions[data.version]={...edited.versions[data.version],key:data.key,pre:encodeChart(data.chart)};
+  try{validate({format:3,songs:[edited],plans:[],people:[]})}catch(e){fail(400,e.message)}
+  if(current){const history=currentBand.songHistory||=[];history.push({savedAt:new Date().toISOString(),song:structuredClone(current)});if(history.length>20)history.splice(0,history.length-20);currentBand.state.songs[currentBand.state.songs.findIndex(s=>s.id===id)]=edited;}
+  else currentBand.state.songs.push(edited);
+  currentBand.revision++;return {id:edited.id};
+ });return json(result,method==='POST'?201:200);
+}

@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createBandHandler} from './band-server.js';
+test('anonymous editors create and update charts without losing notes or versions; stale writes fail',async()=>{
+ const original={id:'song',title:'Ensaio',artist:'Equipe',tag:'Abertura',path:'',version:'main',target:'C',versions:{main:{key:'C',pre:'<b>C</b>    <b>G</b>\nTexto de teste',bandNotes:[{id:'note',label:'Verso',occurrence:1,text:'Entrada da banda'}]},simple:{key:'C',pre:'<b>C</b>\nTeste'}},privateChartSource:{provider:'cifralize',url:'https://www.cifralize.com.br/equipe/teste',scope:'church-private'}};
+ let database={format:1,users:[],bands:[{id:'church',revision:1,state:{format:3,songs:[original],plans:[],people:[]}}],media:[],churchHomeBandId:'church'};
+ const storage={load:async()=>database,transaction:async change=>{const next=structuredClone(database),value=await change(next);database=next;return {database:next,value}}};
+ const handler=await createBandHandler({storage});
+ const call=async(route,method='GET',body)=>{const r=await handler(new Request('https://louvor.test/api/band/open-songs'+route,{method,headers:{origin:'https://louvor.test','content-type':'application/json'},body:body?JSON.stringify(body):undefined}));return {status:r.status,body:await r.json()}};
+ const loaded=await call('/song');assert.equal(loaded.status,200);assert.equal(loaded.body.versions.main.chart,'C    G\nTexto de teste');assert.equal(JSON.stringify(loaded.body).includes('Entrada da banda'),false);
+ const patch={title:'Ensaio atualizado',artist:'Equipe',version:'main',key:'D',capo:2,chart:'D     A\nNovo texto de teste',revision:loaded.body.revision};
+ assert.equal((await call('/song','PATCH',patch)).status,200);
+ const saved=database.bands[0].state.songs[0];assert.deepEqual(saved.versions.simple,original.versions.simple);assert.deepEqual(saved.versions.main.bandNotes,original.versions.main.bandNotes);assert.deepEqual(saved.privateChartSource,original.privateChartSource);assert.equal(saved.versions.main.pre,'<b>D</b>     <b>A</b>\nNovo texto de teste');
+ assert.deepEqual(database.bands[0].songHistory[0].song,original);
+ assert.equal((await call('/song','PATCH',patch)).status,409);
+ assert.equal((await call('','POST',{...patch,chart:'<script>teste</script>\nC'})).status,201);
+ assert.equal(database.bands[0].state.songs.length,2);assert.match(database.bands[0].state.songs[1].versions.main.pre,/&lt;script&gt;/);
+ assert.equal((await call('','POST',{...patch,chart:''})).status,400);assert.equal((await call('/song','DELETE')).status,405);
+ assert.equal(database.users.length,0);assert.equal(database.catalog,undefined);
+});

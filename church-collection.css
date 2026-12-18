@@ -1,0 +1,68 @@
+/* Collection and shared editor. Screen styles do not change printed charts. */
+@media screen {
+ .churchCollection{--collection-accent:#3667ed;--collection-radius:20px;max-width:1320px;margin:0 auto;padding:8px 0 36px;color:var(--ui-ink)}
+ .churchHero{display:flex;justify-content:space-between;align-items:center;gap:32px;background:#14233e;color:#fff;border:1px solid #253858;border-radius:24px;padding:44px 48px;overflow:hidden}
+ .churchEyebrow{font-size:10px;font-weight:750;letter-spacing:.16em;line-height:1.6;display:block;color:var(--ui-muted)}
+ .churchHero .churchEyebrow{color:#b5c7ed}
+ html .churchHero h1{font-size:clamp(30px,3vw,46px);letter-spacing:-.045em;line-height:1.13;font-weight:730;color:#fff;margin:18px 0 16px;max-width:620px}
+ .churchHero p{color:#c0cce0;max-width:440px;font-size:15px;margin:0;line-height:1.7}
+ .churchHeroActions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+ .churchHeroActions button{min-height:46px;padding:12px 20px;border-radius:11px;font-weight:650;font-size:13px;box-shadow:none}
+ html body .churchHero .churchHeroActions .primary{background:#fff;color:#14233e;border:1px solid #fff}
+ html body .churchHero .churchHeroActions .primary:hover{background:#e8efff;color:#14233e}
+ html body .churchHero .churchHeroActions .churchUpload{background:transparent;color:#fff;border:1px solid #536783}
+ html body .churchHero .churchHeroActions .churchUpload:hover{background:#263a59}
+ .churchHeroStamp{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:190px;width:190px;height:190px;border:1px solid #3c506e;border-radius:50%;color:#b7cffd;transform:rotate(-9deg);flex:none}
+ .churchHeroStamp>span{font-family:Georgia,serif;font-size:100px;line-height:1.15}
+ .churchHeroStamp small{font-size:8px;letter-spacing:.15em;font-weight:700}
+ .churchLibrary{margin-top:38px}
+ .churchLibraryHeading{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:22px}
+ html .churchLibraryHeading h2{font-size:26px;font-weight:730;letter-spacing:-.035em;margin:5px 0 0;color:var(--ui-ink)}
+ .churchCount{font-size:12px;color:var(--ui-muted);margin:0 0 4px;white-space:nowrap}
+ .churchSearch{display:flex;align-items:center;gap:12px;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:13px;padding:0 17px;box-shadow:0 2px 4px #15213a03}
+ .churchSearch>span{font:32px/1 Georgia,serif;color:var(--ui-muted)}
+ html .churchSearch input{background:transparent;border:0;box-shadow:none;outline:0;width:100%;min-width:0;height:54px;padding:0;font-size:14px;color:var(--ui-ink)}
+ .churchSearch:focus-within{outline:3px solid color-mix(in srgb,var(--ui-blue) 28%,transparent);border-color:var(--ui-blue)}
+ .churchFilters{display:flex;gap:8px;margin:20px 0 24px}
+ html .churchFilters button{padding:8px 18px;border-radius:999px;border:1px solid var(--ui-line);background:var(--ui-panel);color:var(--ui-muted);font-size:12px;min-height:38px;font-weight:650}
+ html .churchFilters button[aria-pressed=true]{background:var(--ui-ink);color:var(--ui-panel);border-color:var(--ui-ink)}
+ .churchGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+ .churchSongCard{min-width:0;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:16px;box-shadow:0 3px 8px #16213a03;transition:border-color .16s,box-shadow .16s}
+ .churchSongCard:hover{border-color:color-mix(in srgb,var(--ui-blue) 55%,var(--ui-line));box-shadow:0 6px 18px #16213a09}
+ .churchSongLink{display:flex;align-items:center;gap:14px;padding:22px 20px 18px;text-decoration:none;color:var(--ui-ink);min-height:112px}
+ .churchSongArt{display:grid;place-items:center;width:48px;height:54px;border-radius:13px;background:var(--ui-blue-soft);color:var(--ui-blue);font:32px/1 Georgia,serif;flex:none}
+ .churchSongCard:nth-child(3n+2) .churchSongArt{background:color-mix(in srgb,var(--ui-panel) 88%,#96784d);color:#977342}
+ .churchSongCard:nth-child(3n) .churchSongArt{background:color-mix(in srgb,var(--ui-panel) 88%,#588c83);color:#4c8b80}
+ .churchSongIdentity{min-width:0;display:block}
+ html .churchSongIdentity h3{font-size:15px;font-weight:700;line-height:1.4;margin:0 0 6px;letter-spacing:-.015em;overflow-wrap:anywhere;color:var(--ui-ink)}
+ .churchSongIdentity p{font-size:12px;color:var(--ui-muted);line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .churchSongFoot{display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid var(--ui-line);min-height:54px}
+ .churchSongType{font-size:10px;font-weight:550;color:var(--ui-muted);min-width:0;flex:1}
+ .churchKey{font:650 11px/1.2 ui-monospace,Consolas,monospace;background:var(--ui-soft);border:1px solid var(--ui-line);color:var(--ui-ink);padding:5px 7px;border-radius:6px;white-space:nowrap}
+ html .churchEdit{background:transparent;border:0;padding:6px 8px;font-size:11px;color:var(--ui-blue);min-height:32px;border-radius:6px;white-space:nowrap}
+ html .churchEdit:hover{background:var(--ui-blue-soft)}
+ .churchEmpty{grid-column:1/-1;padding:40px;text-align:center;background:var(--ui-panel);border:1px dashed var(--ui-line);border-radius:16px;color:var(--ui-muted)}
+ .churchCollection a:focus-visible,.churchCollection button:focus-visible{outline:3px solid var(--ui-blue);outline-offset:4px}
+ dialog:has(.churchEditor){width:min(840px,calc(100vw - 32px));border:1px solid var(--ui-line);border-radius:20px;padding:26px;max-height:calc(100dvh - 36px)}
+ dialog:has(.churchEditor)::backdrop{background:#081426a6;backdrop-filter:blur(4px)}
+ .churchEditorIntro{color:var(--ui-muted);font-size:13px;margin:0 0 24px}
+ .churchEditorGrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+ .churchEditorTuning{grid-template-columns:1.3fr 1fr 1fr}
+ .churchEditor label{font-size:12px;font-weight:650;display:grid;gap:8px;margin-bottom:18px;color:var(--ui-ink)}
+ .churchEditor input,.churchEditor select{border-radius:10px;min-height:44px;font-size:14px;background:var(--ui-soft);border:1px solid var(--ui-line);width:100%;min-width:0}
+ .churchEditor textarea{font:14px/1.8 ui-monospace,Consolas,monospace;white-space:pre;overflow-wrap:normal;overflow-x:auto;tab-size:4;resize:vertical;background:var(--ui-soft);border:1px solid var(--ui-line);border-radius:12px;padding:18px;width:100%;min-height:280px}
+ .churchEditorHint{font-size:11px;line-height:1.6;color:var(--ui-muted);margin:0 0 20px}
+ .churchEditor .formfoot{border-top:1px solid var(--ui-line);padding-top:18px;justify-content:flex-end;gap:10px}
+ @media(min-width:1500px){.churchHero{padding:52px 60px}}
+ @media(max-width:1150px){.churchGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.churchHeroStamp{width:150px;height:150px;min-width:150px}.churchHeroStamp>span{font-size:78px}.churchHero{padding:32px}}
+ @media(max-width:640px){
+  .churchCollection{padding-top:0}.churchHero{padding:28px 24px;border-radius:20px}.churchHeroStamp{display:none}
+  html .churchHero h1{font-size:32px;margin-top:16px}.churchHero p{font-size:13px;line-height:1.7}
+  .churchHeroActions{gap:10px;margin-top:24px}.churchHeroActions button{flex:1;padding:11px 12px;font-size:12px;white-space:nowrap}
+  .churchLibrary{margin-top:28px}.churchLibraryHeading{margin-bottom:18px}.churchEyebrow{font-size:8px}html .churchLibraryHeading h2{font-size:23px}.churchCount{font-size:11px}
+  .churchGrid{grid-template-columns:1fr;gap:12px}.churchSongLink{padding:18px;min-height:94px}.churchSongFoot{padding:10px 16px}.churchSongIdentity p{font-size:12px}
+  .churchSongArt{width:44px;height:48px}.churchFilters{margin:16px 0 20px}.churchEditorGrid{grid-template-columns:1fr;gap:0}.churchEditorTuning{grid-template-columns:1fr 1fr;gap:12px}.churchEditorTuning>label:first-child{grid-column:1/-1;margin-bottom:0}
+  dialog:has(.churchEditor){padding:20px;width:calc(100vw - 20px)}.churchEditor textarea{font-size:13px;padding:12px}
+ }
+ @media(prefers-reduced-motion:reduce){.churchSongCard{transition:none}}
+}
