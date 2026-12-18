@@ -107,15 +107,16 @@ async function publicSongPage(id){
   mountSongScreen(song,true);
  }catch(error){section.textContent=error.message;}
 }
-async function churchPage(token,id){
+async function churchPage(token,id,options={}){
  const section=node('section','','panel');main.replaceChildren(section);
  section.append(node('p','Carregando louvores da igreja…'));
  const base='/api/band/church/'+encodeURIComponent(token);
  try{
   const response=await fetch(base+(id?'/song/'+encodeURIComponent(id):''),{cache:'no-store',credentials:'omit'});
-  const data=await response.json();if(!response.ok)throw Error(data.error||'Não foi possível abrir o link.');
+  const data=await response.json();if(response.status===404&&options.fallback){if(section.isConnected)options.fallback();return;}if(!response.ok)throw Error(data.error||'Não foi possível abrir o link.');
   if(!section.isConnected)return;
-  if(id){mountSongScreen(data,true,{churchToken:token,audioBase:base+'/audio/',back:{href:'#igreja/'+token,label:'Voltar aos louvores da igreja'}});return;}
+  const collection=token==='home'?'#musicas':'#igreja/'+token;
+  if(id){mountSongScreen(data,true,{churchToken:token,audioBase:base+'/audio/',back:{href:collection,label:'Voltar aos louvores da igreja'}});return;}
   section.replaceChildren(node('h1',data.title),node('p','Abra a música para ver a cifra. Não precisa de conta.'));
   const search=node('input');search.type='search';search.placeholder='Buscar música ou artista';search.setAttribute('aria-label','Buscar música ou artista');
   const count=node('p','','status'),list=node('div');count.setAttribute('role','status');section.append(search,count,list);
@@ -123,7 +124,7 @@ async function churchPage(token,id){
   function draw(){
    const songs=data.songs.filter(s=>normalize(s.title+' '+s.artist).includes(normalize(search.value))).sort((a,b)=>a.title.localeCompare(b.title,'pt-BR'));
    list.replaceChildren();count.textContent=songs.length+' músicas';
-   for(const song of songs){const row=node('a','','songrow');row.href='#igreja/'+token+'/'+encodeURIComponent(song.id);const identity=node('span','','name');identity.append(node('strong',song.title),node('small',song.artist));row.append(identity,node('span',song.key,'key'));list.append(row);}
+   for(const song of songs){const row=node('a','','songrow');row.href=collection+'/'+encodeURIComponent(song.id);const identity=node('span','','name');identity.append(node('strong',song.title),node('small',song.artist));row.append(identity,node('span',song.key,'key'));list.append(row);}
   }
   search.oninput=draw;draw();document.title='Louvores da igreja · Louvor Livre';
  }catch(error){if(section.isConnected)section.replaceChildren(node('h1','Link da igreja'),node('p',error.message));}

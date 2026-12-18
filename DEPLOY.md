@@ -17,6 +17,8 @@ As contas continuam usando senhas derivadas com scrypt. As sessões na nuvem sã
 
 ## Publicação de músicas
 
+Para este site da igreja, `churchHomeBandId` no documento do servidor seleciona a banda cujas músicas aparecem no endereço principal, em Início, Louvores e Minha biblioteca para visitantes sem sessão. Somente leitura fica liberada; as rotas de alteração continuam exigindo o líder. Nenhuma outra banda é incluída por padrão. O site envia `X-Robots-Tag: noindex, nofollow`. Qualquer pessoa que receber o endereço pode consultar a coleção, sem necessidade do link com token.
+
 Em **Banda → Link das músicas sem login**, o líder obtém um link exclusivo para a coleção da igreja. Quem recebe abre as cifras completas e os áudios aprovados sem conta; o link não aparece no catálogo aberto e permite somente leitura. Novas músicas da banda aparecem automaticamente nesse mesmo link. O responsável pode renovar o acesso via `POST /api/band/church-link` com `{"renew":true}`; o link anterior deixa de funcionar. Não compartilhe esse link fora da igreja. Contas, convites, mensagens, escalas e anotações internas não são expostos por ele.
 
 O líder conectado à banda envia ZIPs ou faixas uma única vez. Ao concluir a importação, os áudios entram no catálogo aberto e podem ser ouvidos sem login pelo link. O catálogo referencia os mesmos objetos da banda, sem novo upload e sem cópia no armazenamento. A opção local continua salvando somente no aparelho; o importador oferece entrar na banda antes de selecionar os arquivos.

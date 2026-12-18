@@ -10,6 +10,12 @@ test('church link reads full arrangements without login, exposes no administrati
  const token=churchLink(band);assert.match(token,/^[a-f0-9]{48}$/);assert.equal(churchLink(band),token);
  const call=(suffix='',method='GET',key=token)=>churchRequest({route:'/church/'+key+suffix,request:new Request('https://louvor.test/api/band/church/'+key+suffix,{method}),database,storage:{signDownload:async file=>{assert.equal(file,'band/original.audio');return 'https://storage.test/original'}}});
  const list=await call();assert.equal(list.status,200);assert.match(list.headers.get('x-robots-tag'),/noindex/);
+ assert.equal((await call('','GET','home')).status,404);
+ database.churchHomeBandId='band';
+ assert.equal((await call('','GET','home')).status,200);
+ assert.equal((await (await call('/song/song','GET','home')).json()).chart,'C    G\nTexto de teste & ensaio');
+ assert.equal((await call('/song/other-song','GET','home')).status,404);
+ assert.equal((await call('','POST','home')).status,404);
  assert.deepEqual((await list.json()).songs.map(s=>s.id),['song']);
  const detail=await (await call('/song/song')).json();
  assert.equal(detail.chart,'C    G\nTexto de teste & ensaio');assert.equal(detail.alternative.chart,'C\nTexto de teste');assert.equal(detail.capo,2);

@@ -25,7 +25,7 @@ function readerSong(source,tracks){
 export async function churchRequest({route,request,database,storage,directory}){
  const [, ,token,action,id]=route.split('/');
  const json=(value,status=200)=>Response.json(value,{status,headers:{'cache-control':'no-store','x-robots-tag':'noindex, nofollow','referrer-policy':'no-referrer'}});
- const band=/^[a-f0-9]{48}$/.test(token||'')&&database.bands.find(b=>b.churchReadLink===token);
+ const band=token==='home'?database.bands.find(b=>b.id===database.churchHomeBandId):/^[a-f0-9]{48}$/.test(token||'')&&database.bands.find(b=>b.churchReadLink===token);
  if(!band||request.method!=='GET')return json({error:'Link da igreja indisponível. Peça o link atualizado ao responsável.'},404);
  const tracks=songId=>database.media.filter(m=>m.bandId===band.id&&m.songId===songId&&publicMedia(database,{mediaId:m.id,bandId:band.id,songId})).map(m=>({name:m.name,hash:m.id,size:m.size}));
  if(!action)return json({title:'Louvores da igreja',songs:band.state.songs.map(s=>({id:s.id,title:s.title,artist:s.artist,key:s.versions[s.version].key||'',kind:s.versions[s.version].pre.trim()?'chart':'media'}))});
