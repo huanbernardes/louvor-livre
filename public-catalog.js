@@ -1,3 +1,4 @@
+let churchUploadsAvailable=false;
 const catalogBase='/api/band/catalog';
 async function catalogApi(path,options={}){
  const response=await fetch(catalogBase+path,{cache:'no-store',...options});
@@ -117,7 +118,9 @@ async function churchPage(token,id,options={}){
   if(!section.isConnected)return;
   const collection=token==='home'?'#musicas':'#igreja/'+token;
   if(id){mountSongScreen(data,true,{churchToken:token,audioBase:base+'/audio/',back:{href:collection,label:'Voltar aos louvores da igreja'}});return;}
+  churchUploadsAvailable=token==='home'&&data.uploads===true;
   section.replaceChildren(node('h1',data.title),node('p','Abra a música para ver a cifra. Não precisa de conta.'));
+  if(churchUploadsAvailable){const upload=node('button','Enviar multitrack','primary');upload.onclick=openPackageImport;section.append(upload);}
   const search=node('input');search.type='search';search.placeholder='Buscar música ou artista';search.setAttribute('aria-label','Buscar música ou artista');
   const count=node('p','','status'),list=node('div');count.setAttribute('role','status');section.append(search,count,list);
   const normalize=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
