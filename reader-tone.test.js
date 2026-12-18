@@ -6,7 +6,7 @@ const model=readFileSync(new URL('./song-screen.js',import.meta.url),'utf8');
 const chart=readFileSync(new URL('./chart.js',import.meta.url),'utf8');
 const noteName=vm.runInNewContext(chart+'\n({noteName(key){'+model.match(/  noteName\(key\)\{([\s\S]*?)\},\r?\n/)[1]+'}}).noteName');
 const component=readFileSync(new URL('./react-song.jsx',import.meta.url),'utf8');
-const choice=component.split('<span>Meu tom</span><strong>{')[1].split('}</strong>')[0];
+const choice=component.match(/<strong>\{(currentTone!==original[^}]+)\}<\/strong>/)[1];
 const label=(currentTone,original,remembered)=>vm.runInNewContext(choice,{currentTone,original,remembered});
 
 test('spoken note names follow the written accidental instead of its enharmonic equivalent',()=>{

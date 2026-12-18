@@ -16,5 +16,14 @@ test('anonymous editors create and update charts without losing notes or version
  assert.equal((await call('','POST',{...patch,chart:'<script>teste</script>\nC'})).status,201);
  assert.equal(database.bands[0].state.songs.length,2);assert.match(database.bands[0].state.songs[1].versions.main.pre,/&lt;script&gt;/);
  assert.equal((await call('','POST',{...patch,chart:''})).status,400);assert.equal((await call('/song','DELETE')).status,405);
+ const beforeTone=structuredClone(database.bands[0].state.songs[0]);
+ assert.equal((await call('/song/tone','PATCH',{tone:'G#',expectedTone:beforeTone.target})).status,200);
+ const changed=database.bands[0].state.songs[0];assert.equal(changed.target,'G#');assert.deepEqual(changed.versions,beforeTone.versions);
+ assert.equal((await call('/song/tone','PATCH',{tone:'A#',expectedTone:beforeTone.target})).status,409);
+ assert.equal((await call('/song/tone','PATCH',{tone:'invalid'})).status,400);
+ const shared=await handler(new Request('https://louvor.test/api/band/church/home/song/song'));
+ assert.equal((await shared.json()).target,'G#');
+ const reloaded=await call('/song');assert.equal((await call('/song','PATCH',{...patch,title:'Novo nome',revision:reloaded.body.revision})).status,200);
+ assert.equal(database.bands[0].state.songs[0].target,'G#');
  assert.equal(database.users.length,0);assert.equal(database.catalog,undefined);
 });

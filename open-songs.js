@@ -8,6 +8,17 @@ export async function openSongsRequest({route,method,body,database,transaction,j
  const band=database.bands.find(b=>b.id===database.churchHomeBandId);
  if(!band)fail(404,'Coleção indisponível.');
  const id=route.split('/')[2],song=band.state.songs.find(s=>s.id===id);
+ if(route.split('/')[3]==='tone'){
+  if(method!=='PATCH')fail(405,'Método inválido.');
+  const data=await body();if(!/^[A-G][#b]?m?$/.test(data.tone||''))fail(400,'Escolha um tom válido.');
+  return json(await transaction(next=>{
+   const currentBand=next.bands.find(b=>b.id===band.id),current=currentBand.state.songs.find(s=>s.id===id);
+   if(!current)fail(404,'Música indisponível.');
+   const previous=current.target||current.versions[current.version].key||'';
+   if(data.expectedTone!==undefined&&data.expectedTone!==previous)fail(409,'O tom foi alterado por outra pessoa. Atualize a música antes de escolher novamente.');
+   current.target=data.tone;currentBand.revision++;return {tone:current.target};
+  }));
+ }
  if(method==='GET'&&song)return json({id:song.id,title:song.title,artist:song.artist,capo:song.capo||0,version:song.version,revision:revision(song),versions:Object.fromEntries(Object.entries(song.versions).map(([id,v])=>[id,{key:v.key,chart:plain(v.pre)}]))});
  if(method!=='POST'&&method!=='PATCH')fail(405,'Método inválido.');
  const data=await body();
@@ -18,7 +29,7 @@ export async function openSongsRequest({route,method,body,database,transaction,j
   if(method==='PATCH'&&(!current||data.revision!==revision(current)))fail(409,'Esta música foi alterada em outra aba. Reabra a edição para carregar a versão atual.');
   if(!current&&currentBand.state.songs.length>=1000)fail(409,'Limite de músicas atingido.');
   const edited=current?structuredClone(current):{id:randomUUID(),title:'',artist:'',tag:'',path:'',version:data.version,target:'',versions:{}};
-  Object.assign(edited,{title:data.title.trim(),artist:data.artist.trim(),capo:data.capo,target:data.key});
+  Object.assign(edited,{title:data.title.trim(),artist:data.artist.trim(),capo:data.capo,target:current?current.target:data.key});
   edited.versions[data.version]={...edited.versions[data.version],key:data.key,pre:encodeChart(data.chart)};
   try{validate({format:3,songs:[edited],plans:[],people:[]})}catch(e){fail(400,e.message)}
   if(current){const history=currentBand.songHistory||=[];history.push({savedAt:new Date().toISOString(),song:structuredClone(current)});if(history.length>20)history.splice(0,history.length-20);currentBand.state.songs[currentBand.state.songs.findIndex(s=>s.id===id)]=edited;}

@@ -77,11 +77,14 @@ function SongScreen({model}) {
   function stopTools() {
     model.stopAudio();
   }
-  function chooseTone(value) {
-    if(!model.saveTone(version,value))return;
-    stopTools();
-    if(value===original&&tone&&tone!==original)setRemembered(tone);
-    setTone(value);setMessage('Tom salvo neste aparelho.');
+  async function chooseTone(value) {
+    if(busy)return;setBusy(true);
+    try{
+      if(!await model.saveTone(version,value))return;
+      stopTools();
+      if(value===original&&tone&&tone!==original)setRemembered(tone);
+      setTone(value);setMessage(model.sharedTone?'Tom salvo para todos no Louvor.':'Tom salvo neste aparelho.');
+    }catch(error){setMessage(error.message)}finally{setBusy(false)}
   }
   function stepTone(direction) {
     const choices=model.chromaticKeys(base);
@@ -131,12 +134,12 @@ function SongScreen({model}) {
       </div>
       <div className="songToneChoices">
         <button type="button" aria-pressed={currentTone===original} disabled={!original||busy} onClick={()=>chooseTone(original)}><span>Original</span><strong>{original||'Definir tom'}</strong></button>
-        <button type="button" aria-pressed={currentTone!==original} onClick={()=>remembered&&currentTone===original?chooseTone(remembered):setPanel('tone')}><span>Meu tom</span><strong>{currentTone!==original?currentTone:remembered||'Escolher tom'}</strong></button>
+        <button type="button" disabled={busy} aria-pressed={currentTone!==original} onClick={()=>remembered&&currentTone===original?chooseTone(remembered):setPanel('tone')}><span>{model.sharedTone?'Tom da equipe':'Meu tom'}</span><strong>{currentTone!==original?currentTone:remembered||'Escolher tom'}</strong></button>
       </div>
       <div className="songUtilityRow">
-        <button type="button" aria-pressed={version===model.simplifiedVersion} disabled={busy||!model.simplifiedVersion} onClick={()=>{
+        <button type="button" aria-pressed={version===model.simplifiedVersion} disabled={busy||!model.simplifiedVersion} onClick={async()=>{
           const next=version===model.simplifiedVersion?model.normalVersion:model.simplifiedVersion;
-          if(currentTone&&!model.saveTone(next,currentTone))return;chooseVersion(next);
+          if(currentTone&&!model.sharedTone&&!await model.saveTone(next,currentTone))return;chooseVersion(next);
         }}>Simplificada</button>
       </div>
       <p className="songReferenceMeta">{[model.bpm?model.bpm+' bpm':null,model.duration?model.duration:null].filter(Boolean).join(' / ')}</p>
@@ -160,18 +163,18 @@ function SongScreen({model}) {
     </section>
     <p className="songFeedback" role="status">{message}</p>
 
-    {panel&&<SongDialog title={{tone:'Escolher meu tom',capo:'Capotraste',display:'Exibir cifra',play:'Ouvir a música',medley:'Adicionar ao medley',more:'Mais opções'}[panel]} close={()=>setPanel(null)}>
+    {panel&&<SongDialog title={{tone:model.sharedTone?'Tom da equipe':'Escolher meu tom',capo:'Capotraste',display:'Exibir cifra',play:'Ouvir a música',medley:'Adicionar ao medley',more:'Mais opções'}[panel]} close={()=>setPanel(null)}>
       {panel==='tone'&&<>
         {!base&&<label>Tom original<select aria-label="Tom original" value={base} disabled={busy} onChange={async event=>{
           const key=event.target.value;if(!key)return;setBusy(true);
           try{if(await model.defineKey(version,key))setTone(key)}catch(error){setMessage(error.message)}
           finally{setBusy(false)}
         }}><option value="">Selecionar tom</option>{model.allKeys.map(key=><option key={key}>{key}</option>)}</select></label>}
-        <label>Meu tom<select aria-label="Meu tom" value={currentTone} disabled={!base} onChange={event=>chooseTone(event.target.value)}>
+        <label>{model.sharedTone?'Tom da equipe':'Meu tom'}<select aria-label={model.sharedTone?'Tom da equipe':'Meu tom'} value={currentTone} disabled={!base||busy} onChange={event=>chooseTone(event.target.value)}>
           {!base&&<option value="">Defina o tom original</option>}
           {model.keys(base).map(key=><option key={key}>{key}</option>)}
         </select></label>
-        <p>O tom escolhido fica salvo neste aparelho.</p>
+        <p role="status">{message||(model.sharedTone?'O tom escolhido será salvo para todos que abrirem esta música.':'O tom escolhido fica salvo neste aparelho.')}</p>
       </>}
       {panel==='capo'&&<><label>Capotraste<select aria-label="Capotraste" disabled={busy} value={capo} onChange={event=>chooseCapo(Number(event.target.value))}>
         {Array.from({length:12},(_,index)=><option value={index} key={index}>{index?index+'ª casa':'Sem capotraste'}</option>)}

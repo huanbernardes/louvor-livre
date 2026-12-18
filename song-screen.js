@@ -10,7 +10,8 @@ function mountSongScreen(original, published = false, context = {}) {
  const baseArrangement=arrangements[normalVersion];
  if(!arrangements[simplifiedVersion]&&baseArrangement?.pre.trim()&&!chartReferences(parse(baseArrangement).join('\n')))arrangements[simplifiedVersion]=simplifiedArrangement(baseArrangement);
  const preference=version=>personalToneKey(original.id,version,scope);
- const getTone=version=>readPersonalTone(preference(version),arrangements[version].key)||
+ const sharedTone=Boolean(context.churchToken);
+ const getTone=version=>sharedTone?(original.target||original.key||arrangements[version].key):readPersonalTone(preference(version),arrangements[version].key)||
   (version===initial?(context.item?.key||original.target):'')||arrangements[version].key;
  function savedCapo(version){
   if(published||bandSession){
@@ -37,7 +38,7 @@ function mountSongScreen(original, published = false, context = {}) {
  };
 
  const model={
-  title:original.title,artist:original.artist,bpm:original.bpm,version:initial,
+  title:original.title,artist:original.artist,bpm:original.bpm,version:initial,sharedTone,
   normalVersion,simplifiedVersion:arrangements[simplifiedVersion]?simplifiedVersion:null,
   rehearsalNote:context.item?.note||'',
   tone:getTone(initial),capo:savedCapo(initial),
@@ -114,8 +115,9 @@ function mountSongScreen(original, published = false, context = {}) {
   },
   originalKey:version=>arrangements[version].key,
   keys:base=>allKeys.filter(k=>k.endsWith('m')===base.endsWith('m')),
-  remembered:version=>readPersonalTone(preference(version)+'.saved',arrangements[version].key),
-  saveTone(version,tone){
+  remembered:version=>sharedTone?'':readPersonalTone(preference(version)+'.saved',arrangements[version].key),
+  async saveTone(version,tone){
+   if(sharedTone){const result=await bandApi('/open-songs/'+encodeURIComponent(original.id)+'/tone',{method:'PATCH',body:{tone,expectedTone:original.target||original.key||''}});original.target=result.tone;current.target=result.tone;return true;}
    const previous=readPersonalTone(preference(version),arrangements[version].key);
    if(tone===arrangements[version].key&&previous&&previous!==tone){
     if(!savePersonalTone(preference(version)+'.saved',previous))return false;
