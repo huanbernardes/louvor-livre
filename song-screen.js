@@ -43,7 +43,7 @@ function mountSongScreen(original, published = false, context = {}) {
   tone:getTone(initial),capo:savedCapo(initial),
   lyrics:requestedSongTab?.id===original.id&&requestedSongTab.tab==='lyrics',
   back:context.back||(context.program?{href:'#cultos/'+context.program.id,label:'Voltar ao repertório'}:published?{href:'#louvores',label:'Voltar à busca'}:{href:'#musicas',label:'Voltar à biblioteca'}),
-  versions:Object.keys(arrangements).map(id=>({id,name:published?(id==='principal'?(original.versionName||(original.alternative?.name==='Principal'?'Simplificada':'Principal')):(original.alternative.name||'Alternativa')):(clubViews[id]||id)})),
+  versions:Object.keys(arrangements).map(id=>({id,name:published?(id==='principal'?(original.versionName||(original.alternative?.name==='Principal'?'Simplificada':'Principal')):(original.alternative?.name||(id==='simple'?'Simplificada':'Alternativa'))):(clubViews[id]||id)})),
   allKeys,chart,favorite,toggleFavorite,hasChart,references,playingKey,
   pitch:idx,
   chromaticKeys:base=>sharp.map(key=>key+(base.endsWith('m')?'m':'')),
