@@ -100,8 +100,9 @@ function SongScreen({model}) {
     finally{setBusy(false)}
   }
   async function chooseCapo(value) {
+    if(busy)return;
     setBusy(true);
-    try{if(await model.saveCapo(version,value)){stopTools();setCapo(value)}}
+    try{if(await model.saveCapo(version,value)){stopTools();setCapo(value);setMessage(model.sharedTone?'Capotraste salvo para todos no Louvor.':'Capotraste salvo neste aparelho.')}}
     catch(error){setMessage(error.message)}
     finally{setBusy(false)}
   }
@@ -178,7 +179,7 @@ function SongScreen({model}) {
       </>}
       {panel==='capo'&&<><label>Capotraste<select aria-label="Capotraste" disabled={busy} value={capo} onChange={event=>chooseCapo(Number(event.target.value))}>
         {Array.from({length:12},(_,index)=><option value={index} key={index}>{index?index+'ª casa':'Sem capotraste'}</option>)}
-      </select></label>{capo>0&&<p>Use as formas em {model.playingKey(chart)}.</p>}</>}
+      </select></label>{capo>0&&<p>Use as formas em {model.playingKey(chart)}.</p>}<p role="status">{message}</p></>}
       {panel==='display'&&<>
         <div className="songReadingTabs" role="tablist" aria-label="Conteúdo da música" ref={tabs} onKeyDown={event=>{
           if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;

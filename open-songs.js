@@ -8,6 +8,16 @@ export async function openSongsRequest({route,method,body,database,transaction,j
  const band=database.bands.find(b=>b.id===database.churchHomeBandId);
  if(!band)fail(404,'Coleção indisponível.');
  const id=route.split('/')[2],song=band.state.songs.find(s=>s.id===id);
+ if(route.split('/')[3]==='capo'){
+  if(method!=='PATCH')fail(405,'Método inválido.');
+  const data=await body();if(!Number.isInteger(data.capo)||data.capo<0||data.capo>11)fail(400,'Escolha um capotraste de 0 a 11.');
+  return json(await transaction(next=>{
+   const currentBand=next.bands.find(b=>b.id===band.id),current=currentBand.state.songs.find(s=>s.id===id);
+   if(!current)fail(404,'Música indisponível.');
+   if(data.expectedCapo!==undefined&&data.expectedCapo!==(current.capo||0))fail(409,'O capotraste foi alterado por outra pessoa. Atualize a música antes de escolher novamente.');
+   current.capo=data.capo;currentBand.revision++;return {capo:current.capo};
+  }));
+ }
  if(route.split('/')[3]==='tone'){
   if(method!=='PATCH')fail(405,'Método inválido.');
   const data=await body();if(!/^[A-G][#b]?m?$/.test(data.tone||''))fail(400,'Escolha um tom válido.');

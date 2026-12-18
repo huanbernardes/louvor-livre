@@ -14,6 +14,7 @@ function mountSongScreen(original, published = false, context = {}) {
  const getTone=version=>sharedTone?(original.target||original.key||arrangements[version].key):readPersonalTone(preference(version),arrangements[version].key)||
   (version===initial?(context.item?.key||original.target):'')||arrangements[version].key;
  function savedCapo(version){
+  if(sharedTone)return original.capo||0;
   if(published||bandSession){
    try{const value=localStorage.getItem(preference(version)+'.capo');if(/^(?:[0-9]|1[01])$/.test(value||''))return Number(value)}catch{}
   }
@@ -125,6 +126,7 @@ function mountSongScreen(original, published = false, context = {}) {
    return savePersonalTone(preference(version),tone);
   },
   async saveCapo(version,value){
+   if(sharedTone){const result=await bandApi('/open-songs/'+encodeURIComponent(original.id)+'/capo',{method:'PATCH',body:{capo:value,expectedCapo:original.capo||0}});original.capo=result.capo;current.capo=result.capo;return true;}
    const saved=published||bandSession?savePersonalTone(preference(version)+'.capo',String(value)):
     await commit(next=>next.songs.find(s=>s.id===original.id).capo=value,()=>host.isConnected);
    if(saved)current.capo=value;
@@ -220,7 +222,7 @@ function mountSongScreen(original, published = false, context = {}) {
  };
  try{
   const storedCapo=localStorage.getItem(preference(initial)+'.capo');
-  if((published||bandSession)&&/^(?:[0-9]|1[01])$/.test(storedCapo||''))model.capo=Number(storedCapo);
+  if(!sharedTone&&(published||bandSession)&&/^(?:[0-9]|1[01])$/.test(storedCapo||''))model.capo=Number(storedCapo);
  }catch{}
  requestedSongTab=null;
  document.title=original.title+' · Louvor Livre';
