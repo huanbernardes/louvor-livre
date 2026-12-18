@@ -2,6 +2,7 @@ import {randomBytes,randomUUID,createHash,scrypt as scryptCallback,timingSafeEqu
 import {promisify} from 'node:util';
 import {mkdir,readFile,writeFile,rename,unlink} from 'node:fs/promises';
 import {catalogRequest} from './catalog-server.js';
+import {shareBandSong} from './band-publication.js';
 import {createCifralizeImporter,cifralizeRequest} from './cifralize-server.js';
 import path from 'node:path';
 import {validate,validateAudioEdits} from './dist/server/validate.js';
@@ -53,6 +54,12 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
    }
    const {user,band,sid}=authenticate(request);
    if(route==='/session'&&method==='GET')return json(view(user,band));
+   if(route==='/share-song'&&method==='POST'){
+    leader(user,band);const data=await body();
+    if(data.includeChart!==undefined&&typeof data.includeChart!=='boolean')throw fail(400,'Publicação inválida.');
+    const songId=text(data.songId,100);
+    return json(await transaction(next=>shareBandSong(next,band.id,songId,data.includeChart===true)));
+   }
    if(route==='/logout'&&method==='POST'){if(storage)await transaction(next=>{delete next.sessions?.[sessionKey(sid)]});else sessions.delete(sid);return json({ok:true},200,{'set-cookie':cookie('',request,true)})}
    if(route==='/state'&&method==='GET')return json({state:band.state,revision:band.revision,messages:band.messages,responses:band.responses,availability:band.availability,rehearsals:currentRehearsals(band),members:database.users.filter(u=>u.bandId===band.id).map(u=>({id:u.id,name:u.name}))});
    if(route==='/state'&&method==='PUT'){
@@ -136,7 +143,7 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
    if(route==='/media'&&method==='POST'){
     if(storage)throw fail(400,'Use o envio direto de áudio para a nuvem.');
     const data=await request.formData(),audio=data.get('audio'),songId=text(data.get('songId'),100);if(!audio||typeof audio.arrayBuffer!=='function'||audio.size>150*1024*1024||!audio.size)throw fail(400,'Use um áudio com até 150 MB.');if(!band.state.songs.some(s=>s.id===songId))throw fail(400,'Música não encontrada.');const vocal=text(data.get('vocal')||'',100,false);const purpose=mediaPurpose(data.get('purpose'));if(!vocal||purpose)leader(user,band);if(purpose&&vocal)throw fail(400,'Amostras da guia não são vozes pendentes.');if(purpose==='guide-sample'&&audio.size>10000000)throw fail(400,'Amostras da guia podem ter até 10 MB.');
-    const id=randomUUID(),record={id,songId,bandId:band.id,owner:user.id,name:text(data.get('name'),250),vocal,purpose,singer:text(data.get('singer')||user.name,160),approved:!vocal,type:audio.type.startsWith('audio/')?audio.type:'application/octet-stream',file:id+'.audio'};
+    const id=randomUUID(),record={id,songId,bandId:band.id,owner:user.id,name:text(data.get('name'),250),vocal,purpose,singer:text(data.get('singer')||user.name,160),approved:!vocal,type:audio.type.startsWith('audio/')?audio.type:'application/octet-stream',file:id+'.audio',size:audio.size};
     await writeFile(path.join(directory,'audio',record.file),Buffer.from(await audio.arrayBuffer()));try{await transaction(next=>next.media.push(record))}catch(e){await unlink(path.join(directory,'audio',record.file));throw e}return json({id},201);
    }
    const mediaId=route.match(/^\/(?:audio|media)\/([\w-]+)$/)?.[1];

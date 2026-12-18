@@ -5,15 +5,22 @@ async function localAudio(mode,operation){const connection=await audioDatabase()
 async function studioTracks(songId){const records=bandSession?.offline?await offlineTracks(songId):bandSession?await bandApi('/media?songId='+encodeURIComponent(songId)):(await localAudio('readonly',s=>s.getAll())).filter(t=>t.songId===songId);return voiceGuideMedia(records,music(songId))}
 async function studioBlob(track){if(bandSession?.offline)return offlineBlob(track);if(track.blob)return track.blob;const answer=await fetch('/api/band/audio/'+track.id);if(!answer.ok)throw Error('Não foi possível carregar a faixa.');return answer.blob()}
 function studioAudioLimit(online=Boolean(bandSession)){return online?(bandSession?.capabilities?.maximumAudioBytes||150*1024*1024):150*1024*1024}
-async function studioSave(track,online=Boolean(bandSession)){
+async function studioSave(track,online=Boolean(bandSession),deferSharing=false){
  const limit=studioAudioLimit(online);if(!track.blob?.size||track.blob.size>limit)throw Error('A faixa precisa ter áudio e no máximo '+Math.floor(limit/1000000)+' MB neste armazenamento.');
  if(!online)return localAudio('readwrite',s=>s.put(track));
+ const expected=bandSession;
+ async function complete(result){
+  if(!deferSharing&&bandSession===expected&&expected?.role==='leader'&&!track.vocal&&!track.purpose){
+   try{await bandApi('/share-song',{method:'POST',body:{songId:track.songId}})}catch(error){notice('Áudio salvo na banda. '+error.message+' Use Compartilhar áudios para tentar publicar o link novamente.');}
+  }
+  return result;
+ }
  if(bandSession?.capabilities?.directUploads){
   const prepared=await bandApi('/media/prepare',{method:'POST',body:{songId:track.songId,name:track.name,singer:track.singer||'',vocal:track.vocal||'',size:track.blob.size,type:track.blob.type,purpose:track.purpose||''}});
   const uploaded=await fetch(prepared.uploadUrl,{method:'PUT',headers:{'content-type':track.blob.type||'application/octet-stream'},body:track.blob});if(!uploaded.ok)throw Error('Falha ao enviar o áudio para a nuvem. Tente novamente.');
-  return bandApi('/media/complete',{method:'POST',body:{id:prepared.id}});
+  return complete(await bandApi('/media/complete',{method:'POST',body:{id:prepared.id}}));
  }
- const body=new FormData();for(const key of ['songId','name','singer','vocal','purpose'])body.set(key,String(track[key]||''));body.set('audio',track.blob,track.name);return bandApi('/media',{method:'POST',body});
+ const body=new FormData();for(const key of ['songId','name','singer','vocal','purpose'])body.set(key,String(track[key]||''));body.set('audio',track.blob,track.name);return complete(await bandApi('/media',{method:'POST',body}));
 }
 function disposeStudio(){studioGeneration++;const current=studioSession;studioSession=null;if(!current)return;clearInterval(current.timer);current.detectionController?.abort();current.pitchController?.abort();current.exportController?.abort();current.guideCleanup?.();current.cleanup?.();if(current.recorder?.state==='recording')current.recorder.stop();current.stream?.getTracks().forEach(t=>t.stop());current.mixer.close().catch(()=>{})}
 function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)}

@@ -58,7 +58,7 @@ function mountSongScreen(original, published = false, context = {}) {
    await navigator.clipboard.writeText(url);
   },
   mountPlayback(element){
-   if(video){
+   if(video&&!(published&&(original.tracks||[]).length)){
     const frame=document.createElement('iframe');frame.src='https://www.youtube-nocookie.com/embed/'+video+'?autoplay=1';
     frame.title='Ouvir '+original.title;frame.allow='autoplay; encrypted-media; picture-in-picture';frame.allowFullscreen=true;
     frame.className='songVideoPlayer';element.append(frame);

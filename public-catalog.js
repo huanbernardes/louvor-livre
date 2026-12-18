@@ -108,8 +108,10 @@ async function publicSongPage(id){
  }catch(error){section.textContent=error.message;}
 }
 function publishSongButton(song){
- const button=node('button',song.privateChartSource?'Uso interno da igreja':'Publicar no site');
- button.disabled=Boolean(song.privateChartSource);
+ const online=bandSession&&!bandSession.offline&&bandSession.role==='leader';
+ const button=node('button',song.privateChartSource?(online?'Compartilhar áudios':'Uso interno da igreja'):'Publicar no site');
+ button.disabled=Boolean(song.privateChartSource&&!online);
+ if(online){button.type='button';button.onclick=async()=>{button.disabled=true;try{const result=await bandApi('/share-song',{method:'POST',body:{songId:song.id,includeChart:!song.privateChartSource}});location.hash='publicada/'+result.id;notice('Publicação disponível para qualquer pessoa com o link.');}catch(error){notice(error.message)}finally{button.disabled=false}};return button;}
  button.type='button';button.onclick=()=>openPublication(song);return button;
 }
 function openPublication(song){
@@ -128,6 +130,7 @@ function openPublication(song){
 
 async function publishCatalogSong(song,auth,send,status,active){
   if(song.privateChartSource)throw Error('Esta cifra foi autorizada para uso interno da igreja e não pode ser publicada no catálogo aberto.');
+  if(bandSession&&!bandSession.offline){active();status('Publicando sem reenviar os áudios…');return bandApi('/share-song',{method:'POST',body:{songId:song.id,includeChart:true}});}
   const records=(await studioTracks(song.id)).filter(r=>r.purpose!=='guide-sample'&&(!r.vocal||r.approved));
   if(song.studio?.package?.tracks.some(t=>!records.some(r=>r.id===t.id)))throw Error('Há uma faixa ausente no pacote desta música.');
   const tracks=[];

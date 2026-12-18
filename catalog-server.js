@@ -1,6 +1,7 @@
 import {createHash, timingSafeEqual} from 'node:crypto';
 import {readFile, stat, writeFile} from 'node:fs/promises';
 import path from 'node:path';
+import {publicMedia} from './band-publication.js';
 
 const digest = value => createHash('sha256').update(value).digest();
 const hashPattern = /^[a-f0-9]{64}$/;
@@ -28,10 +29,17 @@ export async function catalogRequest({route, method, request, database, transact
  if(method==='GET' && action==='song') {
   const song=catalog.find(song=>song.id===id);
   if(!song) reject(404,'Música indisponível.');
-  return json(song);
+  const {tracks,...details}=song;
+  return json({...details,tracks:tracks.filter(t=>!t.mediaId||publicMedia(database,t)).map(({name,hash,size})=>({name,hash,size}))});
  }
  if(method==='GET' && action==='audio') {
-  if(!hashPattern.test(id)||!catalog.some(song=>song.tracks.some(track=>track.hash===id))) reject(404,'Faixa indisponível.');
+  const track=hashPattern.test(id)&&catalog.flatMap(song=>song.tracks).find(t=>t.hash===id);
+  if(!track) reject(404,'Faixa indisponível.');
+  if(track.mediaId){
+   const media=publicMedia(database,track);if(!media)reject(404,'Faixa indisponível.');
+   if(storage)return new Response(null,{status:302,headers:{location:await storage.signDownload(media.file),'cache-control':'no-store'}});
+   return new Response(await readFile(path.join(directory,'audio',media.file)),{headers:{'content-type':media.type,'cache-control':'no-store','x-content-type-options':'nosniff'}});
+  }
   if(storage) return Response.redirect(await storage.signDownload(objectPath(id)),302);
   return new Response(await readFile(diskPath(id)),{headers:{'content-type':'application/octet-stream','x-content-type-options':'nosniff','content-disposition':'attachment'}});
  }

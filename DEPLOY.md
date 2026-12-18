@@ -17,6 +17,10 @@ As contas continuam usando senhas derivadas com scrypt. As sessões na nuvem sã
 
 ## Publicação de músicas
 
+O líder conectado à banda envia ZIPs ou faixas uma única vez. Ao concluir a importação, os áudios entram no catálogo aberto e podem ser ouvidos sem login pelo link. O catálogo referencia os mesmos objetos da banda, sem novo upload e sem cópia no armazenamento. A opção local continua salvando somente no aparelho; o importador oferece entrar na banda antes de selecionar os arquivos.
+
+O botão de publicação do líder conectado também reutiliza os arquivos existentes. Cifras com `privateChartSource` permanecem internas: compartilhar seus áudios publica apenas identificação e faixas aprovadas, sem letra ou acordes. Faixas pendentes, amostras de guia e gravações sem aprovação ficam fora do catálogo; remoção ou revogação impede novas reproduções públicas (URLs de áudio já assinadas expiram em até 60 segundos). Um pacote incompleto não pode ser publicado.
+
 Configure LOUVOR_PUBLISH_KEY como segredo do servidor e entregue a chave somente ao responsável pelo repertório. Use uma chave aleatória de pelo menos 32 bytes. Na Vercel, reimplante após configurar ou trocar a chave. As faixas ficam no bucket privado e o servidor libera a reprodução das que constam no catálogo.
 
 ## Deploy por Git

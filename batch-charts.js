@@ -116,12 +116,12 @@ function openBatchPublication(ids=[]){
  const scope=bandSession;
  const choices=db.songs.filter(s=>!s.privateChartSource&&(!ids.length||subset.has(s.id)));
  const items=choices.map(song=>'<label class="check"><input type="checkbox" name="song" value="'+esc(song.id)+'" '+(ids.length?'checked':'')+'><span>'+esc(song.title)+(song.artist?' · '+esc(song.artist):'')+'</span></label>').join('');
- const el=form('Publicar em lote',field('Chave de publicação','ownerKey','','type="password" required autocomplete="off"')+items+'<p role="status" id="batchProgress"></p>',async values=>{
+ const el=form('Publicar em lote',(scope&&!scope.offline?'':field('Chave de publicação','ownerKey','','type="password" required autocomplete="off"'))+items+'<p role="status" id="batchProgress"></p>',async values=>{
   const selected=[...el.querySelectorAll('[name=song]:checked')];if(!selected.length)throw Error('Selecione as músicas para publicar.');
   const active=()=>{if(!el.isConnected||!dialog.open||bandSession!==scope)throw Error('Publicação interrompida.');};
   const auth={authorization:'Bearer '+values.ownerKey};
   const send=(path,data)=>catalogApi(path,{method:'POST',headers:{...auth,'content-type':'application/json'},body:JSON.stringify(data)});
-  await send('/check',{});
+  if(!scope||scope.offline)await send('/check',{});
   for(const [i,box] of selected.entries()){
    active();const song=music(box.value);if(!song)throw Error('A música selecionada saiu da biblioteca.');
    await publishCatalogSong(song,auth,send,label=>{$('batchProgress').textContent=(i+1)+'/'+selected.length+' · '+song.title+' · '+label;},active);
