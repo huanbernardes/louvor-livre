@@ -111,7 +111,7 @@ function SongScreen({model}) {
   return <article className="songScreen songReference" aria-busy={busy}>
     <header className="songCompactHeader">
       <a href={model.back.href} className="songIconButton songBackIcon" aria-label={model.back.label}><SongIcon name="back"/></a>
-      <div><h1>{model.title}</h1><p>{model.artist||'Artista não informado'}</p></div>
+      <div><span className="songEyebrow">LEITOR DE CIFRAS</span><h1>{model.title}</h1><p>{model.artist||'Artista não informado'}</p></div>
       <button type="button" className="songIconButton" aria-pressed={favorite} aria-label={favorite?'Remover dos favoritos':'Adicionar aos favoritos'}
         onClick={()=>{const value=model.toggleFavorite();if(value!==null)setFavorite(value)}}><SongIcon name="heart"/></button>
       <button type="button" className="songIconButton" aria-label="Compartilhar música" onClick={shareSong}><SongIcon name="share"/></button>

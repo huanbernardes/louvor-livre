@@ -1,0 +1,117 @@
+/* Shared visual language for rehearsal screens. No print or audio behavior changes. */
+@media screen {
+ :root{--work-hero:#14233e;--work-hero-line:#293d5d;--work-hero-muted:#bdcce3;--work-radius:20px;--work-shadow:0 4px 18px #14233e06}
+ html .appPageHeader{background:var(--work-hero);border:1px solid var(--work-hero-line);border-radius:var(--work-radius);padding:32px;margin-bottom:30px;color:#fff}
+ html .appPageHeader h1{color:#fff;font-size:clamp(26px,2.8vw,36px);letter-spacing:-.04em}
+ html .appPageHeader p{color:var(--work-hero-muted);font-size:14px;line-height:1.7;margin-top:10px}
+ html .appPageHeader :is(.appBack,a){color:var(--work-hero-muted)}
+ html body .appPageHeader button{background:#fff;background-image:none;border:1px solid #fff;color:var(--work-hero);border-radius:11px;min-height:44px;box-shadow:none}
+ html .appPage .appSectionHead{margin-bottom:20px}
+ html .appPage .appSectionHead h2{font-size:22px;font-weight:720;letter-spacing:-.03em}
+ html .appPage :is(.appList,.appEmpty,.appBandAccess,.appRequest,.appResponseRow,.appSettingGroup){border-radius:16px;box-shadow:var(--work-shadow)}
+ html .appPage :is(input,select,textarea){border-radius:10px;border-color:var(--ui-line);background:var(--ui-panel)}
+ html .appPage .appButtonRow{gap:10px}
+ html .appSettingsList{display:grid;gap:12px;border:0;background:transparent}
+ html .appSettingsList .appSettingRow{padding:22px 24px;border:1px solid var(--ui-line);border-radius:16px;background:var(--ui-panel);box-shadow:var(--work-shadow);gap:16px}
+ html .appSettingRow :is(button,a.button){border-radius:10px;background-image:none;box-shadow:none}
+ html .appPage :is(.appPrimary,button.primary){border-radius:11px;background-image:none;box-shadow:none}
+ html .medleyScreen>header{border-radius:var(--work-radius)}
+ html .medleyScreen :is(.medleyEntry,.medleySummary){border-radius:16px}
+ html .songScreen{max-width:960px}
+ html .songCompactHeader{background:var(--work-hero);border:1px solid var(--work-hero-line);border-radius:var(--work-radius);padding:26px 22px;gap:16px;margin-bottom:20px;color:#fff}
+ html .songCompactHeader h1{font-size:clamp(24px,2.4vw,34px);line-height:1.22;font-weight:720;letter-spacing:-.035em;color:#fff;margin:7px 0 0}
+ html .songCompactHeader p{color:var(--work-hero-muted);font-size:13px;margin-top:8px;line-height:1.5}
+ .songEyebrow,.studioEyebrow{display:block;font-size:9px;font-weight:750;letter-spacing:.15em;color:#b5c7ed;line-height:1.5}
+ html body .songScreen.songReference .songCompactHeader :is(button.songIconButton,a.songBackIcon){color:#dce8ff;background:#203552;background-image:none;border:1px solid #455977;border-radius:11px}
+ html body .songScreen.songReference .songCompactHeader :is(button.songIconButton,a.songBackIcon):hover{background:#293d5d}
+ html body .songCompactHeader button[aria-pressed=true]{background:#2c4266;color:#c0d7ff}
+ html .songReferenceControls{background:var(--ui-panel);padding:22px;border:1px solid var(--ui-line);border-radius:18px;box-shadow:var(--work-shadow)}
+ html .songReferenceControls button{background-image:none;box-shadow:none;border-color:var(--ui-line)}
+ html .songToneRow{margin-bottom:18px}
+ html .songToneStepper{gap:10px}
+ html .songToneStepper .songCurrentTone{min-width:86px;background:var(--ui-blue-soft);border-color:transparent}
+ html .songToneStepper .songCurrentTone strong{font-size:24px;line-height:1.2}
+ html .songToneStepper .songCurrentTone small{font-size:11px;margin-top:3px}
+ html .songToneChoices{gap:12px}
+ html .songToneChoices button{border-radius:12px;min-height:56px;background:var(--ui-soft)}
+ html .songUtilityRow button{border-radius:999px;min-height:38px;padding:8px 18px;font-size:12px}
+ html .songReferenceControls .songCommandBar{gap:9px;padding-top:16px;border-top:1px solid var(--ui-line);margin-top:16px}
+ html .songCommandBar button{background:var(--ui-panel);border-radius:12px;font-size:11px;min-height:64px;gap:7px;color:var(--ui-muted)}
+ html .songCommandBar button:hover{background:var(--ui-soft)}
+ html body .songCommandBar .songPlayAction{background:var(--song-action);border-color:var(--song-action);color:var(--song-action-ink)}
+ html .songScreen .songChordRibbon{padding:16px 10px;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:16px;margin:18px 0;gap:16px}
+ html .songChordRibbon .voicing{border-radius:10px}
+ html .songReferenceReading{background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:18px;padding:28px;box-shadow:var(--work-shadow)}
+ html .songReferenceReading:before{content:'LEITURA';display:block;font:750 9px/1.5 Inter,"Segoe UI",sans-serif;letter-spacing:.16em;color:var(--ui-muted);margin-bottom:18px}
+ html .songReference .songScore{padding:0 0 12px;border:0;background:transparent;border-radius:0}
+ html .songScore .section{color:var(--ui-blue);font-size:12px;font-weight:700;padding:5px 0 8px}
+ html .songModal{border-radius:20px;box-shadow:0 20px 80px #07132640}
+ html .songModal>header{padding:22px 24px;background:var(--ui-soft)}
+ html .songModalBody{padding:24px;gap:18px}
+ html .songModal .songActionList{gap:10px}
+ html .songModal .songActionList>button{justify-content:flex-start;padding:14px 16px;background:var(--ui-soft);border-radius:12px}
+ html .songModal::backdrop{background:#081426a6;backdrop-filter:blur(4px)}
+ html main.simpleStudio{max-width:1600px;margin-inline:auto}
+ html .studioHero{background:var(--work-hero);border:1px solid var(--work-hero-line);border-radius:var(--work-radius);padding:30px 32px;margin:8px 0 22px;color:#fff}
+ html .studioHero .head{margin:12px 0 0;align-items:center;gap:20px}
+ html .studioHero .head h1{color:#fff;font-size:clamp(26px,2.8vw,38px);font-weight:720;letter-spacing:-.04em}
+ html .studioHero .head p{color:var(--work-hero-muted);font-size:13px;margin-top:10px;line-height:1.6}
+ html body main.simpleStudio .studioHero .head button{background:#203552;background-image:none;border:1px solid #526782;color:#edf3ff;border-radius:11px;box-shadow:none;min-height:44px}
+ html .simpleStudio .studioTop{padding:16px;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:16px;gap:10px;margin:0 0 20px}
+ html .simpleStudio .studioTop :is(button,.uploadButton){border-radius:10px;background-image:none;box-shadow:none;min-height:44px}
+ html .simpleStudio .studioSong{font-size:9px;letter-spacing:.1em;gap:10px;color:var(--ui-muted)}
+ html .simpleStudio .studioSong select{border-color:var(--ui-line);border-radius:10px;background:var(--ui-soft);font-size:13px;letter-spacing:0;padding:10px 12px}
+ html .simpleStudio .audioWorkspace{border:1px solid #30415d;border-radius:20px;background:#101c30;box-shadow:0 6px 24px #14233e12}
+ html .simpleStudio .studioSummary{background:#14233e;padding:24px;gap:24px;border-radius:20px 20px 0 0;border-bottom:1px solid #30415d}
+ html .simpleStudio .studioClock,html .simpleStudio #studioClock{font-family:ui-monospace,Consolas,monospace;letter-spacing:-.035em;color:#eef4ff}
+ html .simpleStudio .studioTime small{color:#9eb1ce;font-size:9px;letter-spacing:.12em;margin-top:6px}
+ html .simpleStudio .studioCurrent strong{font-size:16px;font-weight:600;color:#dce8fb}
+ html .simpleStudio .trackCount{background:#213553;border:1px solid #3a5073;border-radius:999px;color:#c7d8f3;font-size:11px;padding:6px 12px;white-space:nowrap}
+ html .simpleStudio .studioOutput{border-color:#30415d;color:#b7c8e1}
+ html .simpleStudio .studioOutput :is(p,label){color:#b7c8e1;font-size:12px}
+ html .simpleStudio .studioOutput select{border-radius:9px;background:#1c2d48;color:#e0ebfa;border:1px solid #435877}
+ html .simpleStudio .transportBar{background:#192c47;border-color:#3a5071;padding:16px 22px;gap:16px;box-shadow:0 5px 16px #080f1c15}
+ html body .simpleStudio .transportBar button{border:1px solid #425775;border-radius:11px;background:#253b5b;background-image:none;color:#e2edff;box-shadow:none;min-height:44px}
+ html body .simpleStudio .transportBar .playControl{background:#e5eeff;color:#14233e;border-color:#e5eeff;border-radius:14px;min-width:52px}
+ html body .simpleStudio .transportBar button[aria-pressed=true]{background:#426caf;border-color:#9fbff0;color:#fff}
+ html .simpleStudio .transportBar select{background:#253b5b;color:#e2edff;border:1px solid #425775;border-radius:8px;min-height:40px}
+ html .simpleStudio .transportBar label{color:#b7c8e1;font-size:10px}
+ html .simpleStudio .timelineHeader{background:#14233e;color:#9fb2d0;border-color:#30415d}
+ html .simpleStudio .trackHeader{font-size:10px;letter-spacing:.12em;color:#c2d1e8}
+ html .simpleStudio .trackHeader span{letter-spacing:0;font-size:10px;color:#91a7c8}
+ html .simpleStudio .timelineTrack{border-bottom:1px solid #30415d}
+ html .simpleStudio .trackStrip{border-right:1px solid #3a4d6d}
+ html .simpleStudio .trackName strong{font-size:12px;font-weight:650}
+ html .simpleStudio .trackFader>button{border-radius:7px;background-image:none;box-shadow:none}
+ html .simpleStudio .studioEmpty{border:1px dashed #405676;border-radius:16px;margin:24px;padding:32px 20px;background:#14233e;color:#dce8fa}
+ html .simpleStudio .studioEmpty>span{display:grid;place-items:center;width:58px;height:58px;border-radius:16px;background:#233b5f;color:#bad2ff;margin:0 auto 18px}
+ html .simpleStudio .studioEmpty h2{color:#e8f0ff;font-size:21px;letter-spacing:-.025em}
+ html .simpleStudio .studioEmpty p{color:#a9bbd5;font-size:13px}
+ html .simpleStudio .studioEmpty button{border:1px solid #50698d;border-radius:10px;background:#243c60;color:#fff;background-image:none;box-shadow:none;min-height:44px}
+ html .simpleStudio .studioNote{color:var(--ui-muted);font-size:12px;line-height:1.7}
+ html .simpleStudio .studioFileActions button{border-radius:10px;box-shadow:none;background-image:none}
+ html .simpleStudio .studioParts button{border-radius:9px;background-image:none;box-shadow:none}
+ html body .simpleStudio .audioWorkspace .zoomControls button{border:1px solid #425775;border-radius:8px;background:#213553;background-image:none;color:#dce8fa;box-shadow:none}
+ html body .simpleStudio .audioWorkspace .zoomControls button[aria-pressed=true]{background:#426caf;color:#fff}
+ html dialog:not(.songModal){border-radius:20px;border-color:var(--ui-line);box-shadow:0 20px 80px #07132630}
+ html .dialogtop{padding-bottom:18px;border-bottom:1px solid var(--ui-line);margin-bottom:20px}
+ html .dialogtop h2{font-size:22px;letter-spacing:-.03em}
+ @media(max-width:700px){
+  html .appPageHeader{padding:24px 20px;border-radius:18px;margin-bottom:24px}html .appPageHeader h1{font-size:26px}
+  html .appSettingsList .appSettingRow{padding:18px;gap:12px}
+  html main:has(.songScreen){padding:8px 12px 112px}
+  html .songCompactHeader{padding:20px 12px;gap:6px;border-radius:18px;margin-bottom:14px;display:grid;grid-template-columns:40px minmax(0,1fr) 40px 40px}
+  html .songCompactHeader>div{min-width:0}html .songCompactHeader .songIconButton{width:40px;padding:10px}
+  html .songCompactHeader h1{font-size:20px}.songEyebrow{font-size:8px}html .songCompactHeader p{font-size:12px}
+  html .songCompactHeader>.songIconButton{margin:0}
+  html .songReferenceControls{padding:16px;border-radius:16px}html .songCommandBar{gap:5px}html .songCommandBar button{padding:10px 2px;font-size:10px}
+  html .songReferenceReading{padding:20px 14px;border-radius:16px}html .songScreen .songChordRibbon{margin:14px 0;padding-block:12px}
+  html .songModalBody{padding:20px}html .songModal>header{padding:18px 20px}
+  html .studioHero{padding:24px 20px;border-radius:18px;margin-top:8px}html .studioHero .head h1{font-size:27px}
+  html .studioHero .head{gap:14px}html .simpleStudio .studioTop{padding:12px;gap:8px}
+  html .simpleStudio .studioSummary{padding:18px 16px;gap:16px}html .simpleStudio .studioCurrent strong{font-size:13px}
+  html .simpleStudio .transportBar{padding:12px 14px;gap:12px}html .simpleStudio .transportPlayback{gap:8px}
+  html .simpleStudio .studioEmpty{margin:16px;padding:26px 16px}html .simpleStudio .studioEmpty h2{font-size:18px}
+  html .simpleStudio .audioWorkspace{border-radius:16px}html .simpleStudio .studioSummary{border-radius:16px 16px 0 0}
+ }
+}
