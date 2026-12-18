@@ -47,7 +47,7 @@ function mountSongScreen(original, published = false, context = {}) {
   allKeys,chart,favorite,toggleFavorite,hasChart,references,playingKey,
   pitch:idx,
   chromaticKeys:base=>sharp.map(key=>key+(base.endsWith('m')?'m':'')),
-  noteName(key){const names=['Dó','Dó sustenido','Ré','Mi bemol','Mi','Fá','Fá sustenido','Sol','Lá bemol','Lá','Si bemol','Si'];return key?names[idx(key)]+(key.endsWith('m')?' menor':''):''},
+  noteName(key){const match=/^([A-G])([#b]?)(m?)$/.exec(key||'');if(!match)return '';const names={C:'Dó',D:'Ré',E:'Mi',F:'Fá',G:'Sol',A:'Lá',B:'Si'};return names[match[1]]+(match[2]==='#'?' sustenido':match[2]==='b'?' bemol':'')+(match[3]?' menor':'')},
   duration:songDuration(original)?studioTime(songDuration(original)):'',
   playbackRoute:context.churchToken==='home'&&original.tracks?.length?'#estudio/'+original.id:!published&&!video?('#estudio/'+original.id):'',
   openPlayback(){location.hash='estudio/'+original.id},

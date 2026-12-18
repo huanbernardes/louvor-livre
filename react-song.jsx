@@ -131,7 +131,7 @@ function SongScreen({model}) {
       </div>
       <div className="songToneChoices">
         <button type="button" aria-pressed={currentTone===original} disabled={!original||busy} onClick={()=>chooseTone(original)}><span>Original</span><strong>{original||'Definir tom'}</strong></button>
-        <button type="button" aria-pressed={currentTone!==original} onClick={()=>remembered&&currentTone===original?chooseTone(remembered):setPanel('tone')}><span>Meu tom</span><strong>{remembered&&currentTone===original?remembered:'+ escolher'}</strong></button>
+        <button type="button" aria-pressed={currentTone!==original} onClick={()=>remembered&&currentTone===original?chooseTone(remembered):setPanel('tone')}><span>Meu tom</span><strong>{currentTone!==original?currentTone:remembered||'Escolher tom'}</strong></button>
       </div>
       <div className="songUtilityRow">
         <button type="button" aria-pressed={version===model.simplifiedVersion} disabled={busy||!model.simplifiedVersion} onClick={()=>{
