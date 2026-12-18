@@ -107,11 +107,37 @@ async function publicSongPage(id){
   mountSongScreen(song,true);
  }catch(error){section.textContent=error.message;}
 }
+async function churchPage(token,id){
+ const section=node('section','','panel');main.replaceChildren(section);
+ section.append(node('p','Carregando louvores da igreja…'));
+ const base='/api/band/church/'+encodeURIComponent(token);
+ try{
+  const response=await fetch(base+(id?'/song/'+encodeURIComponent(id):''),{cache:'no-store',credentials:'omit'});
+  const data=await response.json();if(!response.ok)throw Error(data.error||'Não foi possível abrir o link.');
+  if(!section.isConnected)return;
+  if(id){mountSongScreen(data,true,{churchToken:token,audioBase:base+'/audio/',back:{href:'#igreja/'+token,label:'Voltar aos louvores da igreja'}});return;}
+  section.replaceChildren(node('h1',data.title),node('p','Abra a música para ver a cifra. Não precisa de conta.'));
+  const search=node('input');search.type='search';search.placeholder='Buscar música ou artista';search.setAttribute('aria-label','Buscar música ou artista');
+  const count=node('p','','status'),list=node('div');count.setAttribute('role','status');section.append(search,count,list);
+  const normalize=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+  function draw(){
+   const songs=data.songs.filter(s=>normalize(s.title+' '+s.artist).includes(normalize(search.value))).sort((a,b)=>a.title.localeCompare(b.title,'pt-BR'));
+   list.replaceChildren();count.textContent=songs.length+' músicas';
+   for(const song of songs){const row=node('a','','songrow');row.href='#igreja/'+token+'/'+encodeURIComponent(song.id);const identity=node('span','','name');identity.append(node('strong',song.title),node('small',song.artist));row.append(identity,node('span',song.key,'key'));list.append(row);}
+  }
+  search.oninput=draw;draw();document.title='Louvores da igreja · Louvor Livre';
+ }catch(error){if(section.isConnected)section.replaceChildren(node('h1','Link da igreja'),node('p',error.message));}
+}
+async function openChurchLink(){
+ const result=await bandApi('/church-link',{method:'POST',body:{}}),url=location.origin+location.pathname+'#igreja/'+result.token;
+ modal('Link da igreja','<p>Quem receber este link abre as músicas sem conta. Envie para os músicos da igreja.</p>'+field('Link para compartilhar','churchUrl',url,'readonly')+'<button id="copyChurchLink">Copiar link</button><a class="button" href="#igreja/'+result.token+'">Abrir músicas</a>');
+ $('copyChurchLink').onclick=async()=>{try{await navigator.clipboard.writeText(url);notice('Link copiado.');}catch{notice('Selecione e copie o link no campo acima.');}};
+}
 function publishSongButton(song){
  const online=bandSession&&!bandSession.offline&&bandSession.role==='leader';
  const button=node('button',song.privateChartSource?(online?'Compartilhar áudios':'Uso interno da igreja'):'Publicar no site');
  button.disabled=Boolean(song.privateChartSource&&!online);
- if(online){button.type='button';button.onclick=async()=>{button.disabled=true;try{const result=await bandApi('/share-song',{method:'POST',body:{songId:song.id,includeChart:!song.privateChartSource}});location.hash='publicada/'+result.id;notice('Publicação disponível para qualquer pessoa com o link.');}catch(error){notice(error.message)}finally{button.disabled=false}};return button;}
+ if(online){button.textContent=song.privateChartSource?'Abrir pelo link da igreja':'Publicar no site';button.type='button';button.onclick=async()=>{button.disabled=true;try{if(song.privateChartSource){const result=await bandApi('/church-link',{method:'POST',body:{}});dialog.close();location.hash='igreja/'+result.token+'/'+song.id;return;}const result=await bandApi('/share-song',{method:'POST',body:{songId:song.id,includeChart:true}});location.hash='publicada/'+result.id;notice('Publicação disponível para qualquer pessoa com o link.');}catch(error){notice(error.message)}finally{button.disabled=false}};return button;}
  button.type='button';button.onclick=()=>openPublication(song);return button;
 }
 function openPublication(song){

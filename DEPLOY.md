@@ -17,6 +17,8 @@ As contas continuam usando senhas derivadas com scrypt. As sessões na nuvem sã
 
 ## Publicação de músicas
 
+Em **Banda → Link das músicas sem login**, o líder obtém um link exclusivo para a coleção da igreja. Quem recebe abre as cifras completas e os áudios aprovados sem conta; o link não aparece no catálogo aberto e permite somente leitura. Novas músicas da banda aparecem automaticamente nesse mesmo link. O responsável pode renovar o acesso via `POST /api/band/church-link` com `{"renew":true}`; o link anterior deixa de funcionar. Não compartilhe esse link fora da igreja. Contas, convites, mensagens, escalas e anotações internas não são expostos por ele.
+
 O líder conectado à banda envia ZIPs ou faixas uma única vez. Ao concluir a importação, os áudios entram no catálogo aberto e podem ser ouvidos sem login pelo link. O catálogo referencia os mesmos objetos da banda, sem novo upload e sem cópia no armazenamento. A opção local continua salvando somente no aparelho; o importador oferece entrar na banda antes de selecionar os arquivos.
 
 O botão de publicação do líder conectado também reutiliza os arquivos existentes. Cifras com `privateChartSource` permanecem internas: compartilhar seus áudios publica apenas identificação e faixas aprovadas, sem letra ou acordes. Faixas pendentes, amostras de guia e gravações sem aprovação ficam fora do catálogo; remoção ou revogação impede novas reproduções públicas (URLs de áudio já assinadas expiram em até 60 segundos). Um pacote incompleto não pode ser publicado.

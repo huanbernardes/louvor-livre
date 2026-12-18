@@ -116,6 +116,7 @@ function render(){
  else if(page==='medley-palco'&&p)legacyReactPage(()=>medleyPage(p));
  else if(page==='sequencia')legacyReactPage(()=>personalPlaylistPage(id));
  else if(page==='publicada')publicSongPage(id);
+ else if(page==='igreja')churchPage(id,index);
  else if(page==='palco'&&(s||p?.items.length))stagePage(s,p,Number(index)||0);
  else if(active==='musicas'&&s)mountSongScreen(s);
  else if(['inicio','visao','louvores','musicas','favoritos','cultos','equipe','ajustes'].includes(active))reactAppPage(active,p);

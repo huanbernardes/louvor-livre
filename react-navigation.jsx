@@ -8,7 +8,7 @@ const destinations=[
  {page:'ajustes',label:'Ajustes',path:'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6'}
 ];
 function destinationFor(page){
- if(['louvores','musicas','favoritos','publicada','estudio','palco','sequencia'].includes(page))return 'louvores';
+ if(['louvores','musicas','favoritos','publicada','estudio','palco','sequencia','igreja'].includes(page))return 'louvores';
  if(page==='equipe')return 'equipe';
  if(['ajustes','ajuda','imprimir','aprender','livros'].includes(page))return 'ajustes';
  return 'inicio';
@@ -20,7 +20,7 @@ function Navigation(){
   addEventListener('hashchange',changed);return ()=>removeEventListener('hashchange',changed);
  },[]);
  return <nav className="appBottomNavigation" aria-label="Navegação do aplicativo">
-  {destinations.map(item=><a key={item.page} href={'#'+item.page} aria-current={destinationFor(page)===item.page?'page':undefined}>
+  {destinations.map(item=><a key={item.page} href={page==='igreja'&&item.page==='louvores'?'#igreja/'+location.hash.split('/')[1]:'#'+item.page} aria-current={destinationFor(page)===item.page?'page':undefined}>
    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={item.path}/></svg>
    <span>{item.label}</span>
   </a>)}

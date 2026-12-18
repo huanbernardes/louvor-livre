@@ -127,6 +127,7 @@ function createAppPageModel(page, selectedPlan) {
   editPerson(person){editPerson(person)},
   suggestTeam(){suggestTeamForm(selectedPlan)},
   accessBand(mode){bandAccessForm(mode)},
+  shareChurch(){return openChurchLink()},
   backups(){backups()},
   get dark(){return document.documentElement.dataset.theme==='dark'},
   changeTheme(){document.getElementById('themeSwitch').click()},

@@ -33,6 +33,7 @@ function bandDashboard(page,selected){
   action(panel,'Sair da conta',()=>confirmAction('Sair da conta?', 'Os repertórios baixados para ensaio offline serão removidos deste aparelho.',logoutBandSession,'Sair'));
  }
  if(session.offline){panel.append(node('p','Conecte-se para responder à escala.'));return}
+ if(page==='equipe'&&session.role==='leader')action(panel,'Link das músicas sem login',openChurchLink);
  const dates=selected?[selected]:sortedPlans().filter(p=>p.date>=nowDate());
  const labels={confirmed:'Confirmado',declined:'Não pode participar',swap:'Precisa de substituição'};
  async function refresh(){

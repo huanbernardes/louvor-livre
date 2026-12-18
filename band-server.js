@@ -3,6 +3,7 @@ import {promisify} from 'node:util';
 import {mkdir,readFile,writeFile,rename,unlink} from 'node:fs/promises';
 import {catalogRequest} from './catalog-server.js';
 import {shareBandSong} from './band-publication.js';
+import {churchLink,churchRequest} from './church-sharing.js';
 import {createCifralizeImporter,cifralizeRequest} from './cifralize-server.js';
 import path from 'node:path';
 import {validate,validateAudioEdits} from './dist/server/validate.js';
@@ -32,6 +33,7 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
    if(method!=='GET'&&request.headers.get('origin')!==url.origin)throw fail(403,'Origem não permitida.');
    if(['POST','PUT','PATCH'].includes(method)&&Number(request.headers.get('content-length')||0)>160*1024*1024)throw fail(413,'Arquivo grande demais.');
    const body=async()=>{const raw=await request.text();if(Buffer.byteLength(raw)>16000000)throw fail(413,'Dados grandes demais.');try{return JSON.parse(raw)}catch{throw fail(400,'JSON inválido.')}};
+   if(route.startsWith('/church/'))return await churchRequest({route,request,database,storage,directory});
    if(route==='/catalog'||route.startsWith('/catalog/'))return await catalogRequest({route,method,request,database,transaction,storage,directory,ownerKey,body,json});
    if(route.startsWith('/cifralize/')){
     const local=allowLocalCifralize&&['127.0.0.1','localhost','[::1]'].includes(url.hostname)&&['127.0.0.1','::1','::ffff:127.0.0.1'].includes(request.headers.get('x-client-ip'));
@@ -54,6 +56,11 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
    }
    const {user,band,sid}=authenticate(request);
    if(route==='/session'&&method==='GET')return json(view(user,band));
+   if(route==='/church-link'&&method==='POST'){
+    leader(user,band);const data=await body();
+    if(data.renew!==undefined&&typeof data.renew!=='boolean')throw fail(400,'Link inválido.');
+    return json({token:await transaction(next=>churchLink(next.bands.find(b=>b.id===band.id),data.renew===true))});
+   }
    if(route==='/share-song'&&method==='POST'){
     leader(user,band);const data=await body();
     if(data.includeChart!==undefined&&typeof data.includeChart!=='boolean')throw fail(400,'Publicação inválida.');
