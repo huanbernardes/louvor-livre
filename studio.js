@@ -1,5 +1,11 @@
 let studioSession=null,studioGeneration=0,sharedStudio=null;
 const studioMusic=id=>sharedStudio?.song.id===id?sharedStudio.song:music(id);
+function persistSharedMix(songId,state,changes){
+ const operation=(state.mixQueue||Promise.resolve()).catch(()=>{}).then(async()=>{
+  const result=await bandApi('/open-songs/'+encodeURIComponent(songId)+'/mix',{method:'PATCH',keepalive:true,body:{...changes,expectedRevision:state.mixRevision||0}});
+  state.mixRevision=result.revision;return result;
+ });state.mixQueue=operation;return operation;
+}
 async function sharedStudioPage(id,fallback){
  const generation=studioGeneration,owner=node('section','Carregando estúdio…','panel');main.replaceChildren(owner);
  try{
@@ -7,7 +13,7 @@ async function sharedStudioPage(id,fallback){
   if(!owner.isConnected||generation!==studioGeneration)return;
   if(response.status===404&&fallback){legacyReactPage(()=>studioPage(fallback));return;}
   if(!response.ok)throw Error(data.error||'Não foi possível abrir o estúdio.');
-  sharedStudio={...data,records:data.records.map(r=>({...r,shared:true,audioUrl:base+'/audio/'+encodeURIComponent(r.id)}))};
+  sharedStudio={...data,outputMix:{mixRevision:data.song.studio?.outputRevision||0},records:data.records.map(r=>({...r,shared:true,audioUrl:base+'/audio/'+encodeURIComponent(r.id)}))};
   legacyReactPage(()=>studioPage(data.song));
  }catch(error){if(owner.isConnected)owner.textContent=error.message;}
 }

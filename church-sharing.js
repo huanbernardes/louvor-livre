@@ -42,8 +42,10 @@ export async function churchRequest({route,request,database,storage,directory}){
   if(source.studio?.package)song.studio.package={...source.studio.package,tracks:source.studio.package.tracks.filter(t=>ids.has(t.id))};
   if(song.studio.package&&!song.studio.package.tracks.length)delete song.studio.package;
   if(source.studio?.grid)song.studio.grid=source.studio.grid;
+  if(source.studio?.mixOutput)song.studio.mixOutput=source.studio.mixOutput;
+  song.studio.outputRevision=source.studio?.outputRevision||0;
   if(source.studio?.guide?.renderId&&ids.has(source.studio.guide.renderId))song.studio.guide=source.studio.guide;
-  const records=available.map(t=>{const media=database.media.find(m=>m.id===t.hash);return {id:t.hash,name:t.name,purpose:media.purpose||'',approved:true,...(media.edits?{edits:media.edits}:{})}});
+  const records=available.map(t=>{const media=database.media.find(m=>m.id===t.hash);return {id:t.hash,name:t.name,purpose:media.purpose||'',approved:true,mixRevision:media.mixRevision||0,...(media.sharedMix?{sharedMix:media.sharedMix}:{}),...(media.edits?{edits:media.edits}:{})}});
   return json({song,records,guideValid:voiceGuideState(source,database.media.filter(m=>m.bandId===band.id&&m.songId===id&&!m.pending)).valid,songs:band.state.songs.map(s=>({id:s.id,title:s.title}))});
  }
  if(action==='audio'){

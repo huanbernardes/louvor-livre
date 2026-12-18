@@ -29,7 +29,7 @@ async function studioPage(song){
  main.innerHTML=link(returnPlan?'Voltar ao repertório':'Voltar à biblioteca',returnPlan?'cultos/'+returnPlan.id:'musicas','back')+
  '<header class="studioHero"><span class="studioEyebrow">ESTÚDIO MULTITRACK</span>'+heading(song.title,[song.artist,'Tom '+(song.target||'—'),song.bpm?song.bpm+' BPM':'',song.studio?.package?.timeSignature||''].filter(Boolean).join(' · '),`<button data-song-details="${song.id}">Detalhes da música</button>` )+'</header>'+
  `<div class="studioTop"><button class="primary" data-import-package>Importar música</button><button id="stageView" aria-pressed="false">Foco na reprodução</button><button id="mixLock" aria-pressed="false">Bloquear mixagem</button><button id="studioOptions" aria-expanded="false">Mais opções</button><label class="studioSong">NO ESTÚDIO<select id="studioSong">${(sharedStudio?.songs||db.songs).map(s=>opt(s.id,s.title,song.id)).join('')}</select></label><label class="uploadButton">${icon('plus')} ${bandSession?'Enviar faixas e compartilhar':'Importar faixas neste aparelho'}<input id="audioFiles" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" multiple></label><button data-sample-bank>Sons de guia e click</button></div>
- <section class="audioWorkspace panel"><div class="studioSummary"><div class="studioTime"><output id="studioClock" aria-live="off">0:00</output><small id="studioDuration">TEMPO · 0:00</small></div><div class="studioCurrent"><span class="eyebrow">PARTE ATUAL</span><strong id="currentPart">Pronto para ensaiar</strong></div><span id="nextPart" class="stageUpcoming"></span><span id="trackCount" class="trackCount">0 faixas</span></div>
+ <p id="sharedMixStatus" class="studioMixStatus" role="status" hidden></p><section class="audioWorkspace panel"><div class="studioSummary"><div class="studioTime"><output id="studioClock" aria-live="off">0:00</output><small id="studioDuration">TEMPO · 0:00</small></div><div class="studioCurrent"><span class="eyebrow">PARTE ATUAL</span><strong id="currentPart">Pronto para ensaiar</strong></div><span id="nextPart" class="stageUpcoming"></span><span id="trackCount" class="trackCount">0 faixas</span></div>
  <div class="studioOutput"><label>Saída de áudio <select id="studioOutput"><option value="stereo">Estéreo · ensaio</option><option value="split">L · Retorno / R · PA</option></select></label><p id="studioRouting" role="status"></p><details class="outputCheck"><summary>Testar saídas</summary><p>Com a música pausada, toque em um canal para ouvir um sinal curto.</p><button id="checkBoth">Testar L/R</button> <button id="checkLeft">L · Esquerda</button> <button id="checkRight">R · Direita</button><output id="channelStatus" role="status"></output></details></div>
  <div class="timelineControls zoomControls"><button id="compactView" aria-pressed="false">Visão compacta</button><button id="zoomOut" aria-label="Diminuir zoom">−</button><output id="zoomLabel">100%</output><button id="zoomIn" aria-label="Aumentar zoom">+</button></div><div class="studioPitchTools"><label>Tom do áudio<select id="studioPitch">${Array.from({length:13},(_,i)=>i-6).map(n=>opt(n,n===0?'Original':(n>0?'+':'')+n+' semitons',0)).join('')}</select></label><button id="studioOriginal">Tom e velocidade originais</button><output id="studioPitchState" aria-live="polite"></output><span id="studioPitchProgress" role="status" hidden></span><button id="cancelPitch" hidden>Cancelar processamento</button></div><div class="stageTransport"><button id="prepareStage" hidden>Preparar palco sincronizado</button><label id="jumpModeLabel" hidden>Ir para a parte <select id="jumpMode"><option value="now">Agora</option><option value="bar">No próximo compasso</option></select></label><button id="sectionRepeat" hidden>Repetir esta parte</button><output id="stageStatus" role="status"></output></div><div id="studioParts" class="studioParts"></div><p class="studioNote" id="guideRecognition" hidden></p>
  <div id="studioLoading" class="studioLoading"><span>Preparando o estúdio…</span><progress id="studioLoadProgress" max="1" value="0" aria-label="Carregamento das faixas"></progress></div>
@@ -54,6 +54,12 @@ async function studioPage(song){
  const session={mixer,records:[],section:null,recording:false,zoom:24,busy:false,loading:true,exporting:false};studioSession=session;
  const alive=()=>generation===studioGeneration;
  const output=$('studioOutput'),routing=$('studioRouting');
+ let pendingMix=0,mixError='';
+ async function saveMix(state,changes){
+  const status=$('sharedMixStatus');status.hidden=false;if(!pendingMix)mixError='';pendingMix++;status.textContent='Salvando mixagem para todos…';
+  try{await persistSharedMix(song.id,state,changes)}catch(e){mixError='Mixagem não salva: '+e.message}
+  finally{pendingMix--;if(alive()&&!pendingMix)status.textContent=mixError||'Mixagem salva para todos no Louvor.'}
+ }
  function describeOutput(){
   const privateTracks=session.records.filter(r=>mixer.tracks.find(t=>t.id===r.id)?.monitorOnly).map(r=>r.name);
   routing.textContent=mixer.splitOutput?'L → Retorno: '+(privateTracks.length?privateTracks.join(', '):'nenhuma faixa selecionada')+'. R → PA: instrumentos e vozes. As faixas atribuídas ao retorno ficam fora do PA. Para usar pan no fone, selecione Estéreo.':'Os dois canais reproduzem a mistura de ensaio.';
@@ -87,8 +93,8 @@ async function studioPage(song){
   $('checkRight').textContent=mixer.splitOutput?'R · PA':'R · Direita';
   describeOutput();
  }
- try{if(localStorage.getItem('louvor.studio.saida')==='split')output.value='split'}catch{}
- changeOutput();output.onchange=changeOutput;
+ if(sharedStudio)output.value=song.studio?.mixOutput||'stereo';else try{if(localStorage.getItem('louvor.studio.saida')==='split')output.value='split'}catch{}
+ changeOutput();output.onchange=()=>{changeOutput();if(sharedStudio)void saveMix(sharedStudio.outputMix,{output:output.value})};
  $('checkBoth').onclick=()=>run(async()=>{
   stopChannelTest();const seq=testSequence;
   if(mixer.playing||session.busy){notice('Pause a música para testar as saídas.');return}
@@ -110,7 +116,7 @@ async function studioPage(song){
  function updateMixLock(){
   $('mixLock').setAttribute('aria-pressed',String(mixLocked));
   $('mixLock').textContent=mixLocked?'Desbloquear mixagem':'Bloquear mixagem';
-  main.querySelectorAll('#studioMaster,#studioOutput,.trackMove,.trackMute,.trackSolo,.trackVolume,.trackPan input').forEach(control=>control.disabled=mixLocked);
+  main.querySelectorAll('#studioMaster,#studioOutput,.trackMove,.trackMute,.trackSolo,.trackVolume,.trackPan input,.trackRoute select').forEach(control=>control.disabled=mixLocked);
  }
  $('mixLock').onclick=()=>{mixLocked=!mixLocked;updateMixLock();clock()};
  updateMixLock();
@@ -349,8 +355,8 @@ async function studioPage(song){
   const row=document.createElement('div');row.className='timelineTrack';row.id='track-'+record.id;const track=mixer.tracks.find(t=>t.id===record.id),removable=studioMayRemove(record,bandSession);
   row.style.setProperty('--wave-color',trackColor(record.name));
   row.innerHTML=`<div class="trackStrip"><div class="trackName"><button class="trackMove" title="Arrastar faixa · ↑ ↓ para mover" aria-label="Mover ${esc(record.name)}. Use as setas para cima ou para baixo."><span aria-hidden="true">⠿</span><span class="trackOrdinal">${String(session.records.length).padStart(2,'0')}</span></button><strong title="${esc(record.name)}">${esc(record.name.replace(/\.(mp3|wav|m4a|ogg|flac)$/i,''))}</strong><details class="trackMenu"><summary aria-label="Opções da faixa ${esc(record.name)}">⋯</summary><div><button class="trackDownload">Baixar original</button></div></details>${removable?`<button class="trackRemove danger" aria-label="Remover faixa ${esc(record.name)}">Remover</button>`:''}</div>${record.vocal?`<small class="voiceLabel">${esc(record.vocal)} · ${esc(record.singer)} · ${record.approved?'Liberada':'Pendente'}</small>`:''}<div class="trackFader"><button class="trackMute" aria-label="Mudo: ${esc(record.name)}" aria-pressed="false">M</button><button class="trackSolo" aria-label="Solo: ${esc(record.name)}" aria-pressed="false">S</button><input class="trackVolume" type="range" min="0" max="1.5" step=".01" value=".8" aria-label="Volume: ${esc(record.name)}"><output>80%</output></div><label class="trackPan"><span class="panFace" aria-hidden="true"></span><span class="panEnds" aria-hidden="true">L　R</span><input type="range" min="-1" max="1" step=".01" value="0" aria-label="Pan de ${esc(record.name)}, esquerda ou direita"><output>Centro</output></label></div><div class="timelineLane waveLane" tabindex="0" role="group" aria-label="Posição na faixa ${esc(record.name)}"></div>`;
-  $('studioTracks').append(row);bindTrackMove(row,record);const prefKey='louvor.mix.'+(bandSession?.band.id||'local')+'.'+song.id+'.'+record.id;let pref=record.portableMix||{};try{pref=JSON.parse(localStorage.getItem(prefKey))||pref}catch{}
-  function remember(){try{localStorage.setItem(prefKey,JSON.stringify({volume:track.volume,pan:track.pan.pan.value,mute:track.mute,solo:track.solo,pitchLocked:track.pitchLocked,monitorOnly:track.monitorOnly}))}catch{}}
+  $('studioTracks').append(row);bindTrackMove(row,record);const prefKey='louvor.mix.'+(bandSession?.band.id||'local')+'.'+song.id+'.'+record.id;let pref=record.shared?record.sharedMix||{}:record.portableMix||{};if(!record.shared)try{pref=JSON.parse(localStorage.getItem(prefKey))||pref}catch{}
+  function remember(){if(record.shared){void saveMix(record,{trackId:record.id,mix:{volume:track.volume,pan:track.pan.pan.value,mute:track.mute,solo:track.solo,monitorOnly:track.monitorOnly}});return;}try{localStorage.setItem(prefKey,JSON.stringify({volume:track.volume,pan:track.pan.pan.value,mute:track.mute,solo:track.solo,pitchLocked:track.pitchLocked,monitorOnly:track.monitorOnly}))}catch{}}
   const packaged=song.studio?.package?.tracks?.find(t=>t.id===record.id);
   const detectedRole=packageFileInfo(packaged?.name||record.name).role;
   track.monitorOnly=typeof pref.monitorOnly==='boolean'?pref.monitorOnly:record.purpose==='guide-render'||[packaged?.role,detectedRole].some(role=>role==='guide'||role==='click');
@@ -372,7 +378,7 @@ async function studioPage(song){
    panInput.setAttribute('aria-valuetext',percent?percent+'% à '+(value<0?'esquerda':'direita'):'Centro');
   }
   drawPan();
-  row.querySelector('.trackVolume').oninput=e=>{track.volume=Number(e.target.value);drawVolume();mixer.mix();remember()};panInput.oninput=()=>{track.pan.pan.value=Number(panInput.value);drawPan();remember()};
+  row.querySelector('.trackVolume').oninput=e=>{track.volume=Number(e.target.value);drawVolume();mixer.mix()};row.querySelector('.trackVolume').onchange=remember;panInput.oninput=()=>{track.pan.pan.value=Number(panInput.value);drawPan()};panInput.onchange=remember;
   for(const [selector,key] of [['.trackMute','mute'],['.trackSolo','solo']]){const button=row.querySelector(selector);button.setAttribute('aria-pressed',String(track[key]));button.onclick=()=>{track[key]=!track[key];button.setAttribute('aria-pressed',String(track[key]));mixer.mix();remember()}}
   row.querySelector('.trackDownload').onclick=()=>saveBlob(record.loadedBlob,record.name);
   if(removable)row.querySelector('.trackRemove').onclick=()=>{if(session.busy||session.loading||session.recording||session.exporting)return;const expected=bandSession;mixer.pause();clock();confirmAction('Remover faixa?',record.name+' será removida desta música. As outras faixas e o arquivo original no seu computador serão preservados.',async()=>{if(!alive())throw Error('O estúdio mudou. Reabra a faixa antes de remover.');session.busy=true;clock();try{await studioDeleteTrack(record,expected);dialog.close();render();notice('Faixa removida.')}finally{session.busy=false;if(alive())clock()}},'Remover')};

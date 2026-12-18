@@ -1,6 +1,7 @@
 import {randomUUID,createHash} from 'node:crypto';
 import {parseFragment} from 'parse5';
 import {validate,encodeChart} from './dist/server/validate.js';
+import {saveSharedMix} from './shared-mix.js';
 const revision=song=>createHash('sha256').update(JSON.stringify(song)).digest('hex');
 const plain=html=>{const walk=n=>n.nodeName==='#text'?n.value:(n.childNodes||[]).map(walk).join('');return walk(parseFragment(html))};
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
@@ -8,6 +9,10 @@ export async function openSongsRequest({route,method,body,database,transaction,j
  const band=database.bands.find(b=>b.id===database.churchHomeBandId);
  if(!band)fail(404,'Coleção indisponível.');
  const id=route.split('/')[2],song=band.state.songs.find(s=>s.id===id);
+ if(route.split('/')[3]==='mix'){
+  if(method!=='PATCH')fail(405,'Método inválido.');
+  return json(await saveSharedMix({database,transaction,bandId:band.id,songId:id,data:await body()}));
+ }
  if(route.split('/')[3]==='capo'){
   if(method!=='PATCH')fail(405,'Método inválido.');
   const data=await body();if(!Number.isInteger(data.capo)||data.capo<0||data.capo>11)fail(400,'Escolha um capotraste de 0 a 11.');
