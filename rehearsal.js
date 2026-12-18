@@ -53,30 +53,12 @@ function stagePage(song, program, position) {
   const total = program?.items.length || 1;
   const index = rehearsalPosition(position, total);
   const item = program?.items[index];
-  const chart = song ? practiceSong(song) : forItem(item);
-  const id = program?.id || song.id;
-  const route = 'palco/' + id + '/';
-  const previous = index > 0 ? link('Anterior', route + (index - 1), 'button') : '';
-  const next = index + 1 < total ? link('Próxima', route + (index + 1), 'button lime') : '';
-  const exit = link('Sair do ensaio', (program ? 'cultos/' : 'musicas/') + id, 'button');
-  const local = hasChart(chart);
-  main.innerHTML = `<div class="stagebar">${exit}<span>${esc(program?.title || 'Ensaio individual')} · ${index + 1} / ${total}</span><div>${previous}${next}</div></div>`
-    + heading(chart.title, [chart.artist, chartInfo(chart), item?.note].filter(Boolean).join(' · '))
-    + (local ? scoreControlsMarkup() : '')
-    + '<section class="panel" id="stageNotes"></section>'
-    + (local ? '<details class="panel guitarGuide" id="stageGuide"></details>' : '')
-    + '<section class="panel" id="stageClub"></section>';
-  clubPanel(chart, $('stageClub'));
-  bandNotes(chart, $('stageNotes'));
-  if (local) {
-    bindScoreControls(chart);
-    bindGuitarGuide(chart, $('stageGuide'));
-  }
+  return mountSongScreen(song||music(item.songId),false,{program,index,item:program?item:null});
 }
 
 document.addEventListener('keydown', event => {
   const [page, id, position] = query();
-  if (page !== 'palco' || dialog.open || event.target.matches('input,select,textarea') || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (page !== 'palco' || dialog.open || event.defaultPrevented || event.target.matches('input,select,textarea') || event.altKey || event.ctrlKey || event.metaKey) return;
   const program = plan(id);
   const total = program?.items.length || 1;
   const index = rehearsalPosition(position, total);

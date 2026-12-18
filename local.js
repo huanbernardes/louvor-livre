@@ -5,7 +5,7 @@ import {readFile} from 'node:fs/promises';
 import worker from './dist/server/index.js';
 import {createBandHandler} from './band-server.js';
 export async function createLouvorServer(options={}){
- const band=await createBandHandler(options);
+ const band=await createBandHandler({...options,allowLocalCifralize:true});
  return http.createServer(async(req,res)=>{
   try{
    const allowedOrigin=options.publicOrigin||process.env.PUBLIC_ORIGIN;

@@ -121,6 +121,7 @@ function createAppPageModel(page, selectedPlan) {
   },
   createSong(){editSong()},
   importCharts(){openBatchCharts()},
+  importCifralize(){openCifralizeImport()},
   importPackage(){openPackageImport()},
   publishBatch(){openBatchPublication()},
   editPerson(person){editPerson(person)},

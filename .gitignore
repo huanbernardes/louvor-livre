@@ -9,3 +9,5 @@ dist/
 Louvor.html
 coverage/
 *.zip
+__pycache__/
+*.pyc

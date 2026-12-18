@@ -47,8 +47,6 @@ function SongScreen({model}) {
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
   const [panel,setPanel]=useState(null);
-  const [pad,setPad]=useState(false);
-  const [click,setClick]=useState(false);
   const score=useRef(null);
   const tabs=useRef(null);
   const chart=model.chart(version,tone,capo);
@@ -75,14 +73,9 @@ function SongScreen({model}) {
   useEffect(()=>()=>{
     model.stopAudio();
   },[]);
-  useEffect(()=>{
-    const stop=()=>{if(document.hidden){setPad(false);setClick(false)}};
-    document.addEventListener('visibilitychange',stop);
-    return ()=>document.removeEventListener('visibilitychange',stop);
-  },[]);
 
   function stopTools() {
-    model.stopAudio();setPad(false);setClick(false);
+    model.stopAudio();
   }
   function chooseTone(value) {
     if(!model.saveTone(version,value))return;
@@ -109,14 +102,6 @@ function SongScreen({model}) {
     catch(error){setMessage(error.message)}
     finally{setBusy(false)}
   }
-  async function toggleTool(mode) {
-    const active=mode==='Pad'?pad:click;
-    try{
-      const next=await model.toggleTool(mode,chart);
-      if(mode==='Pad')setPad(next);else setClick(next);
-      if(!active&&next)setMessage(mode==='Pad'?'Pad ligado.':'Clique ligado.');
-    }catch(error){setMessage(error.message)}
-  }
   async function shareSong() {
     try{await model.share();setMessage('Link da música pronto para compartilhar.')}
     catch(error){if(error.name!=='AbortError')setMessage(error.message)}
@@ -132,6 +117,7 @@ function SongScreen({model}) {
       <button type="button" className="songIconButton" aria-label="Compartilhar música" onClick={shareSong}><SongIcon name="share"/></button>
     </header>
     <Slot mount={model.mountNavigation}/>
+    {model.rehearsalNote&&<p className="songReferenceMeta">{model.rehearsalNote}</p>}
     <div className="songReferenceControls">
       <div className="songToneRow">
         <div className="songToneStepper">
@@ -148,11 +134,10 @@ function SongScreen({model}) {
         <button type="button" aria-pressed={currentTone!==original} onClick={()=>remembered&&currentTone===original?chooseTone(remembered):setPanel('tone')}><span>Meu tom</span><strong>{remembered&&currentTone===original?remembered:'+ escolher'}</strong></button>
       </div>
       <div className="songUtilityRow">
-        <label>Harmonia<select aria-label="Harmonia" value={version} disabled={busy} onChange={event=>chooseVersion(event.target.value)}>
-          {model.versions.map(value=><option key={value.id} value={value.id}>{value.name==='Principal'?'Original':value.name}</option>)}
-        </select></label>
-        <button type="button" aria-pressed={pad} disabled={!base} onClick={()=>toggleTool('Pad')}><SongIcon name="wave"/>Pad</button>
-        <button type="button" aria-pressed={click} onClick={()=>toggleTool('Metrônomo')}><SongIcon name="click"/>Clique</button>
+        <button type="button" aria-pressed={version===model.simplifiedVersion} disabled={busy||!model.simplifiedVersion} onClick={()=>{
+          const next=version===model.simplifiedVersion?model.normalVersion:model.simplifiedVersion;
+          if(currentTone&&!model.saveTone(next,currentTone))return;chooseVersion(next);
+        }}>Simplificada</button>
       </div>
       <p className="songReferenceMeta">{[model.bpm?model.bpm+' bpm':null,model.duration?model.duration:null].filter(Boolean).join(' / ')}</p>
       <div className="songCommandBar" role="group" aria-label="Controles da música">
@@ -220,7 +205,6 @@ function SongScreen({model}) {
       {panel==='medley'&&<Slot mount={element=>model.mountMedleyChoices(element,()=>setPanel(null),chart)}/>}
       {panel==='more'&&<>
         <Slot mount={model.mountActions}/>
-        <details><summary>Ferramentas de ensaio</summary><Slot key={version+'/'+tone+'/'+capo} mount={element=>model.mountTools(element,chart)}/></details>
         <Slot key={'extra/'+version+'/'+tone+'/'+capo} mount={element=>model.mountExtras(element,chart)}/>
       </>}
     </SongDialog>}

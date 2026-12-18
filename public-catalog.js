@@ -108,10 +108,12 @@ async function publicSongPage(id){
  }catch(error){section.textContent=error.message;}
 }
 function publishSongButton(song){
- const button=node('button','Publicar no site');
+ const button=node('button',song.privateChartSource?'Uso interno da igreja':'Publicar no site');
+ button.disabled=Boolean(song.privateChartSource);
  button.type='button';button.onclick=()=>openPublication(song);return button;
 }
 function openPublication(song){
+ if(song.privateChartSource){notice('Esta cifra foi autorizada para uso interno da igreja e não pode ser publicada no catálogo aberto.');return;}
  const formEl=form('Publicar no site',field('Chave de publicação','ownerKey','','type="password" required autocomplete="off"')+
  '<p>Quem tiver o link poderá consultar a cifra e ouvir as faixas desta música. Publicar novamente atualiza a versão disponível.</p><p id="publishProgress" role="status"></p>',async fields=>{
   const auth={authorization:'Bearer '+fields.ownerKey};
@@ -125,6 +127,7 @@ function openPublication(song){
 }
 
 async function publishCatalogSong(song,auth,send,status,active){
+  if(song.privateChartSource)throw Error('Esta cifra foi autorizada para uso interno da igreja e não pode ser publicada no catálogo aberto.');
   const records=(await studioTracks(song.id)).filter(r=>r.purpose!=='guide-sample'&&(!r.vocal||r.approved));
   if(song.studio?.package?.tracks.some(t=>!records.some(r=>r.id===t.id)))throw Error('Há uma faixa ausente no pacote desta música.');
   const tracks=[];

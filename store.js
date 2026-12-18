@@ -53,6 +53,7 @@ function validate(data){
  const goodKey=v=>typeof v==='string'&&(v===''||keyOK(v));
  const validDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T12:00:00Z'))&&new Date(v+'T12:00:00Z').toISOString().startsWith(v+'T');
  for(const s of data.songs){
+   if(s.privateChartSource!==undefined){const source=s.privateChartSource;if(!obj(source)||source.provider!=='cifralize'||source.scope!=='church-private'||!str(source.url,1000)||!/^https:\/\/www\.cifralize\.com\.br\/[a-z0-9-]+\/[a-z0-9-]+\/?$/.test(source.url))throw Error('Fonte privada da cifra inválida.');}
    if(s.albumTitle!==undefined&&(!str(s.albumTitle,250)))throw Error('Álbum inválido no arquivo.');
    if(s.cover!==undefined&&(!str(s.cover,180000)||s.cover&&!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s.cover)))throw Error('Capa da música inválida.');
    if(s.studio!==undefined&&(!obj(s.studio)||!Array.isArray(s.studio.sections)||s.studio.sections.length>100||s.studio.sections.some((p,i)=>!obj(p)||!Number.isFinite(p.start)||!Number.isFinite(p.end)||p.start<0||p.end<=p.start||p.end>86400||!str(p.name,100)||!str(p.text||'',5000)||(i&&p.start<s.studio.sections[i-1].end))))throw Error('Partes do estúdio inválidas.');

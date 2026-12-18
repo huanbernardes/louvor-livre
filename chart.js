@@ -8,6 +8,26 @@ function parse(data){
  return text.trimEnd().split('\n');
 }
 function shift(chord,d,key){if(!d)return chord;const scale=key.includes('b')||key==='F'?flat:sharp;return chord.replace(/(^|\/)([A-G][#b]?)/g,(_,prefix,n)=>prefix+scale[(idx(n)+d+12)%12])}
+function simplifyChord(chord){
+ const match=/^([A-G][#b]?)(.*?)(\/[A-G][#b]?)?$/.exec(chord);if(!match)return chord;
+ const [,root,quality,bass='']=match;
+ if(!chordPattern.test(chord))return chord;
+ if((quality.match(/\(/g)||[]).length!==(quality.match(/\)/g)||[]).length)return chord;
+ let simple='';
+ if(/^(?:m|min)/.test(quality)&&!/^maj/.test(quality))simple=/b5/.test(quality)?'dim':'m';
+ else if(/^(?:dim|º|°|ø)/.test(quality))simple=quality.match(/^(?:dim|º|°|ø)/)[0];
+ else if(/^(?:aug|\+)/.test(quality))simple=quality.match(/^(?:aug|\+)/)[0];
+ const suspended=quality.match(/sus[24]?/);if(suspended)simple+=suspended[0];
+ // Acordes com quinta alterada não são convertidos para uma tríade maior por engano.
+ if(/[#b]5/.test(quality)&&simple!=='dim')return chord;
+ return root+simple+bass;
+}
+function simplifiedArrangement(data){
+ const pre=/<(?:b|strong)\b/i.test(data.pre)?data.pre:encodeChart(data.pre);
+ return {key:data.key,pre:pre.replace(/<(b|strong)\b[^>]*>([^<]+)<\/\1>/gi,(_,tag,chord)=>{
+  const simple=simplifyChord(chord);return '<b>'+simple+'</b>'+' '.repeat(Math.max(0,chord.length-simple.length));
+ }),simplifiedFrom:'main'};
+}
 function playingKey(song){
  const sounding=song.target||song.versions[song.version].key;
  if(!sounding||!song.capo)return sounding;

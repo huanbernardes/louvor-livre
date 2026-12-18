@@ -121,6 +121,7 @@ function Catalog({model}) {
   <Header title={local?'Minha biblioteca':favorites?'Favoritos':'Louvores'} detail={local?'Suas cifras e faixas de ensaio.':'Encontre a música que você quer ensaiar.'}>
    {local&&model.canEdit&&<button type="button" className="appPrimary primary" onClick={model.createSong}><Icon name="plus"/>Adicionar</button>}
   </Header>
+  {local&&model.canEdit&&<button type="button" className="appPrimary primary" onClick={model.importCifralize}>Buscar e importar do Cifralize</button>}
   <nav className="appPageTabs" aria-label="Coleção de músicas"><a href="#louvores" aria-current={!local&&!favorites?'page':undefined}>Todos</a><a href="#favoritos" aria-current={favorites?'page':undefined}>Favoritos</a><a href="#musicas" aria-current={local?'page':undefined}>Biblioteca</a></nav>
   <label className="appSearch"><Icon name="search"/><input type="search" placeholder="Buscar música, artista ou tom" aria-label="Buscar música, artista ou tom" value={query} onChange={event=>filter(event.target.value,kind)}/></label>
   <div className="appFilterRow" role="group" aria-label="Filtrar conteúdo">{[['all','Todas'],['chart','Cifra no app'],['reference','Links externos']].map(([value,label])=><button key={value} type="button" aria-pressed={kind===value} onClick={()=>filter(query,value)}>{label}</button>)}</div>

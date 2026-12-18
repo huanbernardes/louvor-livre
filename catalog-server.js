@@ -54,6 +54,7 @@ export async function catalogRequest({route, method, request, database, transact
  }
  if(action==='publish' && method==='POST') {
   const data=await body();
+  if(data.privateChartSource||(database.bands||[]).some(band=>band.state?.songs.some(song=>song.id===data.id&&song.privateChartSource)))reject(403,'Esta cifra está restrita ao uso interno da igreja.');
   const validText=(value,max)=>typeof value==='string' && value.length<=max;
   if(!idPattern.test(data.id)||typeof data.id!=='string'||!validText(data.title,250)||!data.title.trim()||!validText(data.artist,250)||!validText(data.chart,700000)||!validText(data.key,8)||!Array.isArray(data.tracks)||data.tracks.length>128) reject(400,'Música inválida.');
   const tracks=[];

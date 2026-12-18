@@ -110,13 +110,13 @@ function render(){
  if(typeof stopCommunity==='function')stopCommunity();
  stopLessonAudio();stopMusicPractice();
  stopRehearsalScroll();const [page,id,index]=query();const active=['sequencia','medley','montar-medley','medley-palco'].includes(page)?'cultos':['publicada','palco'].includes(page)?'louvores':['aprender','livros'].includes(page)?'ajustes':labels[page]?page:'inicio',s=music(id),p=plan(id);
- document.body.classList.toggle('stage',page==='palco');document.querySelectorAll('nav a').forEach(a=>{const on=a.hash==='#'+active;a.classList.toggle('active',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+ document.body.classList.remove('stage');document.querySelectorAll('nav a').forEach(a=>{const on=a.hash==='#'+active;a.classList.toggle('active',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
  $('crumb').textContent=labels[active]+(typeof bandSession!=='undefined'&&bandSession?' · '+bandSession.band.name:'');document.title=(s?.title||p?.title||labels[active])+' · Louvor Livre';
  if(['medley','montar-medley'].includes(page))reactMedleyPage(p);
  else if(page==='medley-palco'&&p)legacyReactPage(()=>medleyPage(p));
  else if(page==='sequencia')legacyReactPage(()=>personalPlaylistPage(id));
  else if(page==='publicada')publicSongPage(id);
- else if(page==='palco'&&(s||p?.items.length))legacyReactPage(()=>stagePage(s,p,Number(index)||0));
+ else if(page==='palco'&&(s||p?.items.length))stagePage(s,p,Number(index)||0);
  else if(active==='musicas'&&s)mountSongScreen(s);
  else if(['inicio','visao','louvores','musicas','favoritos','cultos','equipe','ajustes'].includes(active))reactAppPage(active,p);
  else if(active==='estudio')legacyReactPage(()=>studioPage(s||db.songs[0]));

@@ -9,6 +9,8 @@
  --song-font:Inter,"Segoe UI",Arial,sans-serif;--song-mono:"Courier New",monospace;
  --song-clear:transparent;--song-selected:var(--ui-blue-soft);
 }
+.songSequence{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;flex-wrap:wrap}
+.songSequence span{flex:1;min-width:120px;text-align:center}
 html[data-theme=dark]{--song-action:#9dc2ff;--song-action-ink:#101c30}
 html,body{overflow-x:clip}
 @media screen {
