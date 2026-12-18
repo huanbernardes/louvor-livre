@@ -121,6 +121,8 @@ function render(){
  else if(page==='palco'&&(s||p?.items.length))stagePage(s,p,Number(index)||0);
  else if(active==='musicas'&&s)mountSongScreen(s);
  else if(['inicio','visao','louvores','musicas','favoritos','cultos','equipe','ajustes'].includes(active))reactAppPage(active,p);
+ else if(active==='estudio'&&!bandSession&&!id)churchPage('home',undefined,{filter:'audio',fallback:()=>legacyReactPage(()=>studioPage(db.songs[0]))});
+ else if(active==='estudio'&&!bandSession&&id)sharedStudioPage(id,s);
  else if(active==='estudio')legacyReactPage(()=>studioPage(s||db.songs[0]));
  else if(active==='imprimir')legacyReactPage(()=>printStudio());
  else if(active==='ajuda')legacyReactPage(()=>helpPage());

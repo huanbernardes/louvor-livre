@@ -20,6 +20,11 @@ test('church link reads full arrangements without login, exposes no administrati
  const detail=await (await call('/song/song')).json();
  assert.equal(detail.chart,'C    G\nTexto de teste & ensaio');assert.equal(detail.alternative.chart,'C\nTexto de teste');assert.equal(detail.capo,2);
  assert.equal(detail.privateChartSource.scope,'church-private');assert.deepEqual(detail.tracks.map(t=>t.hash),['track']);
+ const studio=await (await call('/studio/song','GET','home')).json();
+ assert.equal(studio.song.title,source.title);assert.equal(studio.song.versions.main.pre,source.versions.main.pre);
+ assert.equal(studio.song.versions.main.bandNotes,undefined);assert.equal(studio.song.bandNotes,undefined);
+ assert.deepEqual(studio.records.map(r=>r.id),['track']);assert.equal(JSON.stringify(studio).includes('original.audio'),false);
+ assert.equal(studio.records[0].owner,undefined);assert.equal((await call('/studio/other-song','GET','home')).status,404);
  for(const word of ['never-expose','orientação interna','escala privada','Pessoa privada','mensagem privada','original.audio','owner'])assert.equal(JSON.stringify(detail).includes(word),false);
  assert.equal((await call('/audio/track')).status,302);
  for(const route of ['/song/other-song','/audio/other-track','/audio/pending','/audio/vocal','/audio/sample','/state'])assert.equal((await call(route)).status,404);

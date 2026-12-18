@@ -1,3 +1,4 @@
+import {voiceGuideState} from './dist/server/validate.js';
 import {randomBytes} from 'node:crypto';
 import {parseFragment} from 'parse5';
 import {readFile} from 'node:fs/promises';
@@ -32,6 +33,18 @@ export async function churchRequest({route,request,database,storage,directory}){
  if(action==='song'){
   const song=band.state.songs.find(s=>s.id===id);
   return song?json(readerSong(song,tracks(id))):json({error:'Música indisponível.'},404);
+ }
+ if(action==='studio'){
+  const source=band.state.songs.find(s=>s.id===id);if(!source)return json({error:'Música indisponível.'},404);
+  const available=tracks(id),ids=new Set(available.map(t=>t.hash));
+  const song={id:source.id,title:source.title,artist:source.artist,path:'',tag:source.tag||'',version:source.version,target:source.target,capo:source.capo||0,versions:Object.fromEntries(Object.entries(source.versions).map(([v,chart])=>[v,{key:chart.key,pre:chart.pre}])),studio:{sections:source.studio?.sections||[]}};
+  for(const key of ['bpm','cover','albumTitle'])if(source[key]!==undefined)song[key]=source[key];
+  if(source.studio?.package)song.studio.package={...source.studio.package,tracks:source.studio.package.tracks.filter(t=>ids.has(t.id))};
+  if(song.studio.package&&!song.studio.package.tracks.length)delete song.studio.package;
+  if(source.studio?.grid)song.studio.grid=source.studio.grid;
+  if(source.studio?.guide?.renderId&&ids.has(source.studio.guide.renderId))song.studio.guide=source.studio.guide;
+  const records=available.map(t=>{const media=database.media.find(m=>m.id===t.hash);return {id:t.hash,name:t.name,purpose:media.purpose||'',approved:true,...(media.edits?{edits:media.edits}:{})}});
+  return json({song,records,guideValid:voiceGuideState(source,database.media.filter(m=>m.bandId===band.id&&m.songId===id&&!m.pending)).valid,songs:band.state.songs.map(s=>({id:s.id,title:s.title}))});
  }
  if(action==='audio'){
   const media=database.media.find(m=>m.id===id&&m.bandId===band.id);

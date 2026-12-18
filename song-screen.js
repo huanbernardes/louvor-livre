@@ -49,7 +49,7 @@ function mountSongScreen(original, published = false, context = {}) {
   chromaticKeys:base=>sharp.map(key=>key+(base.endsWith('m')?'m':'')),
   noteName(key){const names=['Dó','Dó sustenido','Ré','Mi bemol','Mi','Fá','Fá sustenido','Sol','Lá bemol','Lá','Si bemol','Si'];return key?names[idx(key)]+(key.endsWith('m')?' menor':''):''},
   duration:songDuration(original)?studioTime(songDuration(original)):'',
-  playbackRoute:!published&&!video?('#estudio/'+original.id):'',
+  playbackRoute:context.churchToken==='home'&&original.tracks?.length?'#estudio/'+original.id:!published&&!video?('#estudio/'+original.id):'',
   openPlayback(){location.hash='estudio/'+original.id},
   async share(){
    const url=published?location.href:original.youtube||location.href;
@@ -58,6 +58,7 @@ function mountSongScreen(original, published = false, context = {}) {
    await navigator.clipboard.writeText(url);
   },
   mountPlayback(element){
+   if(context.churchToken==='home'&&original.tracks?.length)makeLink(element,'Abrir estúdio multitrack','#estudio/'+original.id);
    if(video&&!(published&&(original.tracks||[]).length)){
     const frame=document.createElement('iframe');frame.src='https://www.youtube-nocookie.com/embed/'+video+'?autoplay=1';
     frame.title='Ouvir '+original.title;frame.allow='autoplay; encrypted-media; picture-in-picture';frame.allowFullscreen=true;

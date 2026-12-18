@@ -12,7 +12,7 @@ const shellVersion=createHash('sha256').update(page).digest('hex').slice(0,16);p
 await mkdir('dist/server',{recursive:true});
 // Reuse the same data validation in the browser and the self-hosted API.
 const storeSource=await readFile('store.js','utf8'),linksSource=await readFile('song-links.js','utf8');
-await writeFile('dist/server/validate.js',linksSource.slice(0,linksSource.indexOf('function hasChart'))+'\n'+await readFile('voice-guide-core.js','utf8')+'\n'+await readFile('package-core.js','utf8')+'\n'+storeSource.slice(0,storeSource.indexOf('let db,stored'))+'\n'+await readFile('audio-edit.js','utf8')+'\nexport {validate,validateAudioEdits,encodeChart};\n');
+await writeFile('dist/server/validate.js',linksSource.slice(0,linksSource.indexOf('function hasChart'))+'\n'+await readFile('voice-guide-core.js','utf8')+'\n'+await readFile('package-core.js','utf8')+'\n'+storeSource.slice(0,storeSource.indexOf('let db,stored'))+'\n'+await readFile('audio-edit.js','utf8')+'\nexport {validate,validateAudioEdits,encodeChart,voiceGuideState};\n');
 await writeFile('dist/server/index.js','const PAGE='+JSON.stringify(page)+';\n'+(await Promise.all(['guide-contract.js','guide-api.js','worker.js'].map(file=>readFile(file,'utf8')))).join('\n'));
 await writeFile('Louvor.html',page);
 await mkdir('dist/public',{recursive:true});

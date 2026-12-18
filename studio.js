@@ -1,9 +1,21 @@
-let studioSession=null,studioGeneration=0;
+let studioSession=null,studioGeneration=0,sharedStudio=null;
+const studioMusic=id=>sharedStudio?.song.id===id?sharedStudio.song:music(id);
+async function sharedStudioPage(id,fallback){
+ const generation=studioGeneration,owner=node('section','Carregando estúdio…','panel');main.replaceChildren(owner);
+ try{
+  const base='/api/band/church/home',response=await fetch(base+'/studio/'+encodeURIComponent(id),{cache:'no-store',credentials:'omit'}),data=await response.json();
+  if(!owner.isConnected||generation!==studioGeneration)return;
+  if(response.status===404&&fallback){legacyReactPage(()=>studioPage(fallback));return;}
+  if(!response.ok)throw Error(data.error||'Não foi possível abrir o estúdio.');
+  sharedStudio={...data,records:data.records.map(r=>({...r,shared:true,audioUrl:base+'/audio/'+encodeURIComponent(r.id)}))};
+  legacyReactPage(()=>studioPage(data.song));
+ }catch(error){if(owner.isConnected)owner.textContent=error.message;}
+}
 const studioTime=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
 function audioDatabase(){return new Promise((resolve,reject)=>{const req=indexedDB.open('louvor-livre-audio',1);req.onupgradeneeded=()=>req.result.createObjectStore('tracks',{keyPath:'id'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function localAudio(mode,operation){const connection=await audioDatabase();try{return await new Promise((resolve,reject)=>{const tx=connection.transaction('tracks',mode);const req=operation(tx.objectStore('tracks'));tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error||Error('Falha ao salvar áudio.'));tx.onerror=()=>reject(tx.error)})}finally{connection.close()}}
-async function studioTracks(songId){const records=bandSession?.offline?await offlineTracks(songId):bandSession?await bandApi('/media?songId='+encodeURIComponent(songId)):(await localAudio('readonly',s=>s.getAll())).filter(t=>t.songId===songId);return voiceGuideMedia(records,music(songId))}
-async function studioBlob(track){if(bandSession?.offline)return offlineBlob(track);if(track.blob)return track.blob;const answer=await fetch('/api/band/audio/'+track.id);if(!answer.ok)throw Error('Não foi possível carregar a faixa.');return answer.blob()}
+async function studioTracks(songId){if(sharedStudio?.song.id===songId)return sharedStudio.records;const records=bandSession?.offline?await offlineTracks(songId):bandSession?await bandApi('/media?songId='+encodeURIComponent(songId)):(await localAudio('readonly',s=>s.getAll())).filter(t=>t.songId===songId);return voiceGuideMedia(records,music(songId))}
+async function studioBlob(track){if(track.shared){const answer=await fetch(track.audioUrl,{credentials:'omit'});if(!answer.ok)throw Error('Não foi possível carregar a faixa.');return answer.blob()}if(bandSession?.offline)return offlineBlob(track);if(track.blob)return track.blob;const answer=await fetch('/api/band/audio/'+track.id);if(!answer.ok)throw Error('Não foi possível carregar a faixa.');return answer.blob()}
 function studioAudioLimit(online=Boolean(bandSession)){return online?(bandSession?.capabilities?.maximumAudioBytes||150*1024*1024):150*1024*1024}
 async function studioSave(track,online=Boolean(bandSession),deferSharing=false){
  const limit=studioAudioLimit(online);if(!track.blob?.size||track.blob.size>limit)throw Error('A faixa precisa ter áudio e no máximo '+Math.floor(limit/1000000)+' MB neste armazenamento.');
@@ -22,7 +34,7 @@ async function studioSave(track,online=Boolean(bandSession),deferSharing=false){
  }
  const body=new FormData();for(const key of ['songId','name','singer','vocal','purpose'])body.set(key,String(track[key]||''));body.set('audio',track.blob,track.name);return complete(await bandApi('/media',{method:'POST',body}));
 }
-function disposeStudio(){studioGeneration++;const current=studioSession;studioSession=null;if(!current)return;clearInterval(current.timer);current.detectionController?.abort();current.pitchController?.abort();current.exportController?.abort();current.guideCleanup?.();current.cleanup?.();if(current.recorder?.state==='recording')current.recorder.stop();current.stream?.getTracks().forEach(t=>t.stop());current.mixer.close().catch(()=>{})}
+function disposeStudio(){studioGeneration++;sharedStudio=null;const current=studioSession;studioSession=null;if(!current)return;clearInterval(current.timer);current.detectionController?.abort();current.pitchController?.abort();current.exportController?.abort();current.guideCleanup?.();current.cleanup?.();if(current.recorder?.state==='recording')current.recorder.stop();current.stream?.getTracks().forEach(t=>t.stop());current.mixer.close().catch(()=>{})}
 function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)}
 async function saveBandOrLocal(change){if(bandSession)return bandCommit(change);return commit(change)}
 async function studioUpdateEdits(record,edits){
@@ -32,7 +44,7 @@ async function studioUpdateEdits(record,edits){
   request.onsuccess=()=>{const current=request.result;if(!current||(current.editRevision||0)!==(record.editRevision||0)){failure=Error('Outra aba editou esta faixa. Atualize o estúdio.');tx.abort();return}store.put({...current,edits,editRevision:(current.editRevision||0)+1})};tx.oncomplete=()=>{record.edits=edits;record.editRevision=(record.editRevision||0)+1;resolve()};tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(failure||tx.error||Error('Não foi possível salvar a edição.'))})}finally{connection.close()}
 }
 
-function studioMayRemove(record,session){return !session?.offline&&(!session||session.role==='leader'||record.owner===session.user?.id)}
+function studioMayRemove(record,session){return !record.shared&&!session?.offline&&(!session||session.role==='leader'||record.owner===session.user?.id)}
 async function studioDeleteTrack(record,expected=bandSession){
  if(bandSession!==expected)throw Error('A conta mudou. Reabra o estúdio antes de remover.');
  if(!studioMayRemove(record,expected))throw Error('Somente o líder ou autor pode remover esta faixa.');
@@ -42,7 +54,7 @@ async function studioDeleteTrack(record,expected=bandSession){
 
 // Preserve playback of previously saved guides without exposing a manual guide editor.
 function refreshSavedStudioGuide(song,session){
- const mixer=session.mixer,state=voiceGuideState(music(song.id),session.mediaRecords||[]);
+ const mixer=session.mixer,shared=typeof sharedStudio!=='undefined'&&sharedStudio?.song.id===song.id,state=shared?{valid:sharedStudio.guideValid===true}:voiceGuideState(music(song.id),session.mediaRecords||[]);
  for(const track of mixer.tracks){const record=session.records.find(r=>r.id===track.id);if(record?.purpose==='guide-render'){if(!track.unavailable&&!state.valid&&mixer.playing)mixer.pause();track.unavailable=!state.valid;$('track-'+track.id)?.classList.toggle('guideNeedsReview',!state.valid)}}
  mixer.duration=Math.max(0,...mixer.tracks.filter(t=>!t.unavailable).map(t=>t.buffer.duration));mixer.offset=Math.min(mixer.offset,mixer.duration);if(mixer.loop&&mixer.loop.end>mixer.duration)mixer.loop=null;mixer.mix();
 }

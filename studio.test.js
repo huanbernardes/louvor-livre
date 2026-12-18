@@ -20,9 +20,10 @@ test('duas saídas preservam o click no retorno e restauram o pan no estéreo',(
  mixer.setSplitOutput(true);
  assert.deepEqual(piano.gain.edges,[[mixer.bandBus]]);
  assert.deepEqual(guide.gain.edges,[[mixer.cueBus]]);
- assert.deepEqual(mixer.bandBus.edges.map(edge=>edge[2]),[0,1]);
- assert.deepEqual(mixer.cueBus.edges.map(edge=>edge[2]),[1]);
+ assert.deepEqual(mixer.bandBus.edges.map(edge=>edge[2]),[1]);
+ assert.deepEqual(mixer.cueBus.edges.map(edge=>edge[2]),[0]);
  assert.equal(mixer.cueBus.channelCount,1);
+ mixer.clickGain=wire();mixer.setSplitOutput(true);assert.deepEqual(mixer.clickGain.edges,[[mixer.cueBus]]);
  mixer.setSplitOutput(false);
  assert.deepEqual(guide.gain.edges,[[guide.pan]]);assert.deepEqual(piano.gain.edges,[[piano.pan]]);
  context.destination.maxChannelCount=1;

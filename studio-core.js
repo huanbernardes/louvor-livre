@@ -18,7 +18,7 @@ class StudioMixer {
    const merger=this.context.createChannelMerger(2);
    const mono=()=>{const bus=this.context.createGain();bus.channelCount=1;bus.channelCountMode='explicit';return bus};
    this.bandBus=mono();this.cueBus=mono();
-   this.bandBus.connect(merger,0,0);this.bandBus.connect(merger,0,1);this.cueBus.connect(merger,0,1);
+   this.bandBus.connect(merger,0,1);this.cueBus.connect(merger,0,0);
    merger.connect(this.master);this.outputMerger=merger;
   }
   this.splitOutput=enabled;

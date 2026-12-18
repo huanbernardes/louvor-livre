@@ -28,9 +28,9 @@ async function studioPage(song){
 
  main.innerHTML=link(returnPlan?'Voltar ao repertório':'Voltar à biblioteca',returnPlan?'cultos/'+returnPlan.id:'musicas','back')+
  '<header class="studioHero"><span class="studioEyebrow">ESTÚDIO MULTITRACK</span>'+heading(song.title,[song.artist,'Tom '+(song.target||'—'),song.bpm?song.bpm+' BPM':'',song.studio?.package?.timeSignature||''].filter(Boolean).join(' · '),`<button data-song-details="${song.id}">Detalhes da música</button>` )+'</header>'+
- `<div class="studioTop"><button class="primary" data-import-package>Importar música</button><button id="stageView" aria-pressed="false">Foco na reprodução</button><button id="mixLock" aria-pressed="false">Bloquear mixagem</button><button id="studioOptions" aria-expanded="false">Mais opções</button><label class="studioSong">NO ESTÚDIO<select id="studioSong">${db.songs.map(s=>opt(s.id,s.title,song.id)).join('')}</select></label><label class="uploadButton">${icon('plus')} ${bandSession?'Enviar faixas e compartilhar':'Importar faixas neste aparelho'}<input id="audioFiles" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" multiple></label><button data-sample-bank>Sons de guia e click</button></div>
+ `<div class="studioTop"><button class="primary" data-import-package>Importar música</button><button id="stageView" aria-pressed="false">Foco na reprodução</button><button id="mixLock" aria-pressed="false">Bloquear mixagem</button><button id="studioOptions" aria-expanded="false">Mais opções</button><label class="studioSong">NO ESTÚDIO<select id="studioSong">${(sharedStudio?.songs||db.songs).map(s=>opt(s.id,s.title,song.id)).join('')}</select></label><label class="uploadButton">${icon('plus')} ${bandSession?'Enviar faixas e compartilhar':'Importar faixas neste aparelho'}<input id="audioFiles" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" multiple></label><button data-sample-bank>Sons de guia e click</button></div>
  <section class="audioWorkspace panel"><div class="studioSummary"><div class="studioTime"><output id="studioClock" aria-live="off">0:00</output><small id="studioDuration">TEMPO · 0:00</small></div><div class="studioCurrent"><span class="eyebrow">PARTE ATUAL</span><strong id="currentPart">Pronto para ensaiar</strong></div><span id="nextPart" class="stageUpcoming"></span><span id="trackCount" class="trackCount">0 faixas</span></div>
- <div class="studioOutput"><label>Saída de áudio <select id="studioOutput"><option value="stereo">Estéreo · ensaio</option><option value="split">Duas saídas · igreja e retorno</option></select></label><p id="studioRouting" role="status"></p><details class="outputCheck"><summary>Testar saídas</summary><p>Com a música pausada, toque em um canal para ouvir um sinal curto.</p><button id="checkBoth">Testar L/R</button> <button id="checkLeft">L · Esquerda</button> <button id="checkRight">R · Direita</button><output id="channelStatus" role="status"></output></details></div>
+ <div class="studioOutput"><label>Saída de áudio <select id="studioOutput"><option value="stereo">Estéreo · ensaio</option><option value="split">L · Retorno / R · PA</option></select></label><p id="studioRouting" role="status"></p><details class="outputCheck"><summary>Testar saídas</summary><p>Com a música pausada, toque em um canal para ouvir um sinal curto.</p><button id="checkBoth">Testar L/R</button> <button id="checkLeft">L · Esquerda</button> <button id="checkRight">R · Direita</button><output id="channelStatus" role="status"></output></details></div>
  <div class="timelineControls zoomControls"><button id="compactView" aria-pressed="false">Visão compacta</button><button id="zoomOut" aria-label="Diminuir zoom">−</button><output id="zoomLabel">100%</output><button id="zoomIn" aria-label="Aumentar zoom">+</button></div><div class="studioPitchTools"><label>Tom do áudio<select id="studioPitch">${Array.from({length:13},(_,i)=>i-6).map(n=>opt(n,n===0?'Original':(n>0?'+':'')+n+' semitons',0)).join('')}</select></label><button id="studioOriginal">Tom e velocidade originais</button><output id="studioPitchState" aria-live="polite"></output><span id="studioPitchProgress" role="status" hidden></span><button id="cancelPitch" hidden>Cancelar processamento</button></div><div class="stageTransport"><button id="prepareStage" hidden>Preparar palco sincronizado</button><label id="jumpModeLabel" hidden>Ir para a parte <select id="jumpMode"><option value="now">Agora</option><option value="bar">No próximo compasso</option></select></label><button id="sectionRepeat" hidden>Repetir esta parte</button><output id="stageStatus" role="status"></output></div><div id="studioParts" class="studioParts"></div><p class="studioNote" id="guideRecognition" hidden></p>
  <div id="studioLoading" class="studioLoading"><span>Preparando o estúdio…</span><progress id="studioLoadProgress" max="1" value="0" aria-label="Carregamento das faixas"></progress></div>
  <div class="timelineScroll" id="timelineScroll" tabindex="0" aria-label="Linha do tempo das faixas"><div class="timelineBoard" id="timelineBoard"><div class="timelineHeader"><div class="trackHeader">FAIXAS <span>Volume · Mudo · Solo</span></div><div id="timelineRuler" class="timelineLane timelineRuler"></div></div><div id="studioTracks"></div></div></div>
@@ -39,6 +39,7 @@ async function studioPage(song){
  <div class="transportBar"><div class="transportPlayback"><button id="studioStart" aria-label="Voltar ao início">${icon('rewind')}</button><button id="studioBack" aria-label="Voltar cinco segundos">−5s</button><button class="primary playControl" id="studioPlay" disabled aria-label="Tocar">${icon('play')}</button><button id="studioForward" aria-label="Avançar cinco segundos">+5s</button><button id="studioLoop" aria-pressed="false" aria-label="Repetir parte">${icon('repeat')}</button></div><input id="studioSeek" type="range" min="0" max="1" step=".01" value="0" aria-label="Posição da música"><label>Velocidade<select id="studioRate">${[.5,.75,1,1.25,1.5].map(n=>opt(n,n+'×',1)).join('')}</select></label><label class="masterControl">Saída<input id="studioMaster" type="range" min="0" max="1" step=".01" value=".85" aria-label="Volume geral"></label></div></section>
  <p id="studioError" class="error" role="status"></p><p class="studioNote">A guia e o click que vierem no pacote tocam junto com os instrumentos. Partes disponíveis no arquivo aparecem automaticamente acima das faixas.</p>
  <div class="studioFileActions"><button id="studioDownload">Baixar faixas</button></div>`;
+ if(sharedStudio){main.querySelector('.uploadButton').style.display='none';$('audioFiles').disabled=true;main.querySelector('[data-sample-bank]').style.display='none';main.querySelector('[data-song-details]').onclick=()=>location.hash='musicas/'+song.id;}
  $('studioSong').onchange=e=>location.hash='estudio/'+e.target.value;
  if(bandSession&&!bandSession.offline){const download=document.createElement('button');download.id='downloadOfflineSong';download.textContent='Baixar para ensaio offline';$('studioSong').closest('.studioTop').append(download);bindOfflineDownload(download,[song.id]);}
  const error=e=>{if(generation===studioGeneration&&$('studioError'))$('studioError').textContent=e.message||String(e)};
@@ -55,7 +56,7 @@ async function studioPage(song){
  const output=$('studioOutput'),routing=$('studioRouting');
  function describeOutput(){
   const privateTracks=session.records.filter(r=>mixer.tracks.find(t=>t.id===r.id)?.monitorOnly).map(r=>r.name);
-  routing.textContent=mixer.splitOutput?'Esquerda → Igreja: instrumentos e vozes. Direita → Retorno: mesma mistura'+(privateTracks.length?' + '+privateTracks.join(', '):'')+'. Ligue cada canal separadamente na mesa. Para ajustar o pan L/R no fone, selecione Estéreo.':'Os dois canais reproduzem a mistura de ensaio.';
+  routing.textContent=mixer.splitOutput?'L → Retorno: '+(privateTracks.length?privateTracks.join(', '):'nenhuma faixa selecionada')+'. R → PA: instrumentos e vozes. As faixas atribuídas ao retorno ficam fora do PA. Para usar pan no fone, selecione Estéreo.':'Os dois canais reproduzem a mistura de ensaio.';
   main.classList.toggle('splitStudio',Boolean(mixer.splitOutput));
  }
  let stopTone=null,testSequence=0;
@@ -82,8 +83,8 @@ async function studioPage(song){
   mixer.pause();
   try{mixer.setSplitOutput(output.value==='split');try{localStorage.setItem('louvor.studio.saida',output.value)}catch{}}
   catch(err){output.value=mixer.splitOutput?'split':'stereo';error(err)}
-  $('checkLeft').textContent=mixer.splitOutput?'L · Igreja':'L · Esquerda';
-  $('checkRight').textContent=mixer.splitOutput?'R · Retorno':'R · Direita';
+  $('checkLeft').textContent=mixer.splitOutput?'L · Retorno':'L · Esquerda';
+  $('checkRight').textContent=mixer.splitOutput?'R · PA':'R · Direita';
   describeOutput();
  }
  try{if(localStorage.getItem('louvor.studio.saida')==='split')output.value='split'}catch{}
@@ -117,7 +118,7 @@ async function studioPage(song){
  const preloadAbort=new AbortController();
  async function preloadNext(){
   if(!nextItem||!alive())return;
-  const next=music(nextItem.songId),label=$('nextEntry'),light=next.studio?.package?.playback==='stream';
+  const next=studioMusic(nextItem.songId),label=$('nextEntry'),light=next.studio?.package?.playback==='stream';
   const prefix=label.textContent+' · ';
   label.textContent=prefix+'Carregando faixas';
   try{
@@ -144,7 +145,7 @@ async function studioPage(song){
   }catch{if(alive()){if(standby)void standby.close();standby=null;label.textContent=prefix+'Confira as faixas'}}
  }
  let recognized=[];const speechController=new AbortController();
- const sections=()=>music(song.id)?.studio?.sections?.length?music(song.id).studio.sections:recognized;
+ const sections=()=>studioMusic(song.id)?.studio?.sections?.length?studioMusic(song.id).studio.sections:recognized;
  if(itemIndex>=0){
   $('studioSong').closest('label').remove();
   const panel=document.createElement('div');panel.className='stageSetlist';
@@ -152,7 +153,7 @@ async function studioPage(song){
   label.append('Repertório · '+(itemIndex+1)+' de '+returnPlan.items.length,select);
   for(const [i,item] of returnPlan.items.entries()){
    const route='estudio/'+item.songId+'/'+returnPlan.id+'/'+item.id;
-   select.add(new Option((i+1)+'. '+(music(item.songId)?.title||'Música'),route,false,i===itemIndex));
+   select.add(new Option((i+1)+'. '+(studioMusic(item.songId)?.title||'Música'),route,false,i===itemIndex));
   }
   const navigate=route=>{
    if(!alive()||!route)return;
@@ -169,7 +170,7 @@ async function studioPage(song){
   }
   panel.insertAdjacentHTML('beforeend',link('Abrir biblioteca','musicas','button'));
   $('studioParts').after(panel);
-  if(nextItem){const next=music(nextItem.songId),label=document.createElement('small');label.id='nextEntry';label.textContent='A seguir · '+next.title+' · Tom '+(nextItem.key||next.target||'—');panel.append(label)}
+  if(nextItem){const next=studioMusic(nextItem.songId),label=document.createElement('small');label.id='nextEntry';label.textContent='A seguir · '+next.title+' · Tom '+(nextItem.key||next.target||'—');panel.append(label)}
  }
  function barLength(){
   const meter=song.studio?.package?.timeSignature,parts=meter?.split('/').map(Number);
@@ -227,7 +228,7 @@ async function studioPage(song){
   clock();
  });
 
- const grid=()=>studioGrid({bpm:music(song.id)?.bpm||120,...music(song.id)?.studio?.grid});
+ const grid=()=>studioGrid({bpm:studioMusic(song.id)?.bpm||120,...studioMusic(song.id)?.studio?.grid});
  bindStudioPitch({session,alive,clock,run});
  session.refreshGuide=()=>refreshSavedStudioGuide(song,session);
  function showParts(){
@@ -349,12 +350,13 @@ async function studioPage(song){
   row.style.setProperty('--wave-color',trackColor(record.name));
   row.innerHTML=`<div class="trackStrip"><div class="trackName"><button class="trackMove" title="Arrastar faixa · ↑ ↓ para mover" aria-label="Mover ${esc(record.name)}. Use as setas para cima ou para baixo."><span aria-hidden="true">⠿</span><span class="trackOrdinal">${String(session.records.length).padStart(2,'0')}</span></button><strong title="${esc(record.name)}">${esc(record.name.replace(/\.(mp3|wav|m4a|ogg|flac)$/i,''))}</strong><details class="trackMenu"><summary aria-label="Opções da faixa ${esc(record.name)}">⋯</summary><div><button class="trackDownload">Baixar original</button></div></details>${removable?`<button class="trackRemove danger" aria-label="Remover faixa ${esc(record.name)}">Remover</button>`:''}</div>${record.vocal?`<small class="voiceLabel">${esc(record.vocal)} · ${esc(record.singer)} · ${record.approved?'Liberada':'Pendente'}</small>`:''}<div class="trackFader"><button class="trackMute" aria-label="Mudo: ${esc(record.name)}" aria-pressed="false">M</button><button class="trackSolo" aria-label="Solo: ${esc(record.name)}" aria-pressed="false">S</button><input class="trackVolume" type="range" min="0" max="1.5" step=".01" value=".8" aria-label="Volume: ${esc(record.name)}"><output>80%</output></div><label class="trackPan"><span class="panFace" aria-hidden="true"></span><span class="panEnds" aria-hidden="true">L　R</span><input type="range" min="-1" max="1" step=".01" value="0" aria-label="Pan de ${esc(record.name)}, esquerda ou direita"><output>Centro</output></label></div><div class="timelineLane waveLane" tabindex="0" role="group" aria-label="Posição na faixa ${esc(record.name)}"></div>`;
   $('studioTracks').append(row);bindTrackMove(row,record);const prefKey='louvor.mix.'+(bandSession?.band.id||'local')+'.'+song.id+'.'+record.id;let pref=record.portableMix||{};try{pref=JSON.parse(localStorage.getItem(prefKey))||pref}catch{}
-  function remember(){try{localStorage.setItem(prefKey,JSON.stringify({volume:track.volume,pan:track.pan.pan.value,mute:track.mute,solo:track.solo,pitchLocked:track.pitchLocked}))}catch{}}
+  function remember(){try{localStorage.setItem(prefKey,JSON.stringify({volume:track.volume,pan:track.pan.pan.value,mute:track.mute,solo:track.solo,pitchLocked:track.pitchLocked,monitorOnly:track.monitorOnly}))}catch{}}
   const packaged=song.studio?.package?.tracks?.find(t=>t.id===record.id);
   const detectedRole=packageFileInfo(packaged?.name||record.name).role;
-  track.monitorOnly=record.purpose==='guide-render'||[packaged?.role,detectedRole].some(role=>role==='guide'||role==='click');
-  const destination=document.createElement('small');destination.className='trackDestination';destination.textContent=track.monitorOnly?'Só no retorno':'Igreja e retorno';
+  track.monitorOnly=typeof pref.monitorOnly==='boolean'?pref.monitorOnly:record.purpose==='guide-render'||[packaged?.role,detectedRole].some(role=>role==='guide'||role==='click');
+  const destination=document.createElement('small');destination.className='trackDestination';destination.textContent=track.monitorOnly?'L · Retorno':'R · PA';
   row.querySelector('.trackName').after(destination);
+  const routeLabel=document.createElement('label');routeLabel.className='trackRoute';routeLabel.textContent='Canal L/R';const route=document.createElement('select');route.setAttribute('aria-label','Destino de '+record.name);route.innerHTML=opt('pa','R · PA',track.monitorOnly?'cue':'pa')+opt('cue','L · Retorno',track.monitorOnly?'cue':'pa');routeLabel.append(route);row.querySelector('.trackName').after(routeLabel);route.onchange=()=>{track.monitorOnly=route.value==='cue';destination.textContent=track.monitorOnly?'L · Retorno':'R · PA';mixer.routeTrack(track);describeOutput();remember()};
   mixer.routeTrack(track);describeOutput();
   track.volume=Number.isFinite(pref.volume)?Math.max(0,Math.min(1.5,pref.volume)):.8;track.pan.pan.value=Number.isFinite(pref.pan)?Math.max(-1,Math.min(1,pref.pan)):0;track.mute=Boolean(pref.mute);track.solo=Boolean(pref.solo);track.pitchLocked=track.monitorOnly||Boolean(pref.pitchLocked);row.querySelector('.trackVolume').value=track.volume;drawVolume();
   function drawVolume(){
