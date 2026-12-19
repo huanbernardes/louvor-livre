@@ -1,0 +1,34 @@
+@media screen{
+ html .workspace:has(.printStudio)>.top{display:none}
+ .printStudio,.studioControls,.printStudio .panel,.printStudio .studioFields{min-width:0;max-width:100%}
+ html .printStudio .panel{border-radius:16px}
+ .printStudio .panelhead{flex-wrap:wrap;gap:10px}
+ .printStudio .panelhead h2{min-width:0;overflow-wrap:anywhere}
+ .printStudio .studioFields label{display:grid;gap:8px}
+ html .printStudio .studioFields select{width:100%;min-width:0;max-width:100%;min-height:44px;font-size:16px}
+ .printStudio .printQueue li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start;cursor:default;padding:16px}
+ .printStudio .printQueue .name{min-width:0;max-width:100%}
+ .printStudio .printQueue .name strong{white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+ .printStudio .printQueue .name small{white-space:normal;overflow-wrap:anywhere;font-size:12px;line-height:1.6}
+ .printStudio .printQueue .queueNum{min-height:44px;display:grid;place-items:center;border-radius:9px;background:var(--ui-blue-soft);color:var(--ui-blue)}
+ .printStudio .queueBtns{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ html .printStudio .queueBtns button{width:100%;min-width:0;min-height:44px;padding:8px;font-size:12px;border:1px solid var(--ui-line);border-radius:9px}
+ html .printStudio .queueChart{max-width:100%;min-height:44px;white-space:normal;margin-top:10px}
+ html .printStudio .proofs #proofs{max-width:100%;max-height:75dvh;padding:16px;overflow:auto;overscroll-behavior:contain;background:var(--ui-soft);border-block:1px solid var(--ui-line)}
+ .printStudio .a4Sheet{max-width:100%;height:auto}
+ .printStudio .paperActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:16px;gap:10px}
+ html .printStudio .paperActions button{min-width:0;min-height:48px;white-space:normal}
+ .missingPrintCharts{overflow-wrap:anywhere}
+ @media(max-width:1050px){.printStudio{grid-template-columns:minmax(0,1fr)}}
+ @media(max-width:700px){
+  html main:has(.printStudio){padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+  html main:has(.printStudio) .head{padding:24px 20px;background:#14233e;border:1px solid #293d5d;border-radius:18px;color:#fff}
+  html main:has(.printStudio) .head h1{font-size:26px;color:#fff}html main:has(.printStudio) .head p{color:#bdcce3}
+  .printStudio #paperControls{grid-template-columns:minmax(0,1fr)}
+  .printStudio .panelhead{padding:18px 16px}
+  .printStudio .printQueue li{padding:14px;gap:10px}
+  .printStudio .paperActions{grid-template-columns:minmax(0,1fr)}
+  html .printStudio .proofs #proofs{max-height:none;overflow:visible}
+ }
+}
+@media print{#mobileNavigation{display:none!important}}

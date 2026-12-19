@@ -12,6 +12,7 @@ async function sharedPlansPage(id,itemId){
   const body=owner.querySelector('#sharedPlanBody');
   if(selected){
    const preparation=mountPlanMaterials(body,selected,()=>sharedPlansPage(id));
+   const print=node('a','Preparar impressão','button sharedPlanStart');print.href='#imprimir/'+selected.id;body.append(print);
    const first=selected.items.find(item=>item.audioCount>0);
    if(first){const begin=node('a','Abrir sequência de multitracks','button sharedPlanStart');begin.href='#estudio/'+first.songId+'/'+selected.id+'/'+first.id;body.append(begin);}
    const list=node('ol','','sharedPlanOrder');body.append(list);

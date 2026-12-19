@@ -20,21 +20,21 @@ function printOptions(songs,p){
   if(songs.length>8)notice('As primeiras oito músicas foram selecionadas. Você pode trocar a seleção.');
 }
 function queuedSongs(){
-  const p=plan(printPlanId);
-  queue=queue.filter(q=>music(q.id)&&(!q.itemId||p?.items.some(i=>i.id===q.itemId)));
+  const p=printProgram(printPlanId);
+  queue=queue.filter(q=>printMusic(q.id)&&(!q.itemId||p?.items.some(i=>i.id===q.itemId)));
   return queue.map(q=>{
     const item=p?.items.find(i=>i.id===q.itemId);
-    return item?{...forItem(item),printNote:item.note}:music(q.id);
+    return item?printItem(item):printMusic(q.id);
   });
 }
 function printStudio(){
-  const songs=queuedSongs(),available=db.songs.filter(s=>!queue.some(q=>q.id===s.id));
+  const songs=queuedSongs(),library=printLibrary||db,programs=library.plans.slice().sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)),available=library.songs.filter(s=>!queue.some(q=>q.id===s.id));
   main.innerHTML=heading('Imprimir repertório','Prepare as cifras na ordem em que a banda vai tocar.')+
   `<div class="printStudio"><div class="studioControls"><section class="panel"><div class="panelhead"><h2>Ordem das músicas</h2><strong class="count">${songs.length} / 8</strong></div><div class="studioFields">
-  ${db.plans.length?picker('Usar repertório de um encontro','fromPlan',opt('','Seleção avulsa',printPlanId)+sortedPlans().map(p=>opt(p.id,p.title+' · '+dateText(p.date),printPlanId)).join('')):''}
+  ${programs.length?picker('Usar repertório de um encontro','fromPlan',opt('','Seleção avulsa',printPlanId)+programs.map(p=>opt(p.id,p.title+' · '+dateText(p.date),printPlanId)).join('')):''}
   ${available.length&&songs.length<8?picker('Adicionar música','addPrint',opt('','Escolha na biblioteca','')+available.map(s=>opt(s.id,s.title+(s.artist?' · '+s.artist:''))).join('')):''}
-  ${!db.songs.length?btn('Cadastrar música','newSong','primary','plus'):''}</div>
-  <ol class="printQueue">${songs.map((s,i)=>`<li draggable="true" data-index="${i}"><span class="queueNum">${String(i+1).padStart(2,'0')}</span><span class="name"><strong>${esc(s.title)}</strong><small>${esc(clubViews[s.version])} · ${esc(hasChart(s)?chartInfo(s):'Só link · falta a cifra local')}</small><button type="button" class="queueChart" data-edit-print="${i}" aria-label="${hasChart(s)?'Editar':'Adicionar'} cifra de ${esc(s.title)} · ${esc(clubViews[s.version])}">${icon(hasChart(s)?'edit':'plus')}${hasChart(s)?'Editar cifra':'Adicionar cifra'}</button></span><span class="queueBtns">${[['up','Subir','↑',i===0],['down','Descer','↓',i===songs.length-1],['remove','Retirar','×',false]].map(([cmd,label,mark,disabled])=>`<button type="button" data-move="${cmd}" aria-label="${label} ${esc(s.title)}" ${disabled?'disabled':''}>${mark}</button>`).join('')}</span></li>`).join('')}</ol></section>
+  ${!library.songs.length?btn('Cadastrar música','newSong','primary','plus'):''}</div>
+  <ol class="printQueue">${songs.map((s,i)=>`<li draggable="true" data-index="${i}"><span class="queueNum">${String(i+1).padStart(2,'0')}</span><span class="name"><strong>${esc(s.title)}</strong><small>${esc(clubViews[s.version])} · ${esc(hasChart(s)?chartInfo(s):'Sem cifra · adicione o texto')}</small><button type="button" class="queueChart" data-edit-print="${i}" aria-label="${hasChart(s)?'Editar':'Adicionar'} cifra de ${esc(s.title)} · ${esc(clubViews[s.version])}">${icon(hasChart(s)?'edit':'plus')}${hasChart(s)?'Editar cifra':'Adicionar cifra'}</button></span><span class="queueBtns">${[['up','Subir','↑',i===0],['down','Descer','↓',i===songs.length-1],['remove','Retirar','×',false]].map(([cmd,label,mark,disabled])=>`<button type="button" data-move="${cmd}" aria-label="${label} ${esc(s.title)}" ${disabled?'disabled':''}>${mark} ${label}</button>`).join('')}</span></li>`).join('')}</ol></section>
   <section class="panel"><div class="panelhead"><h2>Folha A4</h2><small>Duas colunas</small></div><div class="studioFields" id="paperControls">
   ${picker('Tamanho da fonte','size',[8,9,10,11,12,13,14].map(n=>opt(String(n),n+' pt',paperSettings.size)).join(''))}
   ${picker('Conteúdo','mode',[['full','Letra e acordes'],['chords','Só acordes'],['lyrics','Só letra']].map(([k,v])=>opt(k,v,paperSettings.mode)).join(''))}
@@ -45,10 +45,10 @@ function printStudio(){
     savePrintDraft();
     currentSheets=layoutSheets(songs,paperSettings);
     $('sheetCount').textContent=currentSheets.length+' '+(currentSheets.length===1?'folha':'folhas');
-    const missing=songs.filter(s=>!hasChart(s)),warning=$('missingPrintCharts');warning.hidden=!missing.length;warning.textContent=missing.length?'Faltam cifras locais: '+missing.map(s=>s.title+' ('+clubViews[s.version]+')').join(', ')+'. Essas músicas ainda não aparecem na prévia nem no PDF. Use Adicionar cifra na fila.':'';
+    const missing=songs.filter(s=>!hasChart(s)),warning=$('missingPrintCharts');warning.hidden=!missing.length;warning.textContent=missing.length?'Faltam cifras: '+missing.map(s=>s.title+' ('+clubViews[s.version]+')').join(', ')+'. Essas músicas ainda não aparecem na prévia nem no PDF. Use Adicionar cifra na fila.':'';
     $('proofs').replaceChildren(...currentSheets.map((rows,i)=>drawSheet(rows,i+1)));
     if(!songs.length)$('proofs').innerHTML=empty('Selecione a primeira música','A prévia aparece aqui conforme você monta o repertório.');
-    if(songs.length&&!currentSheets.length)$('proofs').innerHTML=empty('Falta a cifra local','Use Adicionar cifra na fila para colar o texto ou carregar um arquivo TXT/HTML.');
+    if(songs.length&&!currentSheets.length)$('proofs').innerHTML=empty('Falta a cifra','Use Adicionar cifra na fila para colar o texto ou carregar um arquivo TXT/HTML.');
     $('printNow').disabled=$('pdfNow').disabled=!currentSheets.length;
   }
   function move(from,to){if(from===to||from<0||to<0||to>=queue.length)return;queue.splice(to,0,queue.splice(from,1)[0]);printStudio()}
@@ -65,14 +65,14 @@ function printStudio(){
   list.ondragend=()=>{dragged=null};
   const add=main.querySelector('[name=addPrint]'), plans=main.querySelector('[name=fromPlan]');
   if(add)add.onchange=()=>{if(add.value&&queue.length<8){queue.push({id:add.value,itemId:''});printStudio()}};
-  if(plans)plans.onchange=()=>{const p=plan(plans.value);printOptions(p?p.items.map(forItem):[],p)};
+  if(plans)plans.onchange=()=>{const p=printProgram(plans.value);printOptions(p?p.items.map(printItem):[],p)};
   $('paperControls').onchange=e=>{paperSettings[e.target.name]=e.target.value;draw()};
   $('printNow').onclick=()=>window.print();
   $('pdfNow').onclick=async e=>{
     const button=e.currentTarget;button.disabled=true;
     try{
       const blob=await sheetPDF(currentSheets),url=URL.createObjectURL(blob),a=document.createElement('a');
-      a.href=url;a.download=(plan(printPlanId)?.title||'Repertório')+'.pdf';a.click();
+      a.href=url;a.download=(printProgram(printPlanId)?.title||'Repertório')+'.pdf';a.click();
       setTimeout(()=>URL.revokeObjectURL(url),30000);
     }catch{notice('Falha ao gerar o PDF. Use Imprimir e escolha Salvar como PDF.')}finally{button.disabled=false}
   };
@@ -80,6 +80,7 @@ function printStudio(){
 }
 function editPrintChart(index){
  const selected=queuedSongs()[index],entry=queue[index];if(!selected||!entry)return;
+ if(printLibrary){if(!['main','simple'].includes(selected.version)){notice('Edite esta versão na biblioteca de origem.');return}openChurchEditor(selected.id,{version:selected.version,lockVersion:true,title:'Cifra para imprimir',submit:'Salvar e voltar à prévia',onSaved:async()=>{await openPrintStudio();notice('Cifra salva. A prévia de impressão foi atualizada.')}});return}
  const original=music(selected.id),version=selected.version,existing=original.versions[version],entryId=JSON.stringify(entry),planId=printPlanId;
  let loading=false,selection=0;
  const el=form('Cifra para imprimir',`<p><strong>${esc(selected.title)}</strong> · ${esc(clubViews[version])}</p><p>A cifra será salva nesta versão da música. Sua seleção, ordem e tom do repertório serão mantidos.</p>`+
@@ -100,7 +101,7 @@ function editPrintChart(index){
    dialog.close();printStudio();notice('Cifra salva. A prévia A4 foi atualizada.');
    main.querySelector(`[data-edit-print="${index}"]`)?.focus();
   },'Salvar e voltar à prévia');
- const editor=chartEditor(el.elements.chart,existing),input=$('printChartFile'),active=()=>el.isConnected&&dialog.open;
+ el.classList.add('localSongEditor');const editor=chartEditor(el.elements.chart,existing),input=$('printChartFile'),active=()=>el.isConnected&&dialog.open;
  input.onchange=async e=>{
   const current=++selection,file=e.target.files[0];if(!file){loading=false;return}
   loading=true;

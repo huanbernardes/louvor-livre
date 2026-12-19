@@ -126,7 +126,7 @@ function render(){
  else if(active==='estudio'&&!bandSession&&!id)churchPage('home',undefined,{filter:'audio',fallback:()=>legacyReactPage(()=>studioPage(db.songs[0]))});
  else if(active==='estudio'&&!bandSession&&id)sharedStudioPage(id,s,{planId:query()[2],itemId:query()[3]});
  else if(active==='estudio')legacyReactPage(()=>studioPage(s||db.songs[0]));
- else if(active==='imprimir')legacyReactPage(()=>printStudio());
+ else if(active==='imprimir')openPrintStudio();
  else if(active==='ajuda')legacyReactPage(()=>helpPage());
  else reactAppPage('inicio');
  const connection=$('connectionPill');if(connection){connection.textContent=typeof bandSession!=='undefined'&&bandSession?bandSession.band.name+(bandSession.offline?' · Offline':''):'Neste navegador';connection.classList.toggle('connected',Boolean(typeof bandSession!=='undefined'&&bandSession))}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {validate} from './dist/server/validate.js';
-const store=await readFile(new URL('./store.js',import.meta.url),'utf8'),source=(await readFile(new URL('./print-studio.js',import.meta.url),'utf8')).split('function printGuide(')[0];
+const store=await readFile(new URL('./store.js',import.meta.url),'utf8'),source=await readFile(new URL('./print-source.js',import.meta.url),'utf8')+'\n'+(await readFile(new URL('./print-studio.js',import.meta.url),'utf8')).split('function printGuide(')[0];
 function fixture(){
  const linked={id:'linked',title:'Canto de teste',artist:'Exemplo',tag:'Abertura',path:'/exemplo/canto/',version:'guitar',target:'D',capo:2,versions:{main:{key:'',pre:''},guitar:{key:'D',pre:'<b>D</b>\nCifra da guitarra',bandNotes:[{id:'note',label:'Verso',occurrence:1,text:'Entrar suave'}]}}};
  const ready={id:'ready',title:'Outra música',artist:'Exemplo',tag:'',path:'',version:'main',target:'C',versions:{main:{key:'C',pre:'<b>C</b>\nCifra pronta'}}};
@@ -16,7 +16,7 @@ function harness(){
   $:id=>elements[id],dialog,notice:message=>messages.push(message),location:{hash:'#imprimir'},main:{querySelector:()=>({focus(){}})},
   parse:version=>version.pre.replace(/<b>/g,'\x01').replace(/<\/b>/g,'\x02').split('\n'),
   picker(label,name,value){fields[name]=value;return ''},selectKeys:value=>value,area(label,name,value){fields[name]=value;return ''},
-  form(title,html,onSave){if(form)form.isConnected=false;form={isConnected:true,elements:Object.fromEntries(Object.entries(fields).map(([name,value])=>[name,{value,dispatchEvent(){}}]))};fields={};callback=onSave;dialog.open=true;elements.printChartFile={value:'',files:[]};elements.formError={textContent:''};return form},
+  form(title,html,onSave){if(form)form.isConnected=false;form={isConnected:true,classList:{add(){}},elements:Object.fromEntries(Object.entries(fields).map(([name,value])=>[name,{value,dispatchEvent(){}}]))};fields={};callback=onSave;dialog.open=true;elements.printChartFile={value:'',files:[]};elements.formError={textContent:''};return form},
   chartEditor(input,existing){const start=input.value;return {value:()=>input.value===start?existing.pre:vm.runInContext('encodeChart(rawChart)',Object.assign(context,{rawChart:input.value}))}},
   saveContext(){const current=form;return ()=>current.isConnected&&dialog.open},
   async commit(change,active){if(failed||!active())return false;const next=structuredClone(context.db);change(next);validate(next);context.db=next;writes++;return true},
@@ -42,3 +42,11 @@ test('leitura pendente bloqueia salvar e nunca substitui texto digitado durante 
 test('fechar o editor ou escolher outro arquivo descarta resultados antigos',async()=>{const h=harness();h.open(1);let release;const first=h.choose({pending:new Promise(resolve=>release=resolve)});await h.choose({text:'C\nArquivo atual'});release('G\nArquivo antigo');await first;assert.equal(h.form.elements.chart.value,'C\nArquivo atual');h.form.elements.chart.value='';let closeRelease;const later=h.choose({pending:new Promise(resolve=>closeRelease=resolve)});h.dialog.close();closeRelease('D\nArquivo após fechar');await later;assert.equal(h.form.elements.chart.value,'');assert.equal(h.writes,0);assert.equal(h.refreshes,0)});
 test('fila alterada ou cifra vazia não grava nem apaga dados',async()=>{const h=harness();h.open(1);await assert.rejects(h.save({chart:'  '}),/Cole uma cifra/);h.run('queue.splice(1,1)');await assert.rejects(h.save({key:'C',chart:'C\nTexto'}),/fila de impressão mudou/);assert.equal(h.writes,0);assert.equal(h.dialog.open,true)});
 test('editar cifra existente sem mudar o texto preserva marcação e orientações',async()=>{const h=harness();h.open(2);const before=structuredClone(h.context.db.songs[0].versions.guitar);await h.save();assert.deepEqual(structuredClone(h.context.db.songs[0].versions.guitar),{...before,unknown:false});assert.equal(h.context.db.plans[0].items[1].key,'F#m')});
+
+test('shared print selection and editing use church charts without replacing or writing the local library',()=>{
+ const h=harness(),before=structuredClone(h.context.db);let editor;
+ h.context.openChurchEditor=(id,options)=>{editor={id,options}};
+ h.run('printLibrary={songs:[{id:"church-song",title:"Da igreja",version:"main",target:"D",capo:2,versions:{main:{key:"C",pre:"C"}}}],plans:[]};queue=[{id:"church-song",itemId:""}];printPlanId=""');
+ assert.equal(h.run('queuedSongs()[0].target'),'D');assert.equal(h.run('queuedSongs()[0].capo'),2);
+ h.open(0);assert.equal(editor.id,'church-song');assert.equal(editor.options.lockVersion,true);assert.equal(editor.options.version,'main');assert.equal(h.writes,0);assert.deepEqual(h.context.db,before);
+});

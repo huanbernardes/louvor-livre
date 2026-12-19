@@ -139,18 +139,19 @@ async function churchPage(token,id,options={}){
   search.oninput=draw;draw();document.title='Louvores da igreja · Louvor Livre';
  }catch(error){if(section.isConnected)section.replaceChildren(node('h1','Link da igreja'),node('p',error.message));}
 }
-async function openChurchEditor(id){
+async function openChurchEditor(id,options={}){
  try{
   const existing=id?await bandApi('/open-songs/'+encodeURIComponent(id)):null;
-  const version=existing?.version==='simple'?'simple':'main',arrangement=existing?.versions[version];
-  const el=form(existing?'Editar música e cifra':'Adicionar música',
+  const version=options.version|| (existing?.version==='simple'?'simple':'main'),arrangement=existing?.versions[version];
+  const el=form(options.title||(existing?'Editar música e cifra':'Adicionar música'),
    '<p class="churchEditorIntro">'+(existing?'As alterações ficam disponíveis para todos no Louvor.':'Adicione ao repertório da igreja. Todos poderão abrir pelo link principal.')+'</p><div class="churchEditorGrid">'+field('Título','title',existing?.title||'','required maxlength="250"')+field('Artista','artist',existing?.artist||'','maxlength="250"')+'</div><div class="churchEditorGrid churchEditorTuning">'+picker('Versão','version',opt('main','Principal',version)+opt('simple','Simplificada',version))+picker('Tom dos acordes','key',selectKeys(arrangement?.key||'',true))+field('Capotraste','capo',existing?.capo||0,'type="number" min="0" max="11" required')+'</div>'+area('Letra e acordes','chart',arrangement?.chart||'',680000,14)+'<p class="churchEditorHint">Mantenha os acordes na linha acima da letra. Os espaços e as quebras de linha serão preservados.</p>',
    async values=>{
     const active=()=>el.isConnected&&dialog.open;
     const result=await bandApi('/open-songs'+(id?'/'+encodeURIComponent(id):''),{method:id?'PATCH':'POST',body:{...values,capo:Number(values.capo),revision:existing?.revision}});
-    if(!active())return;dialog.close();location.hash='musicas/'+result.id;render();notice('Música salva para todos no Louvor.');
-   },'Salvar no Louvor');
+    if(!active())return;dialog.close();if(options.onSaved){await options.onSaved(result);return}location.hash='musicas/'+result.id;render();notice('Música salva para todos no Louvor.');
+   },options.submit||'Salvar no Louvor');
   el.classList.add('churchEditor');el.elements.chart.wrap='off';el.elements.chart.spellcheck=false;el.elements.chart.setAttribute('autocapitalize','off');el.elements.chart.setAttribute('autocorrect','off');let editingVersion=version;
+  if(options.lockVersion)el.elements.version.closest('label').hidden=true;
   el.elements.version.onchange=()=>{
    const next=existing?.versions[el.elements.version.value];
    if(el.elements.chart.value!==(existing?.versions[editingVersion]?.chart||'')&&el.elements.chart.value.trim()){el.elements.version.value=editingVersion;notice('Salve ou reabra a edição antes de trocar de versão.');return;}
