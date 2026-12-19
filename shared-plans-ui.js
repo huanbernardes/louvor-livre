@@ -1,7 +1,7 @@
 async function sharedPlansPage(id,itemId){
  const owner=node('section','Carregando repertórios…','sharedPlans');main.replaceChildren(owner);
  try{
-  const data=await bandApi('/open-plans'+(id?'/'+encodeURIComponent(id):''),{cache:'no-store'});if(!owner.isConnected)return;
+  const data=await bandApi('/open-plans'+(id?'/'+encodeURIComponent(id):''),{cache:'no-store'});if(!owner.isConnected)return;churchUploadsAvailable=true;
   if(id&&itemId){
    const index=data.plan.items.findIndex(i=>i.id===itemId);if(index<0)throw Error('Esta música saiu do repertório.');
    await churchPage('home',data.plan.items[index].songId,{back:{href:'#cultos/'+id,label:'Voltar ao repertório'},sharedPlan:{plan:data.plan,index}});return;
