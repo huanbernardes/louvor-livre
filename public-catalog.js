@@ -127,7 +127,7 @@ async function churchPage(token,id,options={}){
   if(options.filter==='audio'){section.querySelector('h1').textContent='O som da nossa igreja.';section.querySelector('.churchHeroCopy>p').textContent='Abra uma multitrack para ajustar o mix e preparar o próximo encontro.';section.querySelector('.churchLibraryHeading h2').textContent='Multitracks';}
   if(access?.offline)cultOfflineBanner(section,access.savedAt);
   const actions=section.querySelector('.churchHeroActions');
-  if(token==='home'&&!access?.offline){const add=node('button','+ Adicionar música','primary');add.onclick=()=>openChurchEditor();actions.append(add);}
+  if(token==='home'){const add=node('button','+ Adicionar música','primary');add.onclick=()=>openChurchEditor();actions.append(add);}
   if(churchUploadsAvailable){const upload=node('button','Enviar multitrack','churchUpload');upload.onclick=openPackageImport;actions.append(upload);}
   const search=section.querySelector('input'),count=section.querySelector('.churchCount'),list=section.querySelector('.churchGrid'),filters=section.querySelector('.churchFilters');let filter=options.filter||'all';
   const normalize=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
@@ -135,7 +135,7 @@ async function churchPage(token,id,options={}){
    const songs=data.songs.filter(s=>normalize(s.title+' '+s.artist).includes(normalize(search.value))&&(filter==='all'||filter==='audio'&&s.audioCount>0||filter==='chart'&&s.kind==='chart')).sort((a,b)=>a.title.localeCompare(b.title,'pt-BR'));
    list.replaceChildren();count.textContent=songs.length+(songs.length===1?' música':' músicas');
    for(const song of songs){const card=node('article','','churchSongCard'),row=node('a','','churchSongLink');row.href=collection+'/'+encodeURIComponent(song.id);const art=node('span',song.audioCount?'♫':'♩','churchSongArt');art.setAttribute('aria-hidden','true');const identity=node('span','','churchSongIdentity');identity.append(node('h3',song.title),node('p',song.artist||'Artista não informado'));row.append(art,identity);const foot=node('div','','churchSongFoot');if(song.audioCount&&token==='home'){const studio=node('a','Abrir estúdio','churchStudioLink');studio.href='#estudio/'+encodeURIComponent(song.id);foot.append(studio);}
-    foot.append(node('span',song.audioCount?'Multitrack · '+song.audioCount+' faixas':song.kind==='chart'?'Cifra disponível':'Áudio','churchSongType'));if(song.key)foot.append(node('span',song.key,'churchKey'));if(token==='home'&&!access?.offline){const edit=node('button','Editar','churchEdit');edit.setAttribute('aria-label','Editar '+song.title);edit.onclick=()=>openChurchEditor(song.id);foot.append(edit);}card.append(row,foot);list.append(card);}
+    foot.append(node('span',song.audioCount?'Multitrack · '+song.audioCount+' faixas':song.kind==='chart'?'Cifra disponível':'Áudio','churchSongType'));if(song.key)foot.append(node('span',song.key,'churchKey'));if(token==='home'){const edit=node('button','Editar','churchEdit');edit.setAttribute('aria-label','Editar '+song.title);edit.onclick=()=>openChurchEditor(song.id);foot.append(edit);}card.append(row,foot);list.append(card);}
    if(!songs.length)list.append(node('p','Nenhuma música encontrada. Tente outro título ou artista.','churchEmpty'));
    for(const button of filters.children)button.setAttribute('aria-pressed',String(button.dataset.filter===filter));
   }
@@ -145,15 +145,23 @@ async function churchPage(token,id,options={}){
 }
 async function openChurchEditor(id,options={}){
  try{
-  const existing=id?await bandApi('/open-songs/'+encodeURIComponent(id)):null;
+  const existing=id?(await cultRead('/open-song-sync/'+encodeURIComponent(id))).data:null;let saving=false;
   const version=options.version|| (existing?.version==='simple'?'simple':'main'),arrangement=existing?.versions[version];
   const el=form(options.title||(existing?'Editar música e cifra':'Adicionar música'),
-   '<p class="churchEditorIntro">'+(existing?'As alterações ficam disponíveis para todos no Louvor.':'Adicione ao repertório da igreja. Todos poderão abrir pelo link principal.')+'</p><div class="churchEditorGrid">'+field('Título','title',existing?.title||'','required maxlength="250"')+field('Artista','artist',existing?.artist||'','maxlength="250"')+'</div><div class="churchEditorGrid churchEditorTuning">'+picker('Versão','version',opt('main','Principal',version)+opt('simple','Simplificada',version))+picker('Tom dos acordes','key',selectKeys(arrangement?.key||'',true))+field('Capotraste','capo',existing?.capo||0,'type="number" min="0" max="11" required')+'</div>'+area('Letra e acordes','chart',arrangement?.chart||'',680000,14)+'<p class="churchEditorHint">Mantenha os acordes na linha acima da letra. Os espaços e as quebras de linha serão preservados.</p>',
+   '<p class="churchEditorIntro">'+'A música e a cifra ficam salvas primeiro neste aparelho e sincronizam quando houver conexão. As versões não editadas e os áudios são preservados.'+'</p><div class="churchEditorGrid">'+field('Título','title',existing?.title||'','required maxlength="250"')+field('Artista','artist',existing?.artist||'','maxlength="250"')+'</div><div class="churchEditorGrid churchEditorTuning">'+picker('Versão','version',opt('main','Principal',version)+opt('simple','Simplificada',version))+picker('Tom dos acordes','key',selectKeys(arrangement?.key||'',true))+field('Capotraste','capo',existing?.capo||0,'type="number" min="0" max="11" required')+'</div>'+area('Letra e acordes','chart',arrangement?.chart||'',680000,14)+'<p class="churchEditorHint">Mantenha os acordes na linha acima da letra. Os espaços e as quebras de linha serão preservados.</p>',
    async values=>{
-    const active=()=>el.isConnected&&dialog.open;
-    const result=await bandApi('/open-songs'+(id?'/'+encodeURIComponent(id):''),{method:id?'PATCH':'POST',body:{...values,capo:Number(values.capo),revision:existing?.revision}});
-    if(!active())return;dialog.close();if(options.onSaved){await options.onSaved(result);return}location.hash='musicas/'+result.id;render();notice('Música salva para todos no Louvor.');
-   },options.submit||'Salvar no Louvor');
+    await save(values,false);
+   },options.submit||'Salvar no Louvor',existing?'<button type="button" id="saveSongCopy">Salvar como nova</button>':'');
+  async function save(values,copy){
+   if(saving)return;saving=true;try{
+    const copyVersions=copy?{...existing.versions,[values.version]:{key:values.key,chart:values.chart}}:undefined;
+    const result=await cultSongSync.queue(copy?null:existing,{...values,capo:Number(values.capo),...(copy?{copyVersions,target:existing.target}:{} )});
+    if(!el.isConnected||!dialog.open)return;
+    if(options.onSaved){await cultSync.sync();dialog.close();if((await cultSync.list()).some(c=>c.songId===result.id)){notice('Cifra salva no aparelho. Resolva a sincronização antes de atualizar a impressão.');return;}await options.onSaved(result);return;}
+    dialog.close();location.hash='musicas/'+result.id;render();notice('Música e cifra salvas no aparelho. Acompanhe a sincronização no botão de ajustes.');
+   }finally{saving=false;}
+  }
+  if(existing)el.querySelector('#saveSongCopy').onclick=async()=>{if(!el.reportValidity())return;try{await save(Object.fromEntries(new FormData(el)),true)}catch(error){el.querySelector('#formError').textContent=error.message;}};
   el.classList.add('churchEditor');el.elements.chart.wrap='off';el.elements.chart.spellcheck=false;el.elements.chart.setAttribute('autocapitalize','off');el.elements.chart.setAttribute('autocorrect','off');let editingVersion=version;
   if(options.lockVersion)el.elements.version.closest('label').hidden=true;
   el.elements.version.onchange=()=>{

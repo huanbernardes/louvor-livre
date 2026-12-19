@@ -1,5 +1,6 @@
 function cultSettingTitle(change){return change.title+(change.kind==='track'?' · '+(change.trackName||change.trackId):'');}
 function cultSettingLabel(change,value=change.value){
+ if(change.kind==='song')return value.title+' · '+value.artist;
  if(change.kind==='plan')return value.title+' · '+dateText(value.date)+' · '+value.time+' · '+value.items.length+' músicas';
  if(change.kind==='tone')return 'Tom '+value;
  if(change.kind==='capo')return value?'Capotraste na '+value+'ª casa':'Sem capotraste';
@@ -33,26 +34,29 @@ async function openCultSyncDialog(){
    async function act(button,work){button.disabled=true;try{await work();if(active())await draw();}catch(error){if(active()){status.textContent=error.message;button.disabled=false;}}}
    for(const change of changes){
     const row=node('article','','cultSyncChange');row.append(node('h3',cultSettingTitle(change)));
-    if(change.kind==='plan')row.append(node('h4','Neste aparelho'),cultPlanPreview(change.value));else row.append(node('p','Neste aparelho: '+cultSettingLabel(change)));
+    if(change.kind==='song')row.append(node('h4','Neste aparelho'),cultSongPreview(change.value));else if(change.kind==='plan')row.append(node('h4','Neste aparelho'),cultPlanPreview(change.value));else row.append(node('p','Neste aparelho: '+cultSettingLabel(change)));
     const actions=node('div','','cultSyncActions');
     if(change.kind==='plan'){const open=node('a','Abrir minha versão','button');open.href='#cultos/'+change.songId;open.onclick=()=>{dialog.close();if(location.hash===open.hash)render()};actions.append(open);}
+    if(change.kind==='song'){const open=node('a','Abrir minha música','button');open.href='#musicas/'+change.songId;open.onclick=()=>{dialog.close();if(location.hash===open.hash)render()};actions.append(open);}
     if(change.state==='conflict'){
-     if(change.kind==='plan')row.append(node('h4','No site'),cultPlanPreview(change.remote));else row.append(node('p','No site: '+cultSettingLabel(change,change.remote)));
+     if(change.kind==='song')row.append(node('h4','No site'),cultSongPreview(change.remote));else if(change.kind==='plan')row.append(node('h4','No site'),cultPlanPreview(change.remote));else row.append(node('p','No site: '+cultSettingLabel(change,change.remote)));
      row.append(node('small','Outra pessoa alterou este item. Nenhuma das duas versões foi substituída.'));
      for(const [choice,label] of [['local','Usar meu ajuste'],['remote','Usar ajuste do site e guardar o meu']]){const button=node('button',label);button.type='button';button.onclick=()=>act(button,()=>cultSync.resolve(change.id,choice,change.opId));actions.append(button);}
     }else if(change.state==='blocked'){
      row.append(node('p',change.error));for(const [choice,label] of [['retry','Tentar novamente'],['remote','Guardar sem enviar']]){const button=node('button',label);button.type='button';button.onclick=()=>act(button,()=>cultSync.resolve(change.id,choice,change.opId));actions.append(button);}
-    }else row.append(node('small','Salvo neste aparelho · aguardando confirmação do site.'));
+    }else row.append(node('small',change.kind==='plan'&&changes.some(c=>c.kind==='song'&&c.baseRevision===null&&change.value.items.some(i=>i.songId===c.songId))?'Aguardando o envio das músicas novas deste repertório.':'Salvo neste aparelho · aguardando confirmação do site.'));
     if(change.kind==='plan'&&change.state!=='pending'){const copy=node('button','Salvar minha versão como novo repertório');copy.onclick=()=>act(copy,async()=>{await cultPlanSync.copy(change);await cultSync.resolve(change.id,'remote',change.opId)});actions.append(copy);}
+    if(change.kind==='song'&&change.state!=='pending'){const copy=node('button','Salvar minha versão como nova música');copy.onclick=()=>act(copy,async()=>{await cultSongSync.copy(change);await cultSync.resolve(change.id,'remote',change.opId)});actions.append(copy);}
     row.append(actions);owner.append(row);
    }
    if(!changes.length)owner.append(node('p','Nenhum ajuste pendente de sincronização.'));
-   if(archive.length){owner.append(node('h3','Seus ajustes guardados'));for(const change of archive.slice(0,limit)){const row=node('article','','cultSyncChange'),button=node('button','Reaplicar ajuste');button.type='button';button.onclick=()=>act(button,()=>cultSync.reapply(change.id));row.append(node('strong',cultSettingTitle(change)),change.kind==='plan'?cultPlanPreview(change.value):node('p',cultSettingLabel(change)),node('small',new Date(change.archivedAt).toLocaleString('pt-BR')),button);if(change.kind==='plan'){const copy=node('button','Criar novo repertório com esta versão');copy.onclick=()=>act(copy,()=>cultPlanSync.copy(change));row.append(copy);}owner.append(row);}if(archive.length>limit){const more=node('button','Mostrar mais ajustes guardados');more.onclick=()=>{limit+=20;void draw()};owner.append(more);}}
+   if(archive.length){owner.append(node('h3','Seus ajustes guardados'));for(const change of archive.slice(0,limit)){const row=node('article','','cultSyncChange'),button=node('button','Reaplicar ajuste');button.type='button';button.onclick=()=>act(button,()=>cultSync.reapply(change.id));row.append(node('strong',cultSettingTitle(change)),change.kind==='song'?cultSongPreview(change.value):change.kind==='plan'?cultPlanPreview(change.value):node('p',cultSettingLabel(change)),node('small',new Date(change.archivedAt).toLocaleString('pt-BR')),button);if(change.kind==='plan'){const copy=node('button','Criar novo repertório com esta versão');copy.onclick=()=>act(copy,()=>cultPlanSync.copy(change));row.append(copy);}if(change.kind==='song'){const copy=node('button','Criar nova música com esta versão');copy.onclick=()=>act(copy,()=>cultSongSync.copy(change));row.append(copy);}owner.append(row);}if(archive.length>limit){const more=node('button','Mostrar mais ajustes guardados');more.onclick=()=>{limit+=20;void draw()};owner.append(more);}}
   }catch(error){if(active())owner.replaceChildren(node('p',error.message));}
  }
  cultSyncDialogRefresh=()=>{if(active())void draw();else cultSyncDialogRefresh=null;};await draw();
 }
 function cultPlanPreview(value){const box=node('div','','cultPlanPreview'),list=node('ol');box.append(node('p',value.title+' · '+dateText(value.date)+' · '+value.time+' · '+value.type));for(const item of value.items)list.append(node('li',item.title||item.songId));box.append(list);return box;}
+function cultSongPreview(value){const box=node('div','','cultSongPreview');box.append(node('p',value.title+' · '+value.artist));for(const [id,v] of Object.entries(value.versions)){const details=node('details'),summary=node('summary',(id==='simple'?'Simplificada':id==='main'?'Principal':id)+' · '+(v.key||'Tom a definir'));details.append(summary,node('pre',v.chart));box.append(details);}return box;}
 window.addEventListener('louvor-sync-changed',refreshCultSyncStatus);
 window.addEventListener('online',()=>void cultSync.sync());
 window.addEventListener('focus',()=>void cultSync.sync());

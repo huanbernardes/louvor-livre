@@ -19,7 +19,7 @@ function youtubeId(raw){
  }catch{return ''}
 }
 function editSong(s,localVersion=s?.version){
- if(!bandSession&&churchUploadsAvailable)return openChurchEditor(s?.id);
+ if(!bandSession&&(churchUploadsAvailable||typeof cultSongSync!=='undefined'&&location.protocol!=='file:'))return openChurchEditor(s?.id);
  let cover=s?.cover||'',coverBusy=false,coverSequence=0;
  const d=s?.versions[localVersion],raw=d?parse(d).join('\n').replace(/[\x01\x02]/g,''):'';
  const startingView=(localVersion&&localVersion!==s?.version?localVersion:s?.clubView)||'main',startingLink=s?.path?clubUrl(s,startingView):'';

@@ -206,7 +206,7 @@ function mountSongScreen(original, published = false, context = {}) {
   mountActions(element){
    element.className='songActionList';
    if(published){
-   if(context.churchToken){if(context.churchToken==='home'&&!context.offline){const edit=node('button','Editar música e cifra');edit.onclick=()=>openChurchEditor(original.id);element.append(edit);}const print=node('button','Imprimir cifra');print.onclick=()=>printOptions([displayed]);element.append(print);}
+   if(context.churchToken){if(context.churchToken==='home'){const edit=node('button','Editar música e cifra');edit.onclick=()=>openChurchEditor(original.id);element.append(edit);}const print=node('button','Imprimir cifra');print.onclick=()=>printOptions([displayed]);element.append(print);}
    else{const add=node('button','Adicionar ao repertório');add.onclick=()=>addPublicToPlaylist(original);element.append(add);}
     const audio=(original.tracks||[]);for(const track of audio){const label=node('label',track.name),player=document.createElement('audio');player.controls=true;player.preload='none';player.src=(context.audioBase||catalogBase+'/audio/')+track.hash;label.append(player);element.append(label)}
    }else{

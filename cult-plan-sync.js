@@ -9,7 +9,8 @@ const cultPlanSync={
  },
  async localData(){
   const [bundles,drafts,catalog,changes]=await Promise.all([cultOffline.all(),cultSync.list('drafts'),cultSync.list('catalog'),cultSync.list()]);
-  const songs=[...new Map([...bundles.flatMap(b=>b.choices),...(catalog[0]?.songs||[])].map(s=>[s.id,s])).values()];
+  const extra=typeof cultSongSync!=='undefined'?await cultSongSync.localChoices():[];
+  const songs=[...new Map([...bundles.flatMap(b=>b.choices),...(catalog[0]?.songs||[]),...extra].map(s=>[s.id,s])).values()];
   const plans=new Map(bundles.map(b=>[b.id,{plan:b.plan,savedAt:b.savedAt}]));for(const draft of drafts)plans.set(draft.id,draft);
   for(const [id,view] of plans)plans.set(id,{...view,plan:this.project(view.plan,this.choicesFor(id,bundles,songs),view.plan.revision,view.plan.localEditToken)});
   for(const change of changes)if(change.kind==='plan')plans.set(change.songId,{plan:this.project(change.value,this.choicesFor(change.songId,bundles,songs),change.baseRevision,change.opId),savedAt:change.updatedAt});

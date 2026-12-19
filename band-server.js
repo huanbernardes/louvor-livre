@@ -7,6 +7,7 @@ import {churchLink,churchRequest} from './church-sharing.js';
 import {openImportRequest} from './open-import.js';
 import {openSongsRequest} from './open-songs.js';
 import {openPlansRequest} from './open-plans.js';
+import {cultSongRequest} from './cult-song-server.js';
 import {cultPlanRequest} from './cult-plan-server.js';
 import {cultSyncRequest} from './cult-sync-server.js';
 import {recoveryRequest} from './recovery-history.js';
@@ -43,6 +44,7 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
    if(route.startsWith('/open-import/')&&method==='POST')return await openImportRequest({route,request,body,database,transaction,storage,json,rateLimit});
    if(route==='/open-songs'||route.startsWith('/open-songs/'))return await openSongsRequest({route,method,body,database,transaction,json});
    if(route==='/open-plans'||route.startsWith('/open-plans/'))return await openPlansRequest({route,method,body,database,transaction,json});
+   if(route.startsWith('/open-song-sync/'))return await cultSongRequest({route,method,body,database,transaction,json});
    if(route.startsWith('/open-plan-sync/'))return await cultPlanRequest({route,method,body,transaction,json});
    if(route.startsWith('/open-sync/'))return await cultSyncRequest({route,method,body,transaction,json});
    if(route.startsWith('/open-history/'))return await recoveryRequest({route,method,body,database,transaction,json});

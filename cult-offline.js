@@ -1,6 +1,6 @@
 // Anonymous snapshots are separate from account downloads and the local library.
 const cultOffline={
- async database(){return new Promise((resolve,reject)=>{const request=indexedDB.open('louvor-cult-offline',3);request.onupgradeneeded=()=>{for(const name of ['plans','changes','archive','heads','drafts','catalog'])if(!request.result.objectStoreNames.contains(name))request.result.createObjectStore(name,{keyPath:'id'})};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)})},
+ async database(){return new Promise((resolve,reject)=>{const request=indexedDB.open('louvor-cult-offline',4);request.onupgradeneeded=()=>{for(const name of ['plans','changes','archive','heads','drafts','catalog','songDrafts'])if(!request.result.objectStoreNames.contains(name))request.result.createObjectStore(name,{keyPath:'id'})};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)})},
  async transaction(mode,work,signal){
   if(signal?.aborted)throw new DOMException('Preparação cancelada.','AbortError');
   const db=await this.database();try{return await new Promise((resolve,reject)=>{
@@ -16,6 +16,7 @@ const cultOffline={
  clear(){return this.transaction('readwrite',store=>store.clear())},
  async lookup(route,planId){const result=await this.rawLookup(route,planId);if(result&&typeof cultSync!=='undefined')result.data=await cultSync.overlay(route,result.data);return result;},
  async rawLookup(route,planId){
+  if(typeof cultSongSync!=='undefined'){const local=await cultSongSync.lookup(route,planId);if(local)return local;}
   if(typeof cultPlanSync!=='undefined'){const local=await cultPlanSync.lookup(route,planId);if(local)return local;}
   const bundles=(await this.all()).sort((a,b)=>b.savedAt-a.savedAt),parts=route.split('/'),kind=parts[1],id=parts[2];if(!bundles.length)return null;
   if(kind==='open-plans'){
@@ -54,8 +55,9 @@ async function cultOnline(route,signal){
  return response.json();
 }
 async function cultRead(route,{planId,signal}={}){
+ if(typeof cultSongSync!=='undefined'){const local=await cultSongSync.pendingRead(route,planId);if(local)return local;}
  if(typeof cultPlanSync!=='undefined'){const local=await cultPlanSync.pendingRead(route);if(local)return local;}
- try{if(navigator.onLine===false)throw new TypeError('Sem conexão');const data=await cultOnline(route,signal);if(typeof cultPlanSync!=='undefined'&&route.startsWith('/open-plans'))await cultPlanSync.remember(data).catch(()=>{});return {data:typeof cultSync!=='undefined'?await cultSync.overlay(route,data):data,offline:false};}
+ try{if(navigator.onLine===false)throw new TypeError('Sem conexão');const data=await cultOnline(route,signal);if(typeof cultSongSync!=='undefined')await cultSongSync.remember(route,data).catch(()=>{});if(typeof cultPlanSync!=='undefined'&&route.startsWith('/open-plans'))await cultPlanSync.remember(data).catch(()=>{});return {data:typeof cultSync!=='undefined'?await cultSync.overlay(route,data):data,offline:false};}
  catch(error){
   if(error.name==='AbortError'||error.status&&error.status<500)throw error;
   const cached=await cultOffline.lookup(route,planId).catch(()=>null);
