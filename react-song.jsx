@@ -83,7 +83,7 @@ function SongScreen({model}) {
       if(!await model.saveTone(version,value))return;
       stopTools();
       if(value===original&&tone&&tone!==original)setRemembered(tone);
-      setTone(value);setMessage(model.sharedTone?'Tom salvo para todos no Louvor.':'Tom salvo neste aparelho.');
+      setTone(value);setMessage(model.queuedSettings?'Tom salvo no aparelho. Acompanhe a sincronização no botão de ajustes.':model.sharedTone?'Tom salvo para todos no Louvor.':'Tom salvo neste aparelho.');
     }catch(error){setMessage(error.message)}finally{setBusy(false)}
   }
   function stepTone(direction) {
@@ -102,7 +102,7 @@ function SongScreen({model}) {
   async function chooseCapo(value) {
     if(busy)return;
     setBusy(true);
-    try{if(await model.saveCapo(version,value)){stopTools();setCapo(value);setMessage(model.sharedTone?'Capotraste salvo para todos no Louvor.':'Capotraste salvo neste aparelho.')}}
+    try{if(await model.saveCapo(version,value)){stopTools();setCapo(value);setMessage(model.queuedSettings?'Capotraste salvo no aparelho. Acompanhe a sincronização no botão de ajustes.':model.sharedTone?'Capotraste salvo para todos no Louvor.':'Capotraste salvo neste aparelho.')}}
     catch(error){setMessage(error.message)}
     finally{setBusy(false)}
   }
@@ -176,7 +176,7 @@ function SongScreen({model}) {
           {!base&&<option value="">Defina o tom original</option>}
           {model.keys(base).map(key=><option key={key}>{key}</option>)}
         </select></label>
-        <p role="status">{message||(model.sharedTone?'O tom escolhido será salvo para todos que abrirem esta música.':'O tom escolhido fica salvo neste aparelho.')}</p>
+        <p role="status">{message||(model.queuedSettings?'O tom será guardado neste aparelho e sincronizado com o site quando houver conexão.':model.sharedTone?'O tom escolhido será salvo para todos que abrirem esta música.':'O tom escolhido fica salvo neste aparelho.')}</p>
       </>}
       {panel==='capo'&&<><label>Capotraste<select aria-label="Capotraste" disabled={busy} value={capo} onChange={event=>chooseCapo(Number(event.target.value))}>
         {Array.from({length:12},(_,index)=><option value={index} key={index}>{index?index+'ª casa':'Sem capotraste'}</option>)}

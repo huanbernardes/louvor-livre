@@ -110,6 +110,7 @@ function render(){
  if(typeof disposeStudio==='function')disposeStudio();
  if(typeof disposeCultPreparation==='function')disposeCultPreparation();
  if(typeof stopCommunity==='function')stopCommunity();
+ if(typeof refreshCultSyncStatus==='function'){void refreshCultSyncStatus();void cultSync.sync();}
  stopLessonAudio();stopMusicPractice();
  stopRehearsalScroll();const [page,id,index]=query();const active=['sequencia','medley','montar-medley','medley-palco'].includes(page)?'cultos':['publicada','palco'].includes(page)?'louvores':['aprender','livros'].includes(page)?'ajustes':labels[page]?page:'inicio',s=music(id),p=plan(id);
  document.body.classList.remove('stage');document.querySelectorAll('nav a').forEach(a=>{const on=a.hash==='#'+active;a.classList.toggle('active',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});

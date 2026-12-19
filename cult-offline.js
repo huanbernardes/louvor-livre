@@ -1,6 +1,6 @@
 // Anonymous snapshots are separate from account downloads and the local library.
 const cultOffline={
- async database(){return new Promise((resolve,reject)=>{const request=indexedDB.open('louvor-cult-offline',1);request.onupgradeneeded=()=>request.result.createObjectStore('plans',{keyPath:'id'});request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)})},
+ async database(){return new Promise((resolve,reject)=>{const request=indexedDB.open('louvor-cult-offline',2);request.onupgradeneeded=()=>{for(const name of ['plans','changes','archive','heads'])if(!request.result.objectStoreNames.contains(name))request.result.createObjectStore(name,{keyPath:'id'})};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)})},
  async transaction(mode,work,signal){
   if(signal?.aborted)throw new DOMException('Preparação cancelada.','AbortError');
   const db=await this.database();try{return await new Promise((resolve,reject)=>{
@@ -14,7 +14,8 @@ const cultOffline={
  all(){return this.transaction('readonly',store=>store.getAll())},
  save(bundle,signal){return this.transaction('readwrite',store=>store.put(bundle),signal)},
  clear(){return this.transaction('readwrite',store=>store.clear())},
- async lookup(route,planId){
+ async lookup(route,planId){const result=await this.rawLookup(route,planId);if(result&&typeof cultSync!=='undefined')result.data=await cultSync.overlay(route,result.data);return result;},
+ async rawLookup(route,planId){
   const bundles=(await this.all()).sort((a,b)=>b.savedAt-a.savedAt),parts=route.split('/'),kind=parts[1],id=parts[2];if(!bundles.length)return null;
   if(kind==='open-plans'){
    const selected=id?bundles.find(b=>b.id===id):null;if(id&&!selected)return null;
@@ -52,16 +53,16 @@ async function cultOnline(route,signal){
  return response.json();
 }
 async function cultRead(route,{planId,signal}={}){
- try{if(navigator.onLine===false)throw new TypeError('Sem conexão');return {data:await cultOnline(route,signal),offline:false};}
+ try{if(navigator.onLine===false)throw new TypeError('Sem conexão');const data=await cultOnline(route,signal);return {data:typeof cultSync!=='undefined'?await cultSync.overlay(route,data):data,offline:false};}
  catch(error){
   if(error.name==='AbortError'||error.status&&error.status<500)throw error;
   const cached=await cultOffline.lookup(route,planId).catch(()=>null);
   if(!cached)throw Error('Sem conexão e sem cópia preparada deste repertório no aparelho. Prepare com internet primeiro.');
-  return {...cached,offline:true};
+  return {...cached,data:typeof cultSync!=='undefined'?await cultSync.overlay(route,cached.data):cached.data,offline:true};
  }
 }
 function cultOfflineBanner(owner,savedAt){
- const banner=node('p','Sem internet · cópia preparada em '+new Date(savedAt).toLocaleString('pt-BR')+'. Tons, capos e mixagens da preparação. Ajustes durante o uso offline são temporários; prepare novamente com internet para atualizar.','offlineBanner');banner.setAttribute('role','status');owner.prepend(banner);
+ const banner=node('p','Cópia offline preparada em '+new Date(savedAt).toLocaleString('pt-BR')+'. Tons, capos e mixagens da preparação. Seus ajustes ficam salvos neste aparelho e serão sincronizados quando a conexão voltar e o Louvor estiver aberto.','offlineBanner');banner.setAttribute('role','status');owner.prepend(banner);
 }
 
 const cultManifestSignature=data=>JSON.stringify({song:data?.song,records:data?.records,guideValid:data?.guideValid});

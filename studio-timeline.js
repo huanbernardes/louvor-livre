@@ -58,10 +58,9 @@ async function studioPage(song){
  const output=$('studioOutput'),routing=$('studioRouting');
  let pendingMix=0,mixError='';
  async function saveMix(state,changes){
-  if(sharedStudio?.offline){const status=$('sharedMixStatus');status.hidden=false;status.textContent='Ajuste temporário neste uso offline. A cópia preparada mantém a mixagem salva.';return;}
   const status=$('sharedMixStatus');status.hidden=false;if(!pendingMix)mixError='';pendingMix++;status.textContent='Salvando mixagem para todos…';
-  try{await persistSharedMix(song.id,state,changes)}catch(e){mixError='Mixagem não salva: '+e.message}
-  finally{pendingMix--;if(alive()&&!pendingMix)status.textContent=mixError||'Mixagem salva para todos no Louvor.'}
+  try{await persistCultMix(song,state,changes)}catch(e){mixError='Mixagem não salva: '+e.message}
+  finally{pendingMix--;if(alive()&&!pendingMix)status.textContent=mixError||'Mixagem salva no aparelho. Acompanhe a sincronização no botão de ajustes.'}
  }
  function describeOutput(){
   const privateTracks=session.records.filter(r=>mixer.tracks.find(t=>t.id===r.id)?.monitorOnly).map(r=>r.name);

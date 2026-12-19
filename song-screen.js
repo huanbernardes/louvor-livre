@@ -39,7 +39,7 @@ function mountSongScreen(original, published = false, context = {}) {
  };
 
  const model={
-  title:original.title,artist:original.artist,bpm:original.bpm,version:initial,sharedTone,
+  title:original.title,artist:original.artist,bpm:original.bpm,version:initial,sharedTone,queuedSettings:context.churchToken==='home',
   normalVersion,simplifiedVersion:arrangements[simplifiedVersion]?simplifiedVersion:null,
   rehearsalNote:context.item?.note||'',
   tone:getTone(initial),capo:savedCapo(initial),
@@ -119,7 +119,7 @@ function mountSongScreen(original, published = false, context = {}) {
   keys:base=>allKeys.filter(k=>k.endsWith('m')===base.endsWith('m')),
   remembered:version=>sharedTone?'':readPersonalTone(preference(version)+'.saved',arrangements[version].key),
   async saveTone(version,tone){
-   if(sharedTone&&context.offline){original.target=tone;current.target=tone;notice('Tom temporário neste uso offline. A cópia preparada continua com o tom salvo.');return true;}
+   if(context.churchToken==='home'){await cultSync.queue({songId:original.id,title:original.title,kind:'tone',base:original.target||original.key||arrangements[version].key,value:tone});original.target=tone;current.target=tone;notice('Tom salvo no aparelho. Acompanhe a sincronização no botão de ajustes.');return true;}
    if(sharedTone){const result=await bandApi('/open-songs/'+encodeURIComponent(original.id)+'/tone',{method:'PATCH',body:{tone,expectedTone:original.target||original.key||''}});original.target=result.tone;current.target=result.tone;return true;}
    const previous=readPersonalTone(preference(version),arrangements[version].key);
    if(tone===arrangements[version].key&&previous&&previous!==tone){
@@ -128,7 +128,7 @@ function mountSongScreen(original, published = false, context = {}) {
    return savePersonalTone(preference(version),tone);
   },
   async saveCapo(version,value){
-   if(sharedTone&&context.offline){original.capo=value;current.capo=value;notice('Capotraste temporário neste uso offline. A cópia preparada continua com o capo salvo.');return true;}
+   if(context.churchToken==='home'){await cultSync.queue({songId:original.id,title:original.title,kind:'capo',base:original.capo||0,value});original.capo=value;current.capo=value;notice('Capotraste salvo no aparelho. Acompanhe a sincronização no botão de ajustes.');return true;}
    if(sharedTone){const result=await bandApi('/open-songs/'+encodeURIComponent(original.id)+'/capo',{method:'PATCH',body:{capo:value,expectedCapo:original.capo||0}});original.capo=result.capo;current.capo=result.capo;return true;}
    const saved=published||bandSession?savePersonalTone(preference(version)+'.capo',String(value)):
     await commit(next=>next.songs.find(s=>s.id===original.id).capo=value,()=>host.isConnected);
