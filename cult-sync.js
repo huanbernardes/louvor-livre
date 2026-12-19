@@ -2,8 +2,8 @@ const cultSync={
  running:null,
  async tx(work){
   const db=await cultOffline.database();try{return await new Promise((resolve,reject)=>{
-   const names=['plans','changes','heads','archive','drafts','catalog','songDrafts'],tx=db.transaction(names,'readwrite'),stores=Object.fromEntries(names.map(n=>[n,tx.objectStore(n)])),data={};let left=6,result;
-   for(const name of ['plans','changes','heads','drafts','catalog','songDrafts']){const request=stores[name].getAll();request.onsuccess=()=>{data[name]=request.result;if(!--left)try{result=work(data,stores)}catch(error){result=error;tx.abort()}};}
+   const names=['plans','changes','heads','archive','drafts','catalog','songDrafts','printSources'],tx=db.transaction(names,'readwrite'),stores=Object.fromEntries(names.map(n=>[n,tx.objectStore(n)])),data={};let left=7,result;
+   for(const name of ['plans','changes','heads','drafts','catalog','songDrafts','printSources']){const request=stores[name].getAll();request.onsuccess=()=>{data[name]=request.result;if(!--left)try{result=work(data,stores)}catch(error){result=error;tx.abort()}};}
    tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(result instanceof Error?result:tx.error||Error('Não foi possível salvar o ajuste no aparelho.'));tx.onerror=()=>{};
   })}finally{db.close()}
  },
@@ -32,7 +32,7 @@ const cultSync={
    }
    if(sent.kind==='song'){cultSongSync.accept(data,stores,sent,result);return;}
    if(sent.kind==='plan'){cultPlanSync.accept(data,stores,sent,result);return;}
-   const accepted={...sent,value:result.value};
+   const accepted={...sent,value:result.value,serverRevision:result.serverRevision};
    for(const bundle of data.plans){cultUpdateBundle(bundle,accepted,result.revision);stores.plans.put(bundle);}
    if(typeof cultPlanSync!=='undefined')cultPlanSync.acceptSetting(data,stores,accepted,result.revision);if(typeof cultSongSync!=='undefined')cultSongSync.acceptSetting(data,stores,accepted);
    stores.heads.put({id:sent.id,value:result.value,revision:result.revision});
@@ -52,7 +52,7 @@ const cultSync={
     stores.archive.put({...current,id:crypto.randomUUID(),archivedAt:Date.now()});
     if(current.state==='conflict'){
      for(const bundle of data.plans){cultUpdateBundle(bundle,{...current,value:current.remote},current.remoteRevision);stores.plans.put(bundle);}
-     if(typeof cultPlanSync!=='undefined')cultPlanSync.acceptSetting(data,stores,{...current,value:current.remote});if(typeof cultSongSync!=='undefined')cultSongSync.acceptSetting(data,stores,{...current,value:current.remote});
+     if(typeof cultPlanSync!=='undefined')cultPlanSync.acceptSetting(data,stores,{...current,value:current.remote});if(typeof cultSongSync!=='undefined')cultSongSync.acceptSetting(data,stores,{...current,value:current.remote,serverRevision:current.remoteServerRevision});
      stores.heads.put({id:current.id,value:current.remote,revision:current.remoteRevision});
     }
     stores.changes.delete(id);

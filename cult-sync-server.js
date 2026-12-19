@@ -20,7 +20,7 @@ export async function cultSyncRequest({route,method,body,transaction,json}){
   const media=kind==='track'?next.media.find(r=>r.id===trackId):null;
   const current=kind==='tone'?(song.target||song.versions[song.version].key||''):kind==='capo'?(song.capo||0):kind==='output'?snapshot.output:record.mix;
   const revision=kind==='output'?(song.studio?.outputRevision||0):kind==='track'?(media.mixRevision||0):undefined;
-  if(!same(current,value)&&(!same(current,base)||revision!==undefined&&revision!==baseRevision))return {status:'conflict',remote:current,revision};
+  if(!same(current,value)&&(!same(current,base)||revision!==undefined&&revision!==baseRevision))return {status:'conflict',remote:current,revision,serverRevision:band.revision};
   if(!same(current,value)){
    recordRecovery(band,snapshot?'mixes':'songs',songId,snapshot||chartSnapshot(song),'Antes de sincronizar ajuste offline');
    if(kind==='tone')song.target=value;
@@ -29,7 +29,7 @@ export async function cultSyncRequest({route,method,body,transaction,json}){
    else{media.sharedMix=structuredClone(value);media.mixRevision=revision+1;}
    band.revision++;
   }
-  const result={status:'applied',value,revision:kind==='output'?(song.studio?.outputRevision||0):kind==='track'?(media.mixRevision||0):undefined};
+  const result={status:'applied',value,revision:kind==='output'?(song.studio?.outputRevision||0):kind==='track'?(media.mixRevision||0):undefined,serverRevision:band.revision};
   (band.syncReceipts||=[]).push({id:opId,fingerprint,result});band.syncReceipts=band.syncReceipts.slice(-1000);
   return result;
  }));

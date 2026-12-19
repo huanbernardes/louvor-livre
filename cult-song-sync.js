@@ -10,7 +10,7 @@ const cultSongSync={
  async editor(id){
   const saved=(await cultSync.list('songDrafts')).find(s=>s.id===id);if(saved?.editor)return saved.editor;
   const bundles=(await cultOffline.all()).sort((a,b)=>b.savedAt-a.savedAt),full=bundles.flatMap(b=>b.songs).find(s=>s.id===id);
-  const reader=full?.reader||saved?.reader;if(reader)return this.editorFromReader(reader);return null;
+  const reader=full?.reader||saved?.reader;if(reader)return this.editorFromReader(reader);if(typeof cultPrint!=='undefined')return cultPrint.editor(id);return null;
  },
  async remember(route,value){
   if((route==='/church/home'||route.startsWith('/church/home/')||route.startsWith('/open-song-sync/'))&&typeof offlineEnsureShell==='function'&&!this.shell)this.shell=offlineEnsureShell().catch(()=>{this.shell=null});
@@ -95,7 +95,8 @@ const cultSongSync={
    for(const plan of data.plan?[data.plan]:data.plans||[])for(const item of plan.items)if(item.songId===id){item.title=editor.title;item.artist=editor.artist;if(item.materials){item.materials.chart=this.choice(editor).materials.chart;item.materials.complete=item.materials.chart.ready&&item.materials.key.ready&&item.materials.capo.ready&&item.materials.audio.ready;}}
   }
  },
- acceptEditor(data,stores,editor){
+ acceptEditor(data,stores,editor,serverRevision){
+  if(typeof cultPrint!=='undefined')cultPrint.acceptEditor(data,stores,editor,serverRevision);
   const record=data.songDrafts.find(s=>s.id===editor.id)||{id:editor.id};record.editor=editor;record.reader=this.reader(editor,record.reader);record.studio=this.studio(editor,record.studio);record.savedAt=Date.now();stores.songDrafts.put(record);
   for(const bundle of data.plans){const full=bundle.songs.find(s=>s.id===editor.id);if(full){full.reader=this.reader(editor,full.reader);full.studio=this.studio(editor,full.studio);}this.overlay(['','open-plans'],{plan:bundle.plan,songs:bundle.choices},{songId:editor.id,kind:'song',base:editor,baseRevision:editor.revision,value:editor,changedFields:[],changedVersions:[]});stores.plans.put(bundle);}
   for(const draft of data.drafts){for(const item of draft.plan.items)if(item.songId===editor.id){item.title=editor.title;item.artist=editor.artist;}stores.drafts.put(draft);}
@@ -103,13 +104,13 @@ const cultSongSync={
  },
  accept(data,stores,sent,result){
   const current=data.changes.find(c=>c.id===sent.id),head=data.heads.find(h=>h.id===sent.id);if(head?.serverRevision>result.serverRevision){if(current?.opId===sent.opId)stores.changes.delete(sent.id);return;}
-  this.acceptEditor(data,stores,result.value);stores.heads.put({id:sent.id,value:result.value,revision:result.revision,serverRevision:result.serverRevision,opId:sent.opId});
+  this.acceptEditor(data,stores,result.value,result.serverRevision);stores.heads.put({id:sent.id,value:result.value,revision:result.revision,serverRevision:result.serverRevision,opId:sent.opId});
   if(current?.opId===sent.opId)stores.changes.delete(sent.id);else if(current&&current.baseRevision===sent.baseRevision)stores.changes.put({...current,base:cultSongValue(result.value),baseRevision:result.revision});
  },
- acceptSetting(data,stores,change){for(const record of data.songDrafts)if(record.id===change.songId){if(record.editor){if(change.kind==='tone')record.editor.target=change.value;if(change.kind==='capo')record.editor.capo=change.value;}if(record.reader)cultOverlaySetting(['','church','home','song',record.id],record.reader,change);if(record.studio)cultOverlaySetting(['','church','home','studio',record.id],record.studio,change);stores.songDrafts.put(record);}},
+ acceptSetting(data,stores,change){if(typeof cultPrint!=='undefined')cultPrint.acceptSetting(data,stores,change);for(const record of data.songDrafts)if(record.id===change.songId){if(record.editor){if(change.kind==='tone')record.editor.target=change.value;if(change.kind==='capo')record.editor.capo=change.value;}if(record.reader)cultOverlaySetting(['','church','home','song',record.id],record.reader,change);if(record.studio)cultOverlaySetting(['','church','home','studio',record.id],record.studio,change);stores.songDrafts.put(record);}},
  resolveIn(data,stores,current,choice){
   if(choice==='local'){if(current.state!=='conflict')throw Error('Confira o conflito antes de escolher.');stores.changes.put({...current,base:cultSongValue(current.remote),baseRevision:current.remoteRevision,state:'pending',opId:crypto.randomUUID()});}
-  else if(choice==='remote'){stores.archive.put({...current,id:crypto.randomUUID(),archivedAt:Date.now()});if(current.state==='conflict'){this.acceptEditor(data,stores,current.remote);stores.heads.put({id:current.id,value:current.remote,revision:current.remoteRevision,serverRevision:current.remoteServerRevision,opId:crypto.randomUUID()});}else stores.songDrafts.delete(current.songId);stores.changes.delete(current.id);}
+  else if(choice==='remote'){stores.archive.put({...current,id:crypto.randomUUID(),archivedAt:Date.now()});if(current.state==='conflict'){this.acceptEditor(data,stores,current.remote,current.remoteServerRevision);stores.heads.put({id:current.id,value:current.remote,revision:current.remoteRevision,serverRevision:current.remoteServerRevision,opId:crypto.randomUUID()});}else stores.songDrafts.delete(current.songId);stores.changes.delete(current.id);}
   else if(choice==='retry')stores.changes.put({...current,state:'pending'});
  },
  async reapply(saved){const editor=await cultOnline('/open-song-sync/'+encodeURIComponent(saved.songId)),version=saved.changedVersions[0]||editor.version;return this.queue(editor,{title:saved.changedFields.includes('title')?saved.value.title:editor.title,artist:saved.changedFields.includes('artist')?saved.value.artist:editor.artist,capo:saved.changedFields.includes('capo')?saved.value.capo:editor.capo,version,...(saved.value.versions[version]||editor.versions[version]),applyVersions:Object.fromEntries(saved.changedVersions.map(id=>[id,saved.value.versions[id]]))});},

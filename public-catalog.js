@@ -157,7 +157,7 @@ async function openChurchEditor(id,options={}){
     const copyVersions=copy?{...existing.versions,[values.version]:{key:values.key,chart:values.chart}}:undefined;
     const result=await cultSongSync.queue(copy?null:existing,{...values,capo:Number(values.capo),...(copy?{copyVersions,target:existing.target}:{} )});
     if(!el.isConnected||!dialog.open)return;
-    if(options.onSaved){await cultSync.sync();dialog.close();if((await cultSync.list()).some(c=>c.songId===result.id)){notice('Cifra salva no aparelho. Resolva a sincronização antes de atualizar a impressão.');return;}await options.onSaved(result);return;}
+    if(options.onSaved){dialog.close();await options.onSaved(result);return;}
     dialog.close();location.hash='musicas/'+result.id;render();notice('Música e cifra salvas no aparelho. Acompanhe a sincronização no botão de ajustes.');
    }finally{saving=false;}
   }

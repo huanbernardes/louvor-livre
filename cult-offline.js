@@ -1,6 +1,6 @@
 // Anonymous snapshots are separate from account downloads and the local library.
 const cultOffline={
- async database(){return new Promise((resolve,reject)=>{const request=indexedDB.open('louvor-cult-offline',4);request.onupgradeneeded=()=>{for(const name of ['plans','changes','archive','heads','drafts','catalog','songDrafts'])if(!request.result.objectStoreNames.contains(name))request.result.createObjectStore(name,{keyPath:'id'})};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)})},
+ async database(){return new Promise((resolve,reject)=>{const request=indexedDB.open('louvor-cult-offline',5);request.onupgradeneeded=()=>{for(const name of ['plans','changes','archive','heads','drafts','catalog','songDrafts','printSources'])if(!request.result.objectStoreNames.contains(name))request.result.createObjectStore(name,{keyPath:'id'})};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)})},
  async transaction(mode,work,signal){
   if(signal?.aborted)throw new DOMException('Preparação cancelada.','AbortError');
   const db=await this.database();try{return await new Promise((resolve,reject)=>{
