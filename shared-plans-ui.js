@@ -78,9 +78,17 @@ function openSharedPlanEditor(plan,songs){
   const list=el.querySelector('#sharedPlanDraft');list.replaceChildren();el.querySelector('#sharedPlanDraftCount').textContent=items.length+' músicas na sequência';
   for(const [index,item] of items.entries()){
    const row=node('li'),song=lookup.get(item.songId);row.append(node('span',String(index+1).padStart(2,'0'),'sharedPlanNumber'),node('strong',song?.title||'Música indisponível'));
+   const actions=node('div','','sharedPlanDraftActions');actions.setAttribute('role','group');actions.setAttribute('aria-label','Organizar '+(song?.title||'música'));
    for(const [label,symbol,delta] of [['Subir','↑',-1],['Descer','↓',1],['Retirar','×',0]]){
-    const button=node('button',symbol);button.type='button';button.setAttribute('aria-label',label+' '+(song?.title||'música')+' · posição '+(index+1));button.disabled=delta!==0&&!items[index+delta];button.onclick=()=>{if(delta)[items[index],items[index+delta]]=[items[index+delta],items[index]];else items.splice(index,1);draw()};row.append(button);
+    const button=node('button',symbol+' '+label);button.type='button';button.dataset.direction=String(delta);button.setAttribute('aria-label',label+' '+(song?.title||'música')+' · posição '+(index+1));button.disabled=delta!==0&&!items[index+delta];
+    button.onclick=()=>{
+     if(delta)[items[index],items[index+delta]]=[items[index+delta],items[index]];else items.splice(index,1);draw();
+     const nextRow=list.children[delta?index+delta:Math.min(index,items.length-1)],same=nextRow?.querySelector('[data-direction="'+delta+'"]');
+     const next=same&&!same.disabled?same:nextRow?.querySelector('button:not(:disabled)');(next||el.querySelector('#sharedPlanAdd')).focus({preventScroll:true});
+     el.querySelector('#sharedPlanDraftCount').textContent=items.length+' músicas na sequência · '+(delta?'Ordem atualizada.':'Música retirada do repertório.');
+    };actions.append(button);
    }
+   row.append(actions);
    list.append(row);
   }
   if(!items.length)list.append(node('li','Adicione uma música para começar.','sharedPlanDraftEmpty'));

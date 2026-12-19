@@ -60,6 +60,8 @@
  .sharedPlanDraft li:not(.sharedPlanDraftEmpty){display:flex;align-items:center;gap:8px;padding:12px;background:var(--ui-soft);border:1px solid var(--ui-line);border-radius:12px}
  .sharedPlanDraft strong{font-size:13px;flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.4}
  html .sharedPlanDraft button{flex:none;min-width:38px;min-height:40px;padding:7px;border-radius:8px;font-size:17px;box-shadow:none;background-image:none}
+ .sharedPlanDraftActions{display:flex;gap:6px;flex:none}
+ html .sharedPlanDraftActions button{font-size:12px;min-height:44px;white-space:nowrap}
  .sharedPlanDraftEmpty{padding:20px;color:var(--ui-muted);font-size:13px;text-align:center;border:1px dashed var(--ui-line);border-radius:12px}
  .sharedPlanEditor .formfoot{margin-top:24px;padding-top:20px;border-top:1px solid var(--ui-line)}
  @media(max-width:650px){
@@ -71,8 +73,21 @@
   .sharedPlanChecks{padding:0 14px 16px}.sharedPlanOrder>li:has(.sharedPlanStudio) .sharedPlanChecks{padding-top:16px;padding-bottom:0}
   .sharedPlanOrder>li:has(.sharedPlanStudio){grid-template-columns:1fr;padding:0 0 16px;gap:0}.sharedPlanStudio{justify-self:start;margin-left:18px}
   .sharedStudioSequence{grid-template-columns:1fr 1fr;padding:16px;gap:12px}.sharedStudioSequence>div,.sharedStudioSequence>select{grid-column:1/-1}
-  dialog:has(.sharedPlanEditor){padding:18px;width:calc(100vw - 20px)}.sharedPlanAdd{align-items:stretch;flex-direction:column}
-  .sharedPlanDraft li:not(.sharedPlanDraftEmpty){gap:6px;padding:10px}.sharedPlanDraft .sharedPlanNumber{width:28px;font-size:11px}
-  html .sharedPlanDraft button{min-width:32px;min-height:40px;padding:5px}.sharedPlanDraft strong{font-size:12px}
+  html dialog:has(.sharedPlanEditor){padding:0;width:calc(100vw - 20px);max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overscroll-behavior:contain}
+  html dialog:has(.sharedPlanEditor) .dialogtop{position:sticky;top:0;z-index:3;background:var(--ui-panel);padding:16px;gap:12px}
+  html dialog:has(.sharedPlanEditor) .dialogtop h2{min-width:0;overflow-wrap:anywhere;font-size:20px}
+  html dialog:has(.sharedPlanEditor) .dialogtop button{flex:none;min-width:44px;min-height:44px}
+  html dialog:has(.sharedPlanEditor) #dialogBody{padding:16px}
+  .sharedPlanEditor{min-width:0;margin:0}.sharedPlanEditor label,.sharedPlanEditor .churchEditorGrid{min-width:0}
+  html .sharedPlanEditor :is(input,select){font-size:16px;min-width:0;max-width:100%;min-height:44px}
+  .sharedPlanAdd{align-items:stretch;flex-direction:column}.sharedPlanAdd button{width:100%;white-space:normal}
+  .sharedPlanDraft li:not(.sharedPlanDraftEmpty){display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;padding:12px;align-items:start}
+  .sharedPlanDraft .sharedPlanNumber{width:32px;font-size:12px}
+  .sharedPlanDraft strong{font-size:14px;line-height:1.5;min-width:0}
+  .sharedPlanDraftActions{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0}
+  html .sharedPlanDraftActions button{min-width:0;width:100%;min-height:44px;padding:8px 4px;font-size:12px}
+  .sharedPlanEditor .formfoot{display:grid;grid-template-columns:minmax(0,1fr);position:sticky;bottom:-16px;z-index:2;background:var(--ui-panel);margin:0;padding:14px 0 0;gap:8px}
+  .sharedPlanEditor .formfoot button{width:100%;min-height:44px}
+  .sharedPlanEditor .formfoot button.primary{grid-row:1}
  }
 }
