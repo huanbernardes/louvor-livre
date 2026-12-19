@@ -2,8 +2,8 @@ const cultSync={
  running:null,
  async tx(work){
   const db=await cultOffline.database();try{return await new Promise((resolve,reject)=>{
-   const names=['plans','changes','heads','archive'],tx=db.transaction(names,'readwrite'),stores=Object.fromEntries(names.map(n=>[n,tx.objectStore(n)])),data={};let left=3,result;
-   for(const name of ['plans','changes','heads']){const request=stores[name].getAll();request.onsuccess=()=>{data[name]=request.result;if(!--left)try{result=work(data,stores)}catch(error){result=error;tx.abort()}};}
+   const names=['plans','changes','heads','archive','drafts','catalog'],tx=db.transaction(names,'readwrite'),stores=Object.fromEntries(names.map(n=>[n,tx.objectStore(n)])),data={};let left=5,result;
+   for(const name of ['plans','changes','heads','drafts','catalog']){const request=stores[name].getAll();request.onsuccess=()=>{data[name]=request.result;if(!--left)try{result=work(data,stores)}catch(error){result=error;tx.abort()}};}
    tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(result instanceof Error?result:tx.error||Error('Não foi possível salvar o ajuste no aparelho.'));tx.onerror=()=>{};
   })}finally{db.close()}
  },
@@ -28,18 +28,21 @@ const cultSync={
   await this.tx((data,stores)=>{
    const current=data.changes.find(c=>c.id===sent.id);
    if(result.status==='conflict'){
-    if(current?.opId===sent.opId)stores.changes.put({...current,state:'conflict',remote:result.remote,remoteRevision:result.revision});return;
+    if(current?.opId===sent.opId)stores.changes.put({...current,state:'conflict',remote:result.remote,remoteRevision:result.revision,remoteServerRevision:result.serverRevision});return;
    }
+   if(sent.kind==='plan'){cultPlanSync.accept(data,stores,sent,result);return;}
    const accepted={...sent,value:result.value};
    for(const bundle of data.plans){cultUpdateBundle(bundle,accepted,result.revision);stores.plans.put(bundle);}
+   if(typeof cultPlanSync!=='undefined')cultPlanSync.acceptSetting(data,stores,accepted,result.revision);
    stores.heads.put({id:sent.id,value:result.value,revision:result.revision});
    if(current?.opId===sent.opId)stores.changes.delete(sent.id);
    else if(current&&cultSettingEqual(current.base,sent.base)&&current.baseRevision===sent.baseRevision)stores.changes.put({...current,base:result.value,baseRevision:result.revision});
-  });this.changed();
+  });this.changed();if(sent.kind==='plan'&&result.status==='applied'&&typeof window!=='undefined')window.dispatchEvent(new CustomEvent('louvor-plan-synced',{detail:{id:sent.songId}}));
  },
  async resolve(id,choice,expectedOpId){
   await this.tx((data,stores)=>{
    const current=data.changes.find(c=>c.id===id);if(!current)return;if(expectedOpId&&current.opId!==expectedOpId)throw Error('Este ajuste mudou em outra aba. Confira a pendência novamente.');
+   if(current.kind==='plan'){cultPlanSync.resolveIn(data,stores,current,choice);return;}
    if(choice==='local'){
     if(current.state!=='conflict')throw Error('Atualize a pendência antes de escolher.');
     stores.changes.put({...current,base:current.remote,baseRevision:current.remoteRevision,state:'pending',opId:crypto.randomUUID()});
@@ -47,6 +50,7 @@ const cultSync={
     stores.archive.put({...current,id:crypto.randomUUID(),archivedAt:Date.now()});
     if(current.state==='conflict'){
      for(const bundle of data.plans){cultUpdateBundle(bundle,{...current,value:current.remote},current.remoteRevision);stores.plans.put(bundle);}
+     if(typeof cultPlanSync!=='undefined')cultPlanSync.acceptSetting(data,stores,{...current,value:current.remote});
      stores.heads.put({id:current.id,value:current.remote,revision:current.remoteRevision});
     }
     stores.changes.delete(id);
@@ -55,6 +59,7 @@ const cultSync={
  },
  async reapply(id){
   const saved=(await this.list('archive')).find(e=>e.id===id);if(!saved)throw Error('Ajuste guardado indisponível.');
+  if(saved.kind==='plan')return cultPlanSync.reapply(saved);
   const studio=await cultOnline('/church/home/studio/'+encodeURIComponent(saved.songId)),song=studio.song,record=studio.records.find(r=>r.id===saved.trackId);
   if(saved.kind==='track'&&!record)throw Error('Esta faixa não está mais no site. Seu ajuste continua guardado.');
   const base=saved.kind==='tone'?(song.target||song.versions[song.version].key):saved.kind==='capo'?(song.capo||0):saved.kind==='output'?(song.studio?.mixOutput||'stereo'):cultMixBase(song,record);
@@ -66,7 +71,7 @@ const cultSync={
    const entries=(await this.list()).filter(e=>e.state==='pending').sort((a,b)=>a.updatedAt-b.updatedAt);
    for(const entry of entries){
     try{
-     const response=await fetch('/api/band/open-sync/'+encodeURIComponent(entry.songId),{method:'POST',credentials:'omit',headers:{'content-type':'application/json'},body:JSON.stringify(entry)}),result=await response.json();
+     const response=await fetch('/api/band/'+(entry.kind==='plan'?'open-plan-sync/':'open-sync/')+encodeURIComponent(entry.songId),{method:'POST',credentials:'omit',headers:{'content-type':'application/json'},body:JSON.stringify(entry)}),result=await response.json();
      if(!response.ok){if(response.status>=500||response.status===429)break;await this.tx((data,stores)=>{const current=data.changes.find(c=>c.id===entry.id);if(current?.opId===entry.opId)stores.changes.put({...current,state:'blocked',error:result.error||'Não foi possível sincronizar.'})});this.changed();continue;}
      if(!['applied','conflict'].includes(result.status)||result.status==='applied'&&!Object.hasOwn(result,'value')||result.status==='conflict'&&!Object.hasOwn(result,'remote'))throw Error('Confirmação inválida do servidor.');await this.acknowledge(entry,result);
     }catch{break;}
@@ -83,6 +88,7 @@ function cultMixBase(song,record){
 }
 function cultOverlaySetting(parts,data,change,revision){
  const id=change.songId,{kind,value}=change;
+ if(kind==='plan'){if(parts[1]==='open-plans')cultPlanSync.overlay(data,change);return;}
  if(parts[1]==='open-plans'){
   for(const plan of data.plan?[data.plan]:data.plans||[])for(const item of plan.items)if(item.songId===id){if(kind==='tone'){item.key=value;if(item.materials?.key)item.materials.key.label='Tom '+value;}if(kind==='capo'){item.capo=value;if(item.materials?.capo)item.materials.capo.label=value?'Capo '+value+'ª casa':'Sem capo';}}
   for(const song of data.songs||[])if(song.id===id){if(kind==='tone')song.key=value;if(kind==='capo')song.capo=value;}

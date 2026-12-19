@@ -42,3 +42,5 @@ export async function openPlansRequest({route,method,body,database,transaction,j
   b.revision++;return {id:plan.id};
  });return json(value,method==='POST'?201:200);
 }
+
+export {revision as sharedPlanRevision,choices as sharedPlanChoices,visible as sharedPlanVisible};

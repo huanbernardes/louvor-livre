@@ -10,12 +10,12 @@ async function sharedPlansPage(id,itemId){
   owner.innerHTML='<header class="sharedPlanHero">'+(id?'<a href="#cultos" class="sharedPlanBack">← Repertórios</a>':'')+'<span class="churchEyebrow">REPERTÓRIOS DA IGREJA</span><div class="sharedPlanHeading"><div><h1>'+esc(selected?.title||'Prepare o próximo encontro.')+'</h1><p>'+esc(selected?dateText(selected.date)+' · '+selected.time+' · '+selected.items.length+' músicas':'Uma sequência compartilhada, pronta para ensaiar e tocar.')+'</p></div><button class="primary" id="sharedPlanEdit">'+(id?'Editar repertório':'+ Novo repertório')+'</button></div></header><div id="sharedPlanBody"></div>';
   owner.querySelector('#sharedPlanEdit').onclick=()=>openSharedPlanEditor(selected,data.songs);
   const body=owner.querySelector('#sharedPlanBody');
-  if(access.offline){cultOfflineBanner(owner,access.savedAt);owner.querySelector('#sharedPlanEdit').disabled=true;}
+  if(access.offline){const info=node('p','Repertório guardado neste aparelho · '+new Date(access.savedAt).toLocaleString('pt-BR')+'. Você pode criar e editar sem internet. Cifras e áudios ficam disponíveis offline depois de preparados. Acompanhe os envios no botão de sincronização.','offlineBanner');info.setAttribute('role','status');owner.prepend(info);}
   if(selected){
    const preparation=mountPlanMaterials(body,selected,()=>sharedPlansPage(id));
    mountCultReady(body,selected,access);
-   const print=node('a','Preparar impressão','button sharedPlanStart');print.href='#imprimir/'+selected.id;if(!access.offline)body.append(print);
-   const history=node('button','Histórico e restaurar','sharedPlanStart');history.type='button';history.onclick=()=>openSharedHistory('plans',selected.id);history.disabled=access.offline;body.append(history);
+   const print=node('a','Preparar impressão','button sharedPlanStart');print.href='#imprimir/'+selected.id;if(!access.offline&&!selected.localEditToken)body.append(print);
+   const history=node('button','Histórico e restaurar','sharedPlanStart');history.type='button';history.onclick=()=>openSharedHistory('plans',selected.id);history.disabled=access.offline||Boolean(selected.localEditToken);body.append(history);
    const first=selected.items.find(item=>item.audioCount>0);
    if(first){const begin=node('a','Abrir sequência de multitracks','button sharedPlanStart');begin.href='#estudio/'+first.songId+'/'+selected.id+'/'+first.id;body.append(begin);}
    const list=node('ol','','sharedPlanOrder');body.append(list);
@@ -42,7 +42,7 @@ async function sharedPlansPage(id,itemId){
     const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
     const plans=data.plans.filter(p=>norm(p.title).includes(norm(search.value))).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
     list.replaceChildren();count.textContent=plans.length+(plans.length===1?' repertório':' repertórios');
-    for(const plan of plans){const row=node('article','','sharedPlanCard'),link=node('a');link.href='#cultos/'+plan.id;link.append(node('small',dateText(plan.date)+' · '+plan.time),node('h2',plan.title),node('span',plan.items.length+' músicas · '+plan.type));const edit=node('button','Editar');edit.setAttribute('aria-label','Editar '+plan.title);edit.disabled=access.offline;edit.onclick=()=>openSharedPlanEditor(plan,data.songs);row.append(link,edit);list.append(row);}
+    for(const plan of plans){const row=node('article','','sharedPlanCard'),link=node('a');link.href='#cultos/'+plan.id;link.append(node('small',dateText(plan.date)+' · '+plan.time),node('h2',plan.title),node('span',plan.items.length+' músicas · '+plan.type));const edit=node('button','Editar');edit.setAttribute('aria-label','Editar '+plan.title);edit.onclick=()=>openSharedPlanEditor(plan,data.songs);row.append(link,edit);list.append(row);}
     if(!plans.length)list.append(node('p',search.value?'Nenhum repertório corresponde à busca.':'Crie o primeiro repertório e escolha a sequência das músicas.','churchEmpty'));
    }
    search.oninput=draw;draw();
@@ -69,14 +69,21 @@ function mountPlanMaterials(body,plan,refresh){
 }
 
 function openSharedPlanEditor(plan,songs){
+ let saving=false;
  const items=(plan?.items||[]).map(i=>({id:i.id,songId:i.songId})),lookup=new Map(songs.map(s=>[s.id,s]));
  const options=songs.slice().sort((a,b)=>a.title.localeCompare(b.title,'pt-BR')).map(s=>opt(s.id,s.title+(s.artist?' · '+s.artist:''),'')).join('');
  const el=form(plan?'Editar repertório':'Novo repertório',
-  '<p class="churchEditorIntro">Escolha as músicas e organize a ordem. Ao salvar, a sequência ficará disponível para todos no Louvor.</p>'+field('Nome do repertório','title',plan?.title||'','required maxlength="200"')+'<div class="churchEditorGrid">'+field('Data','date',plan?.date||nowDate(),'type="date" required')+field('Horário','time',plan?.time||'19:00','type="time" required')+'</div>'+picker('Tipo de encontro','type',opt('Culto','Culto',plan?.type||'Culto')+opt('Ensaio','Ensaio',plan?.type||'Culto'))+'<div class="sharedPlanAdd"><label>Música<select id="sharedPlanPicker" '+(!songs.length?'disabled':'')+'>'+options+'</select></label><button type="button" id="sharedPlanAdd" '+(!songs.length?'disabled':'')+'>Adicionar música</button></div><p id="sharedPlanDraftCount" role="status"></p><ol id="sharedPlanDraft" class="sharedPlanDraft"></ol>',
+  '<p class="churchEditorIntro">Escolha as músicas e organize a ordem. Ao salvar, o repertório fica guardado neste aparelho e sincroniza quando houver conexão. Sem internet, use as músicas da lista já guardada; prepare cifras e áudios para tocá-las offline.</p>'+field('Nome do repertório','title',plan?.title||'','required maxlength="200"')+'<div class="churchEditorGrid">'+field('Data','date',plan?.date||nowDate(),'type="date" required')+field('Horário','time',plan?.time||'19:00','type="time" required')+'</div>'+picker('Tipo de encontro','type',opt('Culto','Culto',plan?.type||'Culto')+opt('Ensaio','Ensaio',plan?.type||'Culto'))+'<div class="sharedPlanAdd"><label>Música<select id="sharedPlanPicker" '+(!songs.length?'disabled':'')+'>'+options+'</select></label><button type="button" id="sharedPlanAdd" '+(!songs.length?'disabled':'')+'>Adicionar música</button></div><p id="sharedPlanDraftCount" role="status"></p><ol id="sharedPlanDraft" class="sharedPlanDraft"></ol>',
   async values=>{
-   const response=await bandApi('/open-plans'+(plan?'/'+plan.id:''),{method:plan?'PATCH':'POST',body:{...values,revision:plan?.revision,items:items.map(i=>({...i}))}});
-   if(!el.isConnected||!dialog.open)return;dialog.close();location.hash='cultos/'+response.id;render();notice('Repertório salvo para todos no Louvor.');
-  },'Salvar repertório');
+   await save(values,false);
+  },'Salvar repertório',plan?'<button type="button" id="sharedPlanSaveCopy">Salvar como novo</button>':'');
+ async function save(values,copy){
+  if(saving)return;saving=true;
+  try{const response=await cultPlanSync.queue(copy?null:plan,{...values,items:items.map(i=>({...i,title:lookup.get(i.songId)?.title||i.songId}))},songs);
+   if(!el.isConnected||!dialog.open)return;dialog.close();location.hash='cultos/'+response.id;render();notice('Repertório salvo no aparelho. Acompanhe a sincronização no botão de ajustes.');
+  }finally{saving=false;}
+ }
+ if(plan)el.querySelector('#sharedPlanSaveCopy').onclick=async()=>{if(!el.reportValidity())return;try{await save(Object.fromEntries(new FormData(el)),true)}catch(error){el.querySelector('#formError').textContent=error.message;}};
  el.classList.add('sharedPlanEditor');
  function draw(){
   const list=el.querySelector('#sharedPlanDraft');list.replaceChildren();el.querySelector('#sharedPlanDraftCount').textContent=items.length+' músicas na sequência';
@@ -99,3 +106,5 @@ function openSharedPlanEditor(plan,songs){
  }
  el.querySelector('#sharedPlanAdd').onclick=()=>{const songId=el.querySelector('#sharedPlanPicker').value;if(!songId)return;if(items.length>=200){notice('Use até 200 músicas por repertório.');return;}items.push({id:uid(),songId});draw()};draw();
 }
+
+window.addEventListener('louvor-plan-synced',event=>{const [page,id,item]=query();if(page==='cultos'&&id===event.detail.id&&!item&&!dialog.open&&!document.activeElement?.matches('input,textarea,select'))render();});
