@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createBandHandler} from './band-server.js';
+
+test('anonymous shared repertoires preserve ordering across clients and keep scheduling data private',async()=>{
+ const songs=['a','b','c'].map(id=>({id,title:'Música '+id,artist:'Equipe',path:'',tag:'',version:'main',target:'G',capo:2,versions:{main:{key:'C',pre:'C    G\nTeste'}}}));
+ const old={id:'old',title:'Culto existente',date:'2026-12-20',time:'19:00',type:'Culto',notes:'orientação interna',team:['person'],items:[{id:'one',songId:'a',version:'main',key:'F#',note:'entrada combinada'},{id:'two',songId:'b',version:'main',key:'G',note:''}]};
+ let database={format:1,users:[],media:[],churchHomeBandId:'church',bands:[{id:'church',revision:1,state:{format:3,songs,plans:[old],people:[{id:'person',name:'Nome privado',role:'Integrante'}]}},{id:'foreign',state:{songs:[],plans:[{...old,id:'foreign-plan'}],people:[]}}]};
+ const storage={load:async()=>structuredClone(database),transaction:async change=>{const next=structuredClone(database),value=await change(next);database=next;return {database:next,value}}};
+ let handler=await createBandHandler({storage});
+ const call=async(path='',method='GET',body)=>{const r=await handler(new Request('https://louvor.test/api/band/open-plans'+path,{method,headers:{origin:'https://louvor.test','content-type':'application/json'},body:body?JSON.stringify(body):undefined}));return {status:r.status,data:await r.json()}};
+ const list=await call();assert.equal(list.status,200);assert.equal(list.data.plans.length,1);
+ for(const secret of ['Nome privado','orientação interna','entrada combinada','foreign-plan'])assert.equal(JSON.stringify(list.data).includes(secret),false);
+ assert.equal(list.data.plans[0].items[0].key,'G');assert.equal(list.data.plans[0].items[0].capo,2);
+ assert.equal((await call('/foreign-plan')).status,404);
+ const input={title:'Ensaio compartilhado',date:'2026-12-21',time:'18:30',type:'Ensaio',items:[{songId:'b'},{songId:'a'},{songId:'b'}]};
+ const created=await call('','POST',input);assert.equal(created.status,201);const id=created.data.id;
+ handler=await createBandHandler({storage});
+ const first=await call('/'+id);assert.deepEqual(first.data.plan.items.map(i=>i.songId),['b','a','b']);assert.equal(new Set(first.data.plan.items.map(i=>i.id)).size,3);
+ const changed={...input,revision:first.data.plan.revision,items:first.data.plan.items.slice().reverse()};
+ changed.items=[changed.items[1],changed.items[0],changed.items[2]];
+ assert.equal((await call('/'+id,'PATCH',changed)).status,200);
+ assert.equal((await call('/'+id,'PATCH',changed)).status,409);
+ const reopened=await call('/'+id);assert.deepEqual(reopened.data.plan.items.map(i=>i.songId),['a','b','b']);
+ const before=structuredClone(database.bands[0].state);
+ assert.equal((await call('/'+id,'PATCH',{...changed,revision:reopened.data.plan.revision,items:[{songId:'unknown'}]})).status,400);
+ assert.equal((await call('','POST',{...input,date:'2026-02-30'})).status,400);
+ assert.deepEqual(database.bands[0].state,before);
+ const loadedOld=(await call('/old')).data.plan;
+ assert.equal((await call('/old','PATCH',{...loadedOld,items:loadedOld.items.slice().reverse()})).status,200);
+ const preserved=database.bands[0].state.plans.find(p=>p.id==='old');
+ assert.equal(preserved.notes,old.notes);assert.deepEqual(preserved.team,old.team);assert.deepEqual(preserved.items,[old.items[1],old.items[0]]);
+ assert.equal((await call('/old','DELETE')).status,405);assert.equal(database.users.length,0);
+ assert.deepEqual(database.bands[0].state.songs,songs);
+});

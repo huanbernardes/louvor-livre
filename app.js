@@ -114,6 +114,7 @@ function render(){
  document.body.classList.remove('stage');document.querySelectorAll('nav a').forEach(a=>{const on=a.hash==='#'+active;a.classList.toggle('active',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
  $('crumb').textContent=labels[active]+(typeof bandSession!=='undefined'&&bandSession?' · '+bandSession.band.name:'');document.title=(s?.title||p?.title||labels[active])+' · Louvor Livre';
  if(!bandSession&&['','inicio','visao','louvores','musicas'].includes(page))churchPage('home',page==='musicas'?id:undefined,{fallback:()=>s&&page==='musicas'?mountSongScreen(s):reactAppPage(page||'inicio',p)});
+ else if(page==='cultos'&&!bandSession)sharedPlansPage(id,query()[2]==='musica'?query()[3]:undefined);
  else if(['medley','montar-medley'].includes(page))reactMedleyPage(p);
  else if(page==='medley-palco'&&p)legacyReactPage(()=>medleyPage(p));
  else if(page==='sequencia')legacyReactPage(()=>personalPlaylistPage(id));

@@ -6,6 +6,7 @@ import {shareBandSong} from './band-publication.js';
 import {churchLink,churchRequest} from './church-sharing.js';
 import {openImportRequest} from './open-import.js';
 import {openSongsRequest} from './open-songs.js';
+import {openPlansRequest} from './open-plans.js';
 import {createCifralizeImporter,cifralizeRequest} from './cifralize-server.js';
 import path from 'node:path';
 import {validate,validateAudioEdits} from './dist/server/validate.js';
@@ -38,6 +39,7 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
    if(route.startsWith('/church/'))return await churchRequest({route,request,database,storage,directory});
    if(route.startsWith('/open-import/')&&method==='POST')return await openImportRequest({route,request,body,database,transaction,storage,json,rateLimit});
    if(route==='/open-songs'||route.startsWith('/open-songs/'))return await openSongsRequest({route,method,body,database,transaction,json});
+   if(route==='/open-plans'||route.startsWith('/open-plans/'))return await openPlansRequest({route,method,body,database,transaction,json});
    if(route==='/catalog'||route.startsWith('/catalog/'))return await catalogRequest({route,method,request,database,transaction,storage,directory,ownerKey,body,json});
    if(route.startsWith('/cifralize/')){
     const local=allowLocalCifralize&&['127.0.0.1','localhost','[::1]'].includes(url.hostname)&&['127.0.0.1','::1','::ffff:127.0.0.1'].includes(request.headers.get('x-client-ip'));

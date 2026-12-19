@@ -183,6 +183,13 @@ function mountSongScreen(original, published = false, context = {}) {
    }
   },
   mountNavigation(element){
+   if(context.sharedPlan){
+    const {plan,index}=context.sharedPlan,nav=node('nav','','songSequence');nav.setAttribute('aria-label','Sequência do repertório');
+    if(index>0)makeLink(nav,'Anterior','#cultos/'+plan.id+'/musica/'+plan.items[index-1].id);
+    nav.append(node('span',(index+1)+' / '+plan.items.length+' · '+plan.title));
+    if(index+1<plan.items.length)makeLink(nav,'Próxima','#cultos/'+plan.id+'/musica/'+plan.items[index+1].id);
+    element.append(nav);return;
+   }
    if(context.program){
     const {program,index}=context;const navigation=node('nav','','songSequence');navigation.setAttribute('aria-label','Sequência do repertório');
     if(index>0)makeLink(navigation,'Anterior','#palco/'+program.id+'/'+(index-1));
