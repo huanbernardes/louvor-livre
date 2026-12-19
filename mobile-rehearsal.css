@@ -1,0 +1,75 @@
+/* Keep reader and mixer controls within the viewport. Wide scores and waveforms
+   retain their own scrolling surface so chord spacing and timing stay intact. */
+@media screen and (max-width:700px){
+ html main:has(.songScreen),html main.simpleStudio{
+  padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));
+  padding-bottom:calc(112px + env(safe-area-inset-bottom));
+ }
+ .songScreen,.songReferenceControls,.songReferenceReading,.songModalBody,
+ .simpleStudio .legacyReactScreen,.simpleStudio .studioTop,.simpleStudio .audioWorkspace{min-width:0;max-width:100%}
+ html .songCompactHeader{grid-template-columns:44px minmax(0,1fr) 44px 44px;gap:10px;padding:16px}
+ html .songCompactHeader>div{grid-column:1/-1;grid-row:2}
+ html .songCompactHeader>.songBackIcon{grid-column:1;grid-row:1}
+ html .songCompactHeader>button{grid-row:1}
+ html .songCompactHeader>button:nth-last-child(2){grid-column:3}
+ html .songCompactHeader>button:last-child{grid-column:4}
+ html .songCompactHeader .songIconButton{width:44px;min-height:44px}
+ html .songCompactHeader h1{font-size:21px;line-height:1.3;text-wrap:initial;overflow-wrap:anywhere}
+ .songToneRow{flex-wrap:wrap;gap:10px}
+ .songToneStepper{flex:1 1 208px;min-width:0;justify-content:space-between}
+ html .songToneStepper>button{min-width:44px;min-height:44px;padding:8px}
+ html .songToneStepper .songCurrentTone{min-width:104px}
+ .songCurrentTone small{white-space:nowrap}
+ html .songToneRow>button{white-space:nowrap;min-height:44px;padding:10px}
+ .songToneChoices>button,.songCommandBar>button{min-width:0;overflow-wrap:anywhere}
+ .songCommandBar button span{white-space:nowrap;overflow-wrap:normal}
+ html .songScreen .songChordRibbon{flex-wrap:wrap;gap:8px;justify-content:center;overflow-x:visible}
+ html .songReference .songScore{max-width:100%;-webkit-overflow-scrolling:touch}
+ html .songModal{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}
+ .songModal>header>h2{min-width:0;overflow-wrap:anywhere}
+ .songModal>header>button{flex:none}
+ .songModal .songReadingTabs,.songModal .songFontControls{flex-wrap:wrap}
+ html .songModal :is(select,input){min-width:0;width:100%;font-size:16px}
+ html .simpleStudio .studioHero .head>div,html .simpleStudio .studioTop>label{min-width:0;max-width:100%}
+ html .simpleStudio .studioHero .head h1{font-size:25px;overflow-wrap:anywhere}
+ html .simpleStudio .studioTop>button{flex:1 1 110px;min-width:0;min-height:44px}
+ html .simpleStudio .studioSong{flex-basis:100%;width:100%}
+ html .simpleStudio .studioSong select{width:100%;min-width:0;font-size:16px}
+ html .simpleStudio .studioSummary{flex-wrap:wrap}
+ html .simpleStudio .studioCurrent{min-width:0;flex:1 1 110px;overflow-wrap:anywhere}
+ html .simpleStudio .studioOutput select{max-width:100%;font-size:16px}
+ html .simpleStudio .studioParts{flex-wrap:wrap}
+ html .simpleStudio .studioParts button{max-width:100%;white-space:normal;overflow-wrap:anywhere;min-height:44px}
+ html .simpleStudio .transportBar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}
+ html .simpleStudio .transportPlayback{grid-column:1/-1;grid-row:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;min-width:0;width:100%}
+ html body .simpleStudio .transportPlayback button{min-width:0;width:100%;min-height:44px;height:44px;padding:4px}
+ html .simpleStudio #studioSeek{grid-column:1/-1;grid-row:2;width:100%;min-width:0;min-height:44px;margin:0}
+ html .simpleStudio .transportBar>label{grid-row:3;min-width:0;margin:0;max-width:100%}
+ html .simpleStudio .transportBar input{min-width:0;max-width:100%}
+ html .simpleStudio .transportBar select{width:100%;font-size:16px}
+ html .simpleStudio .timelineScroll{max-width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+ html .simpleStudio .audioWorkspace:not(.compactTimeline){--mobile-strip:min(240px,70vw)}
+ html .simpleStudio .audioWorkspace:not(.compactTimeline) .timelineBoard{width:calc(var(--mobile-strip) + var(--timeline-width,500px))}
+ html .simpleStudio .audioWorkspace:not(.compactTimeline) :is(.timelineHeader,.timelineTrack){grid-template-columns:var(--mobile-strip) var(--timeline-width,500px)}
+ html .simpleStudio .audioWorkspace:not(.compactTimeline) .trackStrip{padding:12px;min-width:0}
+ html .simpleStudio .trackName{min-width:0}
+ html .simpleStudio .trackName strong{white-space:normal;overflow-wrap:anywhere;font-size:12px}
+ html .simpleStudio .compactTimeline .trackName strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ html .simpleStudio .trackMove,html .simpleStudio .trackMenu summary{min-width:32px;min-height:44px;padding:4px}
+ html .simpleStudio .trackRoute{flex-wrap:wrap}
+ html .simpleStudio .trackRoute select{flex:1;min-width:100px;max-width:100%;min-height:44px;font-size:16px}
+ html .simpleStudio .trackFader{display:grid;grid-template-columns:44px 44px minmax(0,1fr);gap:6px}
+ html .simpleStudio .trackStrip .trackFader :is(.trackMute,.trackSolo){width:44px;min-height:44px;padding:4px;font-size:0}
+ html .simpleStudio .trackStrip .trackFader .trackMute::after{content:'Mudo';font-size:11px}
+ html .simpleStudio .trackStrip .trackFader .trackSolo::after{content:'Solo';font-size:11px}
+ html .simpleStudio .trackStrip .trackFader input.trackVolume{grid-column:1/-1;grid-row:2;width:100%;min-width:0;min-height:44px;margin:0}
+ html .simpleStudio .trackStrip .trackFader>output{display:block;position:static;grid-column:3;grid-row:1;width:auto;text-align:right;font-size:12px;background:transparent}
+ html .simpleStudio .zoomControls>button{min-width:44px;min-height:44px}
+ html .simpleStudio .trackPan{margin-left:0!important;max-width:100%;min-height:44px}
+ html .simpleStudio .trackPan input{min-height:44px}
+ .simpleStudio .studioFileActions{flex-wrap:wrap}
+}
+@media screen and (max-width:380px){
+ html .songScreen .songCommandBar{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html .songScreen .songCommandBar .songPlayAction{grid-column:span 2}
+}
