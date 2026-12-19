@@ -11,12 +11,16 @@ async function sharedPlansPage(id,itemId){
   owner.querySelector('#sharedPlanEdit').onclick=()=>openSharedPlanEditor(selected,data.songs);
   const body=owner.querySelector('#sharedPlanBody');
   if(selected){
+   const first=selected.items.find(item=>item.audioCount>0);
+   if(first){const begin=node('a','Abrir sequência de multitracks','button sharedPlanStart');begin.href='#estudio/'+first.songId+'/'+selected.id+'/'+first.id;body.append(begin);}
    const list=node('ol','','sharedPlanOrder');body.append(list);
    for(const [index,item] of selected.items.entries()){
     const link=node('a','','sharedPlanSong');link.href='#cultos/'+selected.id+'/musica/'+item.id;
     const identity=node('span','','sharedPlanIdentity');identity.append(node('strong',item.title),node('small',item.artist||'Artista não informado'));
     link.append(node('span',String(index+1).padStart(2,'0'),'sharedPlanNumber'),identity,node('span',[item.key||'Tom a definir',item.capo?'Capo '+item.capo+'ª casa':'Sem capo'].join(' · '),'sharedPlanTuning'));
-    const row=node('li');row.append(link);list.append(row);
+    const row=node('li');row.append(link);
+    if(item.audioCount>0){const studio=node('a','Abrir estúdio','button sharedPlanStudio');studio.href='#estudio/'+item.songId+'/'+selected.id+'/'+item.id;studio.setAttribute('aria-label','Abrir estúdio de '+item.title+' · posição '+(index+1));row.append(studio);}
+    list.append(row);
    }
    if(!selected.items.length)body.append(node('p','Este repertório está vazio. Toque em Editar repertório para escolher as músicas.','churchEmpty'));
   }else{

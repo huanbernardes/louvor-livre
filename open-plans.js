@@ -1,18 +1,19 @@
+import {publicMedia} from './band-publication.js';
 import {randomUUID,createHash} from 'node:crypto';
 import {validate} from './dist/server/validate.js';
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
 const revision=plan=>createHash('sha256').update(JSON.stringify(plan)).digest('hex');
-const choices=band=>band.state.songs.map(s=>({id:s.id,title:s.title,artist:s.artist,key:s.target||s.versions[s.version].key||'',capo:s.capo||0}));
-function visible(plan,band){
- const songs=new Map(choices(band).map(s=>[s.id,s]));
- return {id:plan.id,title:plan.title,date:plan.date,time:plan.time,type:plan.type,revision:revision(plan),items:plan.items.map(i=>{const song=songs.get(i.songId);return {id:i.id,songId:i.songId,title:song?.title||'Música indisponível',artist:song?.artist||'',key:song?.key||'',capo:song?.capo||0}})};
+const choices=(band,database)=>band.state.songs.map(s=>({id:s.id,title:s.title,artist:s.artist,key:s.target||s.versions[s.version].key||'',capo:s.capo||0,audioCount:database.media.filter(m=>m.bandId===band.id&&m.songId===s.id&&publicMedia(database,{mediaId:m.id,bandId:band.id,songId:s.id})).length}));
+function visible(plan,band,database){
+ const songs=new Map(choices(band,database).map(s=>[s.id,s]));
+ return {id:plan.id,title:plan.title,date:plan.date,time:plan.time,type:plan.type,revision:revision(plan),items:plan.items.map(i=>{const song=songs.get(i.songId);return {id:i.id,songId:i.songId,title:song?.title||'Música indisponível',artist:song?.artist||'',key:song?.key||'',capo:song?.capo||0,audioCount:song?.audioCount||0}})};
 }
 export async function openPlansRequest({route,method,body,database,transaction,json}){
  const band=database.bands.find(b=>b.id===database.churchHomeBandId);if(!band)fail(404,'Coleção indisponível.');
  const id=route.split('/')[2],current=band.state.plans.find(p=>p.id===id);
  if(method==='GET'){
   if(id&&!current)fail(404,'Repertório indisponível.');
-  return json(id?{plan:visible(current,band),songs:choices(band)}:{plans:band.state.plans.map(p=>visible(p,band)),songs:choices(band)});
+  return json(id?{plan:visible(current,band,database),songs:choices(band,database)}:{plans:band.state.plans.map(p=>visible(p,band,database)),songs:choices(band,database)});
  }
  if(!['POST','PATCH'].includes(method))fail(405,'Método inválido.');
  if(method==='PATCH'&&!current||method==='POST'&&id)fail(404,'Repertório indisponível.');

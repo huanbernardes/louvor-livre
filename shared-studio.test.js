@@ -23,3 +23,15 @@ test('a late shared studio response cannot replace a newer screen',async()=>{
  const pending=vm.runInContext("sharedStudioPage('old')",context);owner.isConnected=false;
  resolve({ok:true,json:async()=>({song:{id:'old'},records:[]})});await pending;assert.equal(opened,0);
 });
+
+test('repertoire studios verify the item and load a fresh independent mix for every song',async()=>{
+ const owner={isConnected:true},opened=[],plan={id:'plan',title:'Culto',items:[{id:'first',songId:'a',audioCount:1},{id:'second',songId:'b',audioCount:1},{id:'repeat',songId:'a',audioCount:1}]};
+ const env=vm.createContext({music:()=>undefined,node:()=>owner,main:{replaceChildren(){}},legacyReactPage:fn=>fn(),studioPage:s=>opened.push(s.id),fetch:async url=>({ok:true,status:200,json:async()=>url.includes('open-plans')?{plan}:{song:{id:url.endsWith('/a')?'a':'b',studio:{mixOutput:url.endsWith('/a')?'split':'stereo',outputRevision:2}},records:[{id:url.endsWith('/a')?'track-a':'track-b',sharedMix:{volume:url.endsWith('/a')?.3:.7,mute:false,solo:false,monitorOnly:false,pan:0}}]}})});
+ vm.runInContext(await readFile(new URL('./studio.js',import.meta.url),'utf8'),env);
+ const load=vm.runInContext('sharedStudioPage',env);
+ await load('a',undefined,{planId:'plan',itemId:'repeat'});
+ const a=vm.runInContext('sharedStudio',env);assert.equal(a.repertoire.itemId,'repeat');assert.equal(a.records[0].sharedMix.volume,.3);assert.equal(a.song.studio.mixOutput,'split');
+ await load('b',undefined,{planId:'plan',itemId:'second'});
+ const b=vm.runInContext('sharedStudio',env);assert.equal(b.records[0].sharedMix.volume,.7);assert.equal(b.song.studio.mixOutput,'stereo');assert.equal(a.records[0].sharedMix.volume,.3);
+ await load('a',undefined,{planId:'plan',itemId:'second'});assert.deepEqual(opened,['a','b']);assert.match(owner.textContent,/saiu do repertório/);
+});

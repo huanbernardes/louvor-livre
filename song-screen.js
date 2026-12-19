@@ -52,7 +52,7 @@ function mountSongScreen(original, published = false, context = {}) {
   noteName(key){const match=/^([A-G])([#b]?)(m?)$/.exec(key||'');if(!match)return '';const names={C:'Dó',D:'Ré',E:'Mi',F:'Fá',G:'Sol',A:'Lá',B:'Si'};return names[match[1]]+(match[2]==='#'?' sustenido':match[2]==='b'?' bemol':'')+(match[3]?' menor':'')},
   duration:songDuration(original)?studioTime(songDuration(original)):'',
   playbackRoute:context.churchToken==='home'&&original.tracks?.length?'#estudio/'+original.id:!published&&!video?('#estudio/'+original.id):'',
-  openPlayback(){location.hash='estudio/'+original.id},
+  openPlayback(){location.hash='estudio/'+original.id+(context.sharedPlan?'/'+context.sharedPlan.plan.id+'/'+context.sharedPlan.plan.items[context.sharedPlan.index].id:'')},
   async share(){
    const url=published?location.href:original.youtube||location.href;
    if(navigator.share){await navigator.share({title:original.title,url});return}
@@ -60,7 +60,7 @@ function mountSongScreen(original, published = false, context = {}) {
    await navigator.clipboard.writeText(url);
   },
   mountPlayback(element){
-   if(context.churchToken==='home'&&original.tracks?.length)makeLink(element,'Abrir estúdio multitrack','#estudio/'+original.id);
+   if(context.churchToken==='home'&&original.tracks?.length)makeLink(element,'Abrir estúdio multitrack','#estudio/'+original.id+(context.sharedPlan?'/'+context.sharedPlan.plan.id+'/'+context.sharedPlan.plan.items[context.sharedPlan.index].id:''));
    if(video&&!(published&&(original.tracks||[]).length)){
     const frame=document.createElement('iframe');frame.src='https://www.youtube-nocookie.com/embed/'+video+'?autoplay=1';
     frame.title='Ouvir '+original.title;frame.allow='autoplay; encrypted-media; picture-in-picture';frame.allowFullscreen=true;

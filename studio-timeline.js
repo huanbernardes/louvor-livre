@@ -21,12 +21,13 @@ async function studioPage(song){
  const generation=studioGeneration;
  if(!song){main.innerHTML=heading('Seu estúdio começa com uma música','Importe um pacote ZIP para começar a ensaiar.')+'<button class="primary" data-import-package>Importar música</button>'+btn('Adicionar cifra','newSong');return}
  const streaming=song.studio?.package?.playback==='stream';
- const returnPlan=plan(query()[2]);
+ const sharedRepertoire=sharedStudio?.repertoire;
+ const returnPlan=sharedRepertoire?null:plan(query()[2]);
  const itemIndex=returnPlan?.items.findIndex(i=>query()[3]?i.id===query()[3]:i.songId===song.id)??-1;
  const nextItem=itemIndex>=0?returnPlan.items[itemIndex+1]:null;
  const nextRoute=nextItem?'estudio/'+nextItem.songId+'/'+returnPlan.id+'/'+nextItem.id:'';
 
- main.innerHTML=link(returnPlan?'Voltar ao repertório':'Voltar à biblioteca',returnPlan?'cultos/'+returnPlan.id:'musicas','back')+
+ main.innerHTML=link(returnPlan||sharedRepertoire?'Voltar ao repertório':'Voltar à biblioteca',sharedRepertoire?'cultos/'+sharedRepertoire.plan.id:returnPlan?'cultos/'+returnPlan.id:'musicas','back')+
  '<header class="studioHero"><span class="studioEyebrow">ESTÚDIO MULTITRACK</span>'+heading(song.title,[song.artist,'Tom '+(song.target||'—'),song.bpm?song.bpm+' BPM':'',song.studio?.package?.timeSignature||''].filter(Boolean).join(' · '),`<button data-song-details="${song.id}">Detalhes da música</button>` )+'</header>'+
  `<div class="studioTop"><button class="primary" data-import-package>Importar música</button><button id="stageView" aria-pressed="false">Foco na reprodução</button><button id="mixLock" aria-pressed="false">Bloquear mixagem</button><button id="studioOptions" aria-expanded="false">Mais opções</button><label class="studioSong">NO ESTÚDIO<select id="studioSong">${(sharedStudio?.songs||db.songs).map(s=>opt(s.id,s.title,song.id)).join('')}</select></label><label class="uploadButton">${icon('plus')} ${bandSession?'Enviar faixas e compartilhar':'Importar faixas neste aparelho'}<input id="audioFiles" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" multiple></label><button data-sample-bank>Sons de guia e click</button></div>
  <p id="sharedMixStatus" class="studioMixStatus" role="status" hidden></p><section class="audioWorkspace panel"><div class="studioSummary"><div class="studioTime"><output id="studioClock" aria-live="off">0:00</output><small id="studioDuration">TEMPO · 0:00</small></div><div class="studioCurrent"><span class="eyebrow">PARTE ATUAL</span><strong id="currentPart">Pronto para ensaiar</strong></div><span id="nextPart" class="stageUpcoming"></span><span id="trackCount" class="trackCount">0 faixas</span></div>
@@ -152,6 +153,29 @@ async function studioPage(song){
  }
  let recognized=[];const speechController=new AbortController();
  const sections=()=>studioMusic(song.id)?.studio?.sections?.length?studioMusic(song.id).studio.sections:recognized;
+ if(sharedRepertoire){
+  const sequence=sharedStudioSequence(sharedRepertoire.plan,sharedRepertoire.itemId),panel=node('nav','','sharedStudioSequence');panel.setAttribute('aria-label','Multitracks do repertório');
+  const identity=node('div');identity.append(node('small','REPERTÓRIO'),node('strong',sharedRepertoire.plan.title));
+  identity.append(node('span',sequence.current?'Multitrack '+(sequence.entries.indexOf(sequence.current)+1)+' de '+sequence.entries.length:'Esta música está sem áudio disponível.'));
+  panel.append(identity);let navigating=false;
+  async function navigate(route){
+   if(!route||navigating||!alive())return;navigating=true;mixer.pause();
+   panel.querySelectorAll('button,select').forEach(control=>control.disabled=true);
+   try{
+    await Promise.all([...sharedStudio.records.map(record=>record.mixQueue),sharedStudio.outputMix.mixQueue].filter(Boolean));
+    if(alive())location.hash=route;
+   }catch(e){error(Error('Não foi possível salvar a mixagem antes de trocar: '+e.message));}
+   finally{if(alive()){navigating=false;previous.disabled=!sequence.previous;next.disabled=!sequence.next;select.disabled=false;}}
+  }
+  const select=node('select');select.setAttribute('aria-label','Multitrack do repertório');
+  if(!sequence.current)select.add(new Option('Selecione uma multitrack',''));
+  for(const item of sequence.entries)select.add(new Option((item.position+1)+'. '+item.title,item.route,false,item.id===sharedRepertoire.itemId));
+  select.onchange=()=>navigate(select.value);panel.append(select);
+  const previous=node('button','Anterior'),next=node('button','Próxima multitrack');previous.disabled=!sequence.previous;next.disabled=!sequence.next;
+  previous.onclick=()=>navigate(sequence.previous?.route);next.onclick=()=>navigate(sequence.next?.route);panel.append(previous,next);
+  if(sequence.next)panel.append(node('small','A seguir: '+sequence.next.title,'sharedStudioUpcoming'));
+  $('studioSong').closest('label').remove();main.querySelector('.studioTop').after(panel);
+ }
  if(itemIndex>=0){
   $('studioSong').closest('label').remove();
   const panel=document.createElement('div');panel.className='stageSetlist';

@@ -43,6 +43,8 @@ Configure LOUVOR_PUBLISH_KEY como segredo do servidor e entregue a chave somente
 
 ## Deploy por Git
 
+Nos repertórios compartilhados, **Abrir sequência de multitracks** e **Abrir estúdio** abrem `#estudio/<songId>/<planId>/<itemId>` sem sessão. O estúdio oferece seleção, anterior e próxima multitrack na ordem salva, pulando músicas sem áudio aprovado. O ID do item mantém a posição correta mesmo quando a mesma música aparece mais de uma vez. A troca pausa a reprodução e aguarda as gravações de mixagem pendentes; cada música carrega novamente sua própria mixagem e saída do servidor.
+
 Conecte `huanbernardes/louvor-livre` ao projeto Vercel. Configuração: Framework **Other**, raiz do repositório, build `npm run build`, saída `dist/public`. A configuração completa está em `vercel.json`.
 
 ```powershell

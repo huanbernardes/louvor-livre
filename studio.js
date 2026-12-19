@@ -6,14 +6,23 @@ function persistSharedMix(songId,state,changes){
   state.mixRevision=result.revision;return result;
  });state.mixQueue=operation;return operation;
 }
-async function sharedStudioPage(id,fallback){
+async function sharedStudioPage(id,fallback,context={}){
  const generation=studioGeneration,owner=node('section','Carregando estúdio…','panel');main.replaceChildren(owner);
  try{
   const base='/api/band/church/home',response=await fetch(base+'/studio/'+encodeURIComponent(id),{cache:'no-store',credentials:'omit'}),data=await response.json();
   if(!owner.isConnected||generation!==studioGeneration)return;
   if(response.status===404&&fallback){legacyReactPage(()=>studioPage(fallback));return;}
   if(!response.ok)throw Error(data.error||'Não foi possível abrir o estúdio.');
-  sharedStudio={...data,outputMix:{mixRevision:data.song.studio?.outputRevision||0},records:data.records.map(r=>({...r,shared:true,audioUrl:base+'/audio/'+encodeURIComponent(r.id)}))};
+  let repertoire;
+  if(context.planId){
+   const response=await fetch('/api/band/open-plans/'+encodeURIComponent(context.planId),{cache:'no-store',credentials:'omit'}),result=await response.json();
+   if(!owner.isConnected||generation!==studioGeneration)return;
+   if(!response.ok)throw Error(result.error||'Repertório indisponível.');
+   const item=context.itemId?result.plan.items.find(item=>item.id===context.itemId):result.plan.items.find(item=>item.songId===id);
+   if(!item||item.songId!==id)throw Error('Esta música saiu do repertório. Reabra a sequência atualizada.');
+   repertoire={plan:result.plan,itemId:item.id};
+  }
+  sharedStudio={...data,repertoire,outputMix:{mixRevision:data.song.studio?.outputRevision||0},records:data.records.map(r=>({...r,shared:true,audioUrl:base+'/audio/'+encodeURIComponent(r.id)}))};
   legacyReactPage(()=>studioPage(data.song));
  }catch(error){if(owner.isConnected)owner.textContent=error.message;}
 }

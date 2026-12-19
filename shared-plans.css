@@ -16,6 +16,16 @@
  html .sharedPlanCard h2{font-size:19px;line-height:1.35;letter-spacing:-.025em;margin:0;color:var(--ui-ink);overflow-wrap:anywhere}
  html .sharedPlanCard button{min-height:40px;border:0;border-radius:8px;background:var(--ui-blue-soft);color:var(--ui-blue);font-size:12px;box-shadow:none;background-image:none}
  .sharedPlanOrder,.sharedPlanDraft{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+ .sharedPlanStart{margin-bottom:20px}
+ .sharedPlanOrder>li:has(.sharedPlanStudio){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:15px;padding-right:18px}
+ .sharedPlanOrder>li:has(.sharedPlanStudio) .sharedPlanSong{border:0;background:transparent}
+ .sharedPlanStudio{font-size:12px;border-radius:10px;white-space:nowrap}
+ .sharedStudioSequence{display:grid;grid-template-columns:minmax(140px,1fr) minmax(180px,1fr) auto auto;gap:12px;align-items:center;margin:0 0 20px;padding:20px;border:1px solid var(--ui-line);border-radius:16px;background:var(--ui-panel)}
+ .sharedStudioSequence>div{display:grid;gap:5px;min-width:0}.sharedStudioSequence strong{font-size:14px;overflow-wrap:anywhere}
+ .sharedStudioSequence small,.sharedStudioSequence span{font-size:10px;color:var(--ui-muted)}
+ .sharedStudioSequence select{width:100%;min-width:0;min-height:44px;border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-soft);color:var(--ui-ink);font-size:13px}
+ html .sharedStudioSequence button{min-height:44px;border-radius:10px;background-image:none;box-shadow:none;font-size:12px;white-space:nowrap}
+ .sharedStudioUpcoming{grid-column:1/-1}
  .sharedPlanSong{display:flex;align-items:center;gap:18px;padding:22px 24px;border:1px solid var(--ui-line);border-radius:15px;background:var(--ui-panel);color:var(--ui-ink);text-decoration:none;min-width:0}
  .sharedPlanNumber{flex:none;display:grid;place-items:center;width:36px;height:40px;border-radius:10px;background:var(--ui-blue-soft);color:var(--ui-blue);font:650 12px ui-monospace,Consolas,monospace}
  .sharedPlanIdentity{flex:1;min-width:0;display:grid;gap:5px}
@@ -39,6 +49,8 @@
   .sharedPlanHero{padding:24px 20px;border-radius:18px}.sharedPlanHeading{align-items:start;flex-direction:column;gap:18px}.sharedPlanHeading button{width:100%}
   .sharedPlanList{grid-template-columns:1fr;gap:12px}.sharedPlanCard{padding:20px}.sharedPlanSong{padding:18px 14px;gap:12px;flex-wrap:wrap}
   .sharedPlanIdentity{flex-basis:calc(100% - 60px)}.sharedPlanTuning{padding-left:48px}
+  .sharedPlanOrder>li:has(.sharedPlanStudio){grid-template-columns:1fr;padding:0 0 16px;gap:0}.sharedPlanStudio{justify-self:start;margin-left:18px}
+  .sharedStudioSequence{grid-template-columns:1fr 1fr;padding:16px;gap:12px}.sharedStudioSequence>div,.sharedStudioSequence>select{grid-column:1/-1}
   dialog:has(.sharedPlanEditor){padding:18px;width:calc(100vw - 20px)}.sharedPlanAdd{align-items:stretch;flex-direction:column}
   .sharedPlanDraft li:not(.sharedPlanDraftEmpty){gap:6px;padding:10px}.sharedPlanDraft .sharedPlanNumber{width:28px;font-size:11px}
   html .sharedPlanDraft button{min-width:32px;min-height:40px;padding:5px}.sharedPlanDraft strong{font-size:12px}

@@ -5,13 +5,14 @@ import {createBandHandler} from './band-server.js';
 test('anonymous shared repertoires preserve ordering across clients and keep scheduling data private',async()=>{
  const songs=['a','b','c'].map(id=>({id,title:'Música '+id,artist:'Equipe',path:'',tag:'',version:'main',target:'G',capo:2,versions:{main:{key:'C',pre:'C    G\nTeste'}}}));
  const old={id:'old',title:'Culto existente',date:'2026-12-20',time:'19:00',type:'Culto',notes:'orientação interna',team:['person'],items:[{id:'one',songId:'a',version:'main',key:'F#',note:'entrada combinada'},{id:'two',songId:'b',version:'main',key:'G',note:''}]};
- let database={format:1,users:[],media:[],churchHomeBandId:'church',bands:[{id:'church',revision:1,state:{format:3,songs,plans:[old],people:[{id:'person',name:'Nome privado',role:'Integrante'}]}},{id:'foreign',state:{songs:[],plans:[{...old,id:'foreign-plan'}],people:[]}}]};
+ let database={format:1,users:[],media:[{id:'audio-a',songId:'a',bandId:'church',approved:true},{id:'pending-b',songId:'b',bandId:'church',approved:true,pending:true},{id:'foreign-b',songId:'b',bandId:'foreign',approved:true}],churchHomeBandId:'church',bands:[{id:'church',revision:1,state:{format:3,songs,plans:[old],people:[{id:'person',name:'Nome privado',role:'Integrante'}]}},{id:'foreign',state:{songs:[],plans:[{...old,id:'foreign-plan'}],people:[]}}]};
  const storage={load:async()=>structuredClone(database),transaction:async change=>{const next=structuredClone(database),value=await change(next);database=next;return {database:next,value}}};
  let handler=await createBandHandler({storage});
  const call=async(path='',method='GET',body)=>{const r=await handler(new Request('https://louvor.test/api/band/open-plans'+path,{method,headers:{origin:'https://louvor.test','content-type':'application/json'},body:body?JSON.stringify(body):undefined}));return {status:r.status,data:await r.json()}};
  const list=await call();assert.equal(list.status,200);assert.equal(list.data.plans.length,1);
  for(const secret of ['Nome privado','orientação interna','entrada combinada','foreign-plan'])assert.equal(JSON.stringify(list.data).includes(secret),false);
  assert.equal(list.data.plans[0].items[0].key,'G');assert.equal(list.data.plans[0].items[0].capo,2);
+ assert.equal(list.data.plans[0].items[0].audioCount,1);assert.equal(list.data.plans[0].items[1].audioCount,0);
  assert.equal((await call('/foreign-plan')).status,404);
  const input={title:'Ensaio compartilhado',date:'2026-12-21',time:'18:30',type:'Ensaio',items:[{songId:'b'},{songId:'a'},{songId:'b'}]};
  const created=await call('','POST',input);assert.equal(created.status,201);const id=created.data.id;
