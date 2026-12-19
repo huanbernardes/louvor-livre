@@ -11,6 +11,7 @@ async function sharedPlansPage(id,itemId){
   owner.querySelector('#sharedPlanEdit').onclick=()=>openSharedPlanEditor(selected,data.songs);
   const body=owner.querySelector('#sharedPlanBody');
   if(selected){
+   const preparation=mountPlanMaterials(body,selected,()=>sharedPlansPage(id));
    const first=selected.items.find(item=>item.audioCount>0);
    if(first){const begin=node('a','Abrir sequência de multitracks','button sharedPlanStart');begin.href='#estudio/'+first.songId+'/'+selected.id+'/'+first.id;body.append(begin);}
    const list=node('ol','','sharedPlanOrder');body.append(list);
@@ -20,7 +21,14 @@ async function sharedPlansPage(id,itemId){
     link.append(node('span',String(index+1).padStart(2,'0'),'sharedPlanNumber'),identity,node('span',[item.key||'Tom a definir',item.capo?'Capo '+item.capo+'ª casa':'Sem capo'].join(' · '),'sharedPlanTuning'));
     const row=node('li');row.append(link);
     if(item.audioCount>0){const studio=node('a','Abrir estúdio','button sharedPlanStudio');studio.href='#estudio/'+item.songId+'/'+selected.id+'/'+item.id;studio.setAttribute('aria-label','Abrir estúdio de '+item.title+' · posição '+(index+1));row.append(studio);}
-    list.append(row);
+    const checks=node('ul','','sharedPlanChecks');checks.setAttribute('aria-label','Materiais de '+item.title);
+    for(const kind of ['chart','key','capo','audio']){
+     const check=item.materials[kind],entry=node('li','','materialCheck '+(check.ready?'isReady':'needsAttention'));
+     const action=node('a',(check.ready?'✓ ':'! ')+check.label);
+     action.href=kind==='audio'&&item.audioCount>0?'#estudio/'+item.songId+'/'+selected.id+'/'+item.id:link.href;
+     entry.append(action);checks.append(entry);
+    }
+    row.append(checks);list.append(row);preparation.rows.push({row,complete:item.materials.complete});
    }
    if(!selected.items.length)body.append(node('p','Este repertório está vazio. Toque em Editar repertório para escolher as músicas.','churchEmpty'));
   }else{
@@ -37,6 +45,23 @@ async function sharedPlansPage(id,itemId){
   }
   document.title=(selected?.title||'Repertórios')+' · Louvor Livre';
  }catch(error){if(owner.isConnected)owner.replaceChildren(node('h1','Repertórios'),node('p',error.message));}
+}
+
+function mountPlanMaterials(body,plan,refresh){
+ const total=plan.items.length,complete=plan.items.filter(item=>item.materials.complete).length,panel=node('section','','planMaterials');
+ panel.setAttribute('aria-labelledby','planMaterialsTitle');
+ const header=node('div','','planMaterialsHeader'),identity=node('div');identity.append(node('span','ANTES DE TOCAR','churchEyebrow'));
+ const title=node('h2','Preparação do culto');title.id='planMaterialsTitle';identity.append(title,node('p',total?complete+' de '+total+' músicas com todos os materiais disponíveis.':'Adicione músicas para começar a conferência.'));
+ const update=node('button','Atualizar conferência');update.type='button';update.onclick=()=>{update.disabled=true;update.textContent='Atualizando…';refresh()};header.append(identity,update);panel.append(header);
+ const summary=node('ul','','planMaterialsSummary');summary.setAttribute('aria-label','Resumo dos materiais');
+ for(const [kind,label] of [['chart','Cifras'],['key','Tons'],['capo','Capotraste'],['audio','Multitracks']]){
+  const count=plan.items.filter(item=>item.materials[kind].ready).length,entry=node('li');entry.append(node('strong',count+' / '+total),node('span',label));summary.append(entry);
+ }
+ panel.append(summary,node('p','Conferência dos dados salvos no site. Sem multitrack, a música pode ser tocada ao vivo. Abra a cifra para ajustar tom e capo; no estúdio, confira o som e a mixagem.','planMaterialsHint'));
+ const filter=node('button','Mostrar só pendências'),status=node('span',total-complete+' música(s) para conferir','planMaterialsStatus'),rows=[];
+ filter.type='button';filter.setAttribute('aria-pressed','false');filter.disabled=!total;status.setAttribute('role','status');
+ filter.onclick=()=>{const only=filter.getAttribute('aria-pressed')!=='true';filter.setAttribute('aria-pressed',String(only));filter.textContent=only?'Mostrar todas as músicas':'Mostrar só pendências';for(const item of rows)item.row.hidden=only&&item.complete;status.textContent=only?(total===complete?'Nenhuma pendência de material. Teste o som antes do culto.':(total-complete)+' música(s) para conferir'):total+' música(s) na ordem do repertório';};
+ const tools=node('div','','planMaterialsTools');tools.append(filter,status);panel.append(tools);body.append(panel);return {rows};
 }
 
 function openSharedPlanEditor(plan,songs){

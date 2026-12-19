@@ -13,6 +13,8 @@ test('anonymous shared repertoires preserve ordering across clients and keep sch
  for(const secret of ['Nome privado','orientação interna','entrada combinada','foreign-plan'])assert.equal(JSON.stringify(list.data).includes(secret),false);
  assert.equal(list.data.plans[0].items[0].key,'G');assert.equal(list.data.plans[0].items[0].capo,2);
  assert.equal(list.data.plans[0].items[0].audioCount,1);assert.equal(list.data.plans[0].items[1].audioCount,0);
+ assert.equal(list.data.plans[0].items[0].materials.complete,true);assert.equal(list.data.plans[0].items[1].materials.audio.ready,false);
+ assert.equal(JSON.stringify(list.data).includes('Teste'),false);
  assert.equal((await call('/foreign-plan')).status,404);
  const input={title:'Ensaio compartilhado',date:'2026-12-21',time:'18:30',type:'Ensaio',items:[{songId:'b'},{songId:'a'},{songId:'b'}]};
  const created=await call('','POST',input);assert.equal(created.status,201);const id=created.data.id;

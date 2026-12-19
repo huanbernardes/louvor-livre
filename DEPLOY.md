@@ -43,6 +43,8 @@ Configure LOUVOR_PUBLISH_KEY como segredo do servidor e entregue a chave somente
 
 ## Deploy por Git
 
+Cada repertório compartilhado mostra **Preparação do culto**, com resumo e avisos por música para cifra da versão ativa, tom da equipe, capo e multitrack. A conferência usa os dados atuais do servidor, exclui áudios pendentes ou sem aprovação e aponta faixas ausentes do pacote. **Sem capo** é válido; **Sem multitrack** permite tocar ao vivo. **Mostrar só pendências** filtra apenas a visualização, preservando a sequência, e **Atualizar conferência** consulta novamente o servidor. Os atalhos abrem a cifra ou o estúdio no contexto do repertório. A disponibilidade de material não confirma decodificação, ensaio ou saída física L/R.
+
 Nos repertórios compartilhados, **Abrir sequência de multitracks** e **Abrir estúdio** abrem `#estudio/<songId>/<planId>/<itemId>` sem sessão. O estúdio oferece seleção, anterior e próxima multitrack na ordem salva, pulando músicas sem áudio aprovado. O ID do item mantém a posição correta mesmo quando a mesma música aparece mais de uma vez. A troca pausa a reprodução e aguarda as gravações de mixagem pendentes; cada música carrega novamente sua própria mixagem e saída do servidor.
 
 Conecte `huanbernardes/louvor-livre` ao projeto Vercel. Configuração: Framework **Other**, raiz do repositório, build `npm run build`, saída `dist/public`. A configuração completa está em `vercel.json`.
