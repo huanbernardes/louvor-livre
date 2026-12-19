@@ -52,6 +52,7 @@ function editSong(s,localVersion=s?.version){
    x.versions[v]={...d,key,unknown:!key,pre};if(!s)n.songs.unshift(x);
   },'musicas/'+id,'Música salva na biblioteca.');
  });
+ el.classList.add('localSongEditor');el.elements.chart.setAttribute('autocapitalize','off');el.elements.chart.setAttribute('autocorrect','off');
  const editor=chartEditor(el.elements.chart,d);
  $('removeCover').onclick=()=>{coverSequence++;coverBusy=false;cover='';$('coverPreview').replaceChildren();$('coverFile').value=''};
  $('coverFile').onchange=async e=>{const file=e.target.files[0],sequence=++coverSequence;if(!file)return;coverBusy=true;try{if(file.size>10*1024*1024)throw Error('Use uma imagem com até 10 MB.');const image=await createImageBitmap(file);if(!el.isConnected||sequence!==coverSequence){image.close();return}const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const size=Math.min(image.width,image.height);canvas.getContext('2d').drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,0,0,256,256);image.close();const result=canvas.toDataURL('image/webp',.8);if(result.length>180000)throw Error('Esta imagem não pôde ser reduzida. Escolha outra.');cover=result;$('coverPreview').innerHTML='<img src="'+esc(cover)+'" alt="Prévia da capa">'}catch(err){if(el.isConnected&&sequence===coverSequence)$('formError').textContent=err.message||'Não foi possível abrir a imagem.'}finally{if(sequence===coverSequence)coverBusy=false}};

@@ -150,7 +150,7 @@ async function openChurchEditor(id){
     const result=await bandApi('/open-songs'+(id?'/'+encodeURIComponent(id):''),{method:id?'PATCH':'POST',body:{...values,capo:Number(values.capo),revision:existing?.revision}});
     if(!active())return;dialog.close();location.hash='musicas/'+result.id;render();notice('Música salva para todos no Louvor.');
    },'Salvar no Louvor');
-  el.classList.add('churchEditor');let editingVersion=version;
+  el.classList.add('churchEditor');el.elements.chart.wrap='off';el.elements.chart.spellcheck=false;el.elements.chart.setAttribute('autocapitalize','off');el.elements.chart.setAttribute('autocorrect','off');let editingVersion=version;
   el.elements.version.onchange=()=>{
    const next=existing?.versions[el.elements.version.value];
    if(el.elements.chart.value!==(existing?.versions[editingVersion]?.chart||'')&&el.elements.chart.value.trim()){el.elements.version.value=editingVersion;notice('Salve ou reabra a edição antes de trocar de versão.');return;}
