@@ -230,7 +230,7 @@ function Settings({model}) {
  return <>
   <Header title="Ajustes" detail="Deixe o Louvor pronto para o seu ensaio."/>
   <section className="appSettingsList">
-   <div className="appSettingRow"><span><strong>Aparência</strong><small>{dark?'Tema escuro':'Tema claro'}</small></span><button type="button" aria-pressed={dark} onClick={()=>{model.changeTheme();setDark(model.dark)}}>{dark?'Usar tema claro':'Usar tema escuro'}</button></div>
+   <div className="appSettingRow appAppearanceRow"><span><strong>Aparência</strong><small>{dark?'Tema escuro':'Tema claro'}</small></span><div className="appThemeChoice" role="group" aria-label="Tema da aparência">{[false,true].map(value=><button key={String(value)} type="button" aria-pressed={dark===value} onClick={()=>{if(dark!==value){model.changeTheme();setDark(model.dark)}}}>{value?'Escuro':'Claro'}</button>)}</div></div>
    <div className="appSettingRow"><span><strong>Backup e restauração</strong><small>Guarde uma cópia das cifras e dos repertórios.</small></span><button type="button" onClick={model.backups}>Abrir</button></div>
    {model.session&&<div className="appSettingRow"><span><strong>Ensaiar offline</strong><small>Gerencie os áudios baixados neste aparelho.</small></span><AsyncAction run={model.offline}>Downloads</AsyncAction></div>}
    <div className="appSettingRow"><span><strong>Estúdio multitrack</strong><small>Organize suas faixas e os sons de guia.</small></span><a className="button" href="#estudio">Abrir</a></div>

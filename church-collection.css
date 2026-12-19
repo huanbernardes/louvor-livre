@@ -7,7 +7,7 @@
  html .churchHero h1{font-size:clamp(30px,3vw,46px);letter-spacing:-.045em;line-height:1.13;font-weight:730;color:#fff;margin:18px 0 16px;max-width:620px}
  .churchHero p{color:#c0cce0;max-width:440px;font-size:15px;margin:0;line-height:1.7}
  .churchHeroActions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
- .churchHeroActions button{min-height:46px;padding:12px 20px;border-radius:11px;font-weight:650;font-size:13px;box-shadow:none}
+ html body .churchHero .churchHeroActions button{min-height:46px;padding:12px 20px;border-radius:11px;font-weight:650;font-size:13px;box-shadow:none;background-image:none}
  html body .churchHero .churchHeroActions .primary{background:#fff;color:#14233e;border:1px solid #fff}
  html body .churchHero .churchHeroActions .primary:hover{background:#e8efff;color:#14233e}
  html body .churchHero .churchHeroActions .churchUpload{background:transparent;color:#fff;border:1px solid #536783}
@@ -57,8 +57,8 @@
  @media(max-width:1150px){.churchGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.churchHeroStamp{width:150px;height:150px;min-width:150px}.churchHeroStamp>span{font-size:78px}.churchHero{padding:32px}}
  @media(max-width:640px){
   .churchCollection{padding-top:0}.churchHero{padding:28px 24px;border-radius:20px}.churchHeroStamp{display:none}
-  html .churchHero h1{font-size:32px;margin-top:16px}.churchHero p{font-size:13px;line-height:1.7}
-  .churchHeroActions{gap:10px;margin-top:24px}.churchHeroActions button{flex:1;padding:11px 12px;font-size:12px;white-space:nowrap}
+  html .churchHero h1{font-size:30px;margin-top:16px}.churchHero p{font-size:13px;line-height:1.7}
+  .churchHeroActions{gap:10px;margin-top:24px}html body .churchHero .churchHeroActions button{flex:1;padding:11px 10px;font-size:12px;white-space:nowrap}
   .churchLibrary{margin-top:28px}.churchLibraryHeading{margin-bottom:18px}.churchEyebrow{font-size:8px}html .churchLibraryHeading h2{font-size:23px}.churchCount{font-size:11px}
   .churchGrid{grid-template-columns:1fr;gap:12px}.churchSongLink{padding:18px;min-height:94px}.churchSongFoot{padding:10px 16px}.churchSongIdentity p{font-size:12px}
   .churchSongArt{width:44px;height:48px}.churchFilters{margin:16px 0 20px}.churchEditorGrid{grid-template-columns:1fr;gap:0}.churchEditorTuning{grid-template-columns:1fr 1fr;gap:12px}.churchEditorTuning>label:first-child{grid-column:1/-1;margin-bottom:0}

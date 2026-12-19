@@ -345,7 +345,7 @@ html .favoriteHeart[aria-pressed="true"] svg{color:#159556;fill:currentColor}
    background-image:linear-gradient(160deg,#ffffff30,#ffffff05 60%);
    box-shadow:var(--glass-highlight),0 2px 5px #1026380a;
   }
-  html :is(button,a.button):not(.primary,.lime,.danger,[aria-pressed=true]):not(:hover):not(:disabled) {
+  html :is(button,a.button):not(.primary,.lime,.danger,.churchUpload,[aria-pressed=true]):not(:hover):not(:disabled) {
    background-color:var(--glass-surface);
   }
   html :is(.sidebar,.audioWorkspace,.musicHero,.publicReader) :is(button,a.button):not(.primary,[aria-pressed=true]):not(:hover):not(:disabled) {

@@ -1,4 +1,4 @@
-/* Hallmark v2.0.0 · theme: locked DESIGN.md · shape: app screen · genre: modern-minimal · signature: four destination mobile navigation */
+/* Shared desktop and mobile navigation. */
 /* Critique: navigation now follows the musician's daily tasks with one persistent mobile bar. */
 :root {
  --shell-bg:var(--ui-bg);--shell-paper:var(--ui-panel);--shell-ink:var(--ui-ink);
@@ -10,6 +10,7 @@
 @media screen{
  html .appBottomNavigation{display:none}
  html .workspace:has(.appPage)>.top,html .workspace:has(.medleyScreen)>.top{display:none}
+ html .workspace:has(.churchCollection,.sharedPlans)>.top{display:none}
  html .brand em,html .sidebar .brand em,html .openSourceTag,html .openSourceTag span{font-size:12px;letter-spacing:0;text-transform:none}
  html .skip{background:var(--shell-paper);color:var(--shell-ink)}
  html #toast:not(:empty){bottom:88px}
@@ -20,14 +21,14 @@
   html .brandRow{min-height:56px;padding:8px 16px}
   html .brand em{display:none}
   html .appBottomNavigation{
-   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+   display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
    position:fixed;bottom:0;left:0;right:0;z-index:40;
    padding:8px 8px max(8px,env(safe-area-inset-bottom));
    border-top:1px solid var(--shell-line);background:var(--shell-glass);
    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
    color:var(--shell-muted);font-family:var(--shell-font);
   }
-  .appBottomNavigation a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:48px;border-radius:10px;padding:4px;color:var(--shell-muted);text-decoration:none;font-size:12px;line-height:1.4}
+  .appBottomNavigation a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:48px;min-width:0;border-radius:10px;padding:4px 1px;color:var(--shell-muted);text-decoration:none;font-size:clamp(9px,2.65vw,11px);line-height:1.4;white-space:nowrap}
   .appBottomNavigation a[aria-current=page]{color:var(--shell-accent);background:var(--shell-selected)}
   .appBottomNavigation svg{width:22px;height:22px}
   .appBottomNavigation a:focus-visible{outline:3px solid var(--shell-accent);outline-offset:0}
