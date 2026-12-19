@@ -11,7 +11,7 @@ test('anonymous editors create and update charts without losing notes or version
  const patch={title:'Ensaio atualizado',artist:'Equipe',version:'main',key:'D',capo:2,chart:'D     A\nNovo texto de teste',revision:loaded.body.revision};
  assert.equal((await call('/song','PATCH',patch)).status,200);
  const saved=database.bands[0].state.songs[0];assert.deepEqual(saved.versions.simple,original.versions.simple);assert.deepEqual(saved.versions.main.bandNotes,original.versions.main.bandNotes);assert.deepEqual(saved.privateChartSource,original.privateChartSource);assert.equal(saved.versions.main.pre,'<b>D</b>     <b>A</b>\nNovo texto de teste');
- assert.deepEqual(database.bands[0].songHistory[0].song,original);
+ assert.equal(database.bands[0].recoveryHistory[0].snapshot.title,original.title);assert.equal(database.bands[0].recoveryHistory[0].snapshot.versions.main.pre,original.versions.main.pre);
  assert.equal((await call('/song','PATCH',patch)).status,409);
  assert.equal((await call('','POST',{...patch,chart:'<script>teste</script>\nC'})).status,201);
  assert.equal(database.bands[0].state.songs.length,2);assert.match(database.bands[0].state.songs[1].versions.main.pre,/&lt;script&gt;/);

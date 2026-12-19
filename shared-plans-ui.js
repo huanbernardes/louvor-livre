@@ -13,6 +13,7 @@ async function sharedPlansPage(id,itemId){
   if(selected){
    const preparation=mountPlanMaterials(body,selected,()=>sharedPlansPage(id));
    const print=node('a','Preparar impressão','button sharedPlanStart');print.href='#imprimir/'+selected.id;body.append(print);
+   const history=node('button','Histórico e restaurar','sharedPlanStart');history.type='button';history.onclick=()=>openSharedHistory('plans',selected.id);body.append(history);
    const first=selected.items.find(item=>item.audioCount>0);
    if(first){const begin=node('a','Abrir sequência de multitracks','button sharedPlanStart');begin.href='#estudio/'+first.songId+'/'+selected.id+'/'+first.id;body.append(begin);}
    const list=node('ol','','sharedPlanOrder');body.append(list);

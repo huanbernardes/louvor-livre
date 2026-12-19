@@ -54,6 +54,7 @@ async function studioPage(song){
  if(streaming){main.classList.add('streamingStudio');main.querySelector('.studioNote').textContent='Pacote no tom original. Ajuste os volumes, Mudo e Solo. A reprodução leve é para ensaio; saltos e repetições podem ter uma pequena pausa.';}
  const session={mixer,records:[],section:null,recording:false,zoom:24,busy:false,loading:true,exporting:false};studioSession=session;
  const alive=()=>generation===studioGeneration;
+ if(sharedStudio){const history=node('button','Histórico da mixagem');history.type='button';history.onclick=()=>run(async()=>{mixer.pause();history.disabled=true;try{await Promise.all([...sharedStudio.records.map(r=>r.mixQueue),sharedStudio.outputMix.mixQueue].filter(Boolean));if(alive())await openSharedHistory('mixes',song.id)}finally{if(alive())history.disabled=false}});main.querySelector('.studioTop').append(history);}
  const output=$('studioOutput'),routing=$('studioRouting');
  let pendingMix=0,mixError='';
  async function saveMix(state,changes){

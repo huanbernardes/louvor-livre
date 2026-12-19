@@ -2,6 +2,7 @@ import {randomUUID,createHash} from 'node:crypto';
 import {parseFragment} from 'parse5';
 import {validate,encodeChart} from './dist/server/validate.js';
 import {saveSharedMix} from './shared-mix.js';
+import {recordRecovery,chartSnapshot} from './recovery-history.js';
 const revision=song=>createHash('sha256').update(JSON.stringify(song)).digest('hex');
 const plain=html=>{const walk=n=>n.nodeName==='#text'?n.value:(n.childNodes||[]).map(walk).join('');return walk(parseFragment(html))};
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
@@ -20,6 +21,7 @@ export async function openSongsRequest({route,method,body,database,transaction,j
    const currentBand=next.bands.find(b=>b.id===band.id),current=currentBand.state.songs.find(s=>s.id===id);
    if(!current)fail(404,'Música indisponível.');
    if(data.expectedCapo!==undefined&&data.expectedCapo!==(current.capo||0))fail(409,'O capotraste foi alterado por outra pessoa. Atualize a música antes de escolher novamente.');
+   if((current.capo||0)!==data.capo)recordRecovery(currentBand,'songs',id,chartSnapshot(current),'Antes de alterar o capo');
    current.capo=data.capo;currentBand.revision++;return {capo:current.capo};
   }));
  }
@@ -31,6 +33,7 @@ export async function openSongsRequest({route,method,body,database,transaction,j
    if(!current)fail(404,'Música indisponível.');
    const previous=current.target||current.versions[current.version].key||'';
    if(data.expectedTone!==undefined&&data.expectedTone!==previous)fail(409,'O tom foi alterado por outra pessoa. Atualize a música antes de escolher novamente.');
+   if(current.target!==data.tone)recordRecovery(currentBand,'songs',id,chartSnapshot(current),'Antes de alterar o tom');
    current.target=data.tone;currentBand.revision++;return {tone:current.target};
   }));
  }
@@ -47,7 +50,7 @@ export async function openSongsRequest({route,method,body,database,transaction,j
   Object.assign(edited,{title:data.title.trim(),artist:data.artist.trim(),capo:data.capo,target:current?current.target:data.key});
   edited.versions[data.version]={...edited.versions[data.version],key:data.key,pre:encodeChart(data.chart)};
   try{validate({format:3,songs:[edited],plans:[],people:[]})}catch(e){fail(400,e.message)}
-  if(current){const history=currentBand.songHistory||=[];history.push({savedAt:new Date().toISOString(),song:structuredClone(current)});if(history.length>20)history.splice(0,history.length-20);currentBand.state.songs[currentBand.state.songs.findIndex(s=>s.id===id)]=edited;}
+  if(current){if(JSON.stringify(chartSnapshot(current))!==JSON.stringify(chartSnapshot(edited)))recordRecovery(currentBand,'songs',id,chartSnapshot(current),'Antes de editar a cifra');currentBand.state.songs[currentBand.state.songs.findIndex(s=>s.id===id)]=edited;}
   else currentBand.state.songs.push(edited);
   currentBand.revision++;return {id:edited.id};
  });return json(result,method==='POST'?201:200);

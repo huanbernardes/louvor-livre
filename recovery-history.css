@@ -1,0 +1,27 @@
+@media screen{
+ html dialog:has(.historyPanel){width:min(820px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:0;overflow-y:auto;overscroll-behavior:contain}
+ html dialog:has(.historyPanel) .dialogtop{position:sticky;top:0;z-index:3;padding:16px 20px;background:var(--ui-panel);gap:12px}
+ html dialog:has(.historyPanel) .dialogtop h2{font-size:22px;overflow-wrap:anywhere;min-width:0}
+ html dialog:has(.historyPanel) .dialogtop button{min-width:44px;min-height:44px;flex:none}
+ html dialog:has(.historyPanel) #dialogBody{padding:20px}
+ .historyPanel{display:grid;gap:16px;min-width:0;color:var(--ui-ink)}
+ .historyPanel :is(p,li,strong,small,summary){overflow-wrap:anywhere;line-height:1.6}
+ .historyPanel p{margin:0;font-size:13px}.historyPanel small{font-size:12px;color:var(--ui-muted)}
+ .historyPanel label{display:grid;gap:8px;min-width:0}
+ html .historyPanel select{width:100%;max-width:100%;min-width:0;min-height:44px;font-size:16px}
+ .historyPanel details{min-width:0}.historyPanel summary{min-height:44px;cursor:pointer;padding:10px 0;font-size:13px}
+ .historyPreview{display:grid;gap:12px;min-width:0;padding:16px;background:var(--ui-soft);border:1px solid var(--ui-line);border-radius:12px}
+ .historyPreview pre{margin:0;max-width:100%;max-height:260px;overflow:auto;white-space:pre;font:13px/1.7 ui-monospace,Consolas,monospace;padding:12px;background:var(--ui-panel);border-radius:8px}
+ .historyPreview ol{padding-left:24px;margin:0}.historyTracks{padding:0;margin:0;list-style:none;display:grid;gap:12px}
+ .historyTracks li{padding:12px;border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-panel)}
+ .historySelected:empty,.historyStatus:empty{display:none}.historySelected h3{margin:0 0 12px;font-size:16px}
+ .historyActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;position:sticky;bottom:-20px;background:var(--ui-panel);padding:14px 0 4px;z-index:2}
+ html .historyPanel button{min-height:44px;min-width:0;white-space:normal}
+ .historyEmpty{padding:18px;background:var(--ui-soft);border:1px dashed var(--ui-line);border-radius:12px}
+ @media(max-width:700px){
+  html dialog:has(.historyPanel){width:calc(100vw - 16px);max-width:calc(100vw - 16px);border-radius:16px}
+  html dialog:has(.historyPanel) .dialogtop{padding:14px 16px}html dialog:has(.historyPanel) .dialogtop h2{font-size:20px}
+  html dialog:has(.historyPanel) #dialogBody{padding:16px}.historyPreview{padding:12px}
+  .historyActions{grid-template-columns:minmax(0,1fr);bottom:-16px}
+ }
+}

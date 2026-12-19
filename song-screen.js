@@ -43,6 +43,7 @@ function mountSongScreen(original, published = false, context = {}) {
   normalVersion,simplifiedVersion:arrangements[simplifiedVersion]?simplifiedVersion:null,
   rehearsalNote:context.item?.note||'',
   tone:getTone(initial),capo:savedCapo(initial),
+  openHistory:context.churchToken==='home'?()=>openSharedHistory('songs',original.id):null,
   lyrics:requestedSongTab?.id===original.id&&requestedSongTab.tab==='lyrics',
   back:context.back||(context.program?{href:'#cultos/'+context.program.id,label:'Voltar ao repertório'}:published?{href:'#louvores',label:'Voltar à busca'}:{href:'#musicas',label:'Voltar à biblioteca'}),
   versions:Object.keys(arrangements).map(id=>({id,name:published?(id==='principal'?(original.versionName||(original.alternative?.name==='Principal'?'Simplificada':'Principal')):(original.alternative?.name||(id==='simple'?'Simplificada':'Alternativa'))):(clubViews[id]||id)})),

@@ -1,3 +1,4 @@
+import {recordRecovery,mixSnapshot} from './recovery-history.js';
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
 export async function saveSharedMix({database,transaction,bandId,songId,data}){
  if(!Number.isInteger(data.expectedRevision)||data.expectedRevision<0)fail(400,'Revisão de mixagem inválida.');
@@ -13,12 +14,15 @@ export async function saveSharedMix({database,transaction,bandId,songId,data}){
   if(data.output!==undefined){
    song.studio||={sections:[]};
    if((song.studio.outputRevision||0)!==data.expectedRevision)fail(409,'A saída foi alterada por outra pessoa. Reabra o estúdio.');
+   if((song.studio.mixOutput||'stereo')!==data.output)recordRecovery(band,'mixes',songId,mixSnapshot(next,band,song),'Antes de alterar a saída L/R');
    song.studio.mixOutput=data.output;song.studio.outputRevision=(song.studio.outputRevision||0)+1;band.revision++;
    return {revision:song.studio.outputRevision,output:data.output};
   }
   const track=next.media.find(m=>m.id===data.trackId&&m.bandId===bandId&&m.songId===songId&&!m.pending&&m.approved&&m.purpose!=='guide-sample');
   if(!track)fail(404,'Faixa indisponível.');
   if((track.mixRevision||0)!==data.expectedRevision)fail(409,'Esta faixa foi alterada por outra pessoa. Reabra o estúdio antes de salvar.');
+  const snapshot=mixSnapshot(next,band,song),previous=snapshot.tracks.find(t=>t.id===track.id)?.mix;
+  if(previous&&Object.entries(previous).some(([key,value])=>data.mix[key]!==value))recordRecovery(band,'mixes',songId,snapshot,'Antes de ajustar '+(track.name||'uma faixa'));
   track.sharedMix={...data.mix};track.mixRevision=(track.mixRevision||0)+1;
   return {revision:track.mixRevision,mix:track.sharedMix};
  });

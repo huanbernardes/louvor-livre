@@ -138,6 +138,7 @@ function SongScreen({model}) {
         <button type="button" disabled={busy} aria-pressed={currentTone!==original} onClick={()=>remembered&&currentTone===original?chooseTone(remembered):setPanel('tone')}><span>{model.sharedTone?'Tom da equipe':'Meu tom'}</span><strong>{currentTone!==original?currentTone:remembered||'Escolher tom'}</strong></button>
       </div>
       <div className="songUtilityRow">
+        {model.openHistory&&<button type="button" onClick={model.openHistory}>Histórico e restaurar</button>}
         <button type="button" aria-pressed={version===model.simplifiedVersion} disabled={busy||!model.simplifiedVersion} onClick={async()=>{
           const next=version===model.simplifiedVersion?model.normalVersion:model.simplifiedVersion;
           if(currentTone&&!model.sharedTone&&!await model.saveTone(next,currentTone))return;chooseVersion(next);

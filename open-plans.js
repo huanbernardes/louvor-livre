@@ -1,5 +1,6 @@
 import {publicMedia} from './band-publication.js';
 import {planMaterials} from './plan-materials.js';
+import {recordRecovery,planSnapshot} from './recovery-history.js';
 import {randomUUID,createHash} from 'node:crypto';
 import {validate} from './dist/server/validate.js';
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
@@ -36,7 +37,7 @@ export async function openPlansRequest({route,method,body,database,transaction,j
    return old?structuredClone(old):{id:randomUUID(),songId:song.id,version:song.version,key:song.target||song.versions[song.version].key||'',note:''};
   });
   try{validate({...b.state,plans:[plan]})}catch(e){fail(400,e.message)}
-  if(prior){const history=b.planHistory||=[];history.push({savedAt:new Date().toISOString(),plan:structuredClone(prior)});if(history.length>20)history.splice(0,history.length-20);b.state.plans[b.state.plans.findIndex(p=>p.id===id)]=plan;}
+  if(prior){if(JSON.stringify(planSnapshot(prior))!==JSON.stringify(planSnapshot(plan)))recordRecovery(b,'plans',id,planSnapshot(prior),'Antes de editar o repertório');b.state.plans[b.state.plans.findIndex(p=>p.id===id)]=plan;}
   else b.state.plans.push(plan);
   b.revision++;return {id:plan.id};
  });return json(value,method==='POST'?201:200);
