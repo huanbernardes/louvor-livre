@@ -12,6 +12,7 @@ async function sharedPlansPage(id,itemId){
   const body=owner.querySelector('#sharedPlanBody');
   if(selected){
    const preparation=mountPlanMaterials(body,selected,()=>sharedPlansPage(id));
+   mountCultReady(body,selected);
    const print=node('a','Preparar impressão','button sharedPlanStart');print.href='#imprimir/'+selected.id;body.append(print);
    const history=node('button','Histórico e restaurar','sharedPlanStart');history.type='button';history.onclick=()=>openSharedHistory('plans',selected.id);body.append(history);
    const first=selected.items.find(item=>item.audioCount>0);

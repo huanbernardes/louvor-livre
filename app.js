@@ -108,6 +108,7 @@ function render(){
  globalThis.LouvorSongUI?.unmount();
  main.classList.remove('simpleStudio','showStudioOptions','streamingStudio','splitStudio');
  if(typeof disposeStudio==='function')disposeStudio();
+ if(typeof disposeCultPreparation==='function')disposeCultPreparation();
  if(typeof stopCommunity==='function')stopCommunity();
  stopLessonAudio();stopMusicPractice();
  stopRehearsalScroll();const [page,id,index]=query();const active=['sequencia','medley','montar-medley','medley-palco'].includes(page)?'cultos':['publicada','palco'].includes(page)?'louvores':['aprender','livros'].includes(page)?'ajustes':labels[page]?page:'inicio',s=music(id),p=plan(id);
