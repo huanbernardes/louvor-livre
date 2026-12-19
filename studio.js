@@ -9,28 +9,26 @@ function persistSharedMix(songId,state,changes){
 async function sharedStudioPage(id,fallback,context={}){
  const generation=studioGeneration,owner=node('section','Carregando estúdio…','panel');main.replaceChildren(owner);
  try{
-  const base='/api/band/church/home',response=await fetch(base+'/studio/'+encodeURIComponent(id),{cache:'no-store',credentials:'omit'}),data=await response.json();
+  const base='/api/band/church/home';let access=await cultRead('/church/home/studio/'+encodeURIComponent(id),{planId:context.planId}),data=access.data;
   if(!owner.isConnected||generation!==studioGeneration)return;
-  if(response.status===404&&fallback){legacyReactPage(()=>studioPage(fallback));return;}
-  if(!response.ok)throw Error(data.error||'Não foi possível abrir o estúdio.');
   let repertoire;
   if(context.planId){
-   const response=await fetch('/api/band/open-plans/'+encodeURIComponent(context.planId),{cache:'no-store',credentials:'omit'}),result=await response.json();
+   const planAccess=access.offline?await cultOffline.lookup('/open-plans/'+encodeURIComponent(context.planId)):await cultRead('/open-plans/'+encodeURIComponent(context.planId)),result=planAccess?.data;if(!result)throw Error('Este repertório não foi preparado neste aparelho.');
+   if(planAccess.offline&&!access.offline){const cached=await cultOffline.lookup('/church/home/studio/'+encodeURIComponent(id),context.planId);if(!cached)throw Error('Esta música não foi preparada neste repertório.');access={...cached,offline:true};data=access.data;}
    if(!owner.isConnected||generation!==studioGeneration)return;
-   if(!response.ok)throw Error(result.error||'Repertório indisponível.');
    const item=context.itemId?result.plan.items.find(item=>item.id===context.itemId):result.plan.items.find(item=>item.songId===id);
    if(!item||item.songId!==id)throw Error('Esta música saiu do repertório. Reabra a sequência atualizada.');
    repertoire={plan:result.plan,itemId:item.id};
   }
-  sharedStudio={...data,repertoire,outputMix:{mixRevision:data.song.studio?.outputRevision||0},records:data.records.map(r=>({...r,shared:true,audioUrl:base+'/audio/'+encodeURIComponent(r.id)}))};
-  legacyReactPage(()=>studioPage(data.song));
- }catch(error){if(owner.isConnected)owner.textContent=error.message;}
+  sharedStudio={...data,offline:access.offline,repertoire,outputMix:{mixRevision:data.song.studio?.outputRevision||0},records:data.records.map(r=>({...r,shared:true,audioUrl:base+'/audio/'+encodeURIComponent(r.id)}))};
+  legacyReactPage(()=>studioPage(data.song));if(access.offline)cultOfflineBanner(main,access.savedAt);
+ }catch(error){if(error.status===404&&fallback){if(owner.isConnected)legacyReactPage(()=>studioPage(fallback));return;}if(owner.isConnected)owner.textContent=error.message;}
 }
 const studioTime=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
 function audioDatabase(){return new Promise((resolve,reject)=>{const req=indexedDB.open('louvor-livre-audio',1);req.onupgradeneeded=()=>req.result.createObjectStore('tracks',{keyPath:'id'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function localAudio(mode,operation){const connection=await audioDatabase();try{return await new Promise((resolve,reject)=>{const tx=connection.transaction('tracks',mode);const req=operation(tx.objectStore('tracks'));tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error||Error('Falha ao salvar áudio.'));tx.onerror=()=>reject(tx.error)})}finally{connection.close()}}
 async function studioTracks(songId){if(sharedStudio?.song.id===songId)return sharedStudio.records;const records=bandSession?.offline?await offlineTracks(songId):bandSession?await bandApi('/media?songId='+encodeURIComponent(songId)):(await localAudio('readonly',s=>s.getAll())).filter(t=>t.songId===songId);return voiceGuideMedia(records,music(songId))}
-async function studioBlob(track){if(track.shared){try{const cached=await cultAudioCache.read(track);if(cached)return cached}catch{}const answer=await fetch(track.audioUrl,{credentials:'omit'});if(!answer.ok)throw Error('Não foi possível carregar a faixa.');return answer.blob()}if(bandSession?.offline)return offlineBlob(track);if(track.blob)return track.blob;const answer=await fetch('/api/band/audio/'+track.id);if(!answer.ok)throw Error('Não foi possível carregar a faixa.');return answer.blob()}
+async function studioBlob(track){if(track.shared){try{const cached=await cultAudioCache.read(track);if(cached)return cached}catch{}if(sharedStudio?.offline)throw Error('Esta faixa não está mais no aparelho. Prepare o repertório novamente com internet.');const answer=await fetch(track.audioUrl,{credentials:'omit'});if(!answer.ok)throw Error('Não foi possível carregar a faixa.');return answer.blob()}if(bandSession?.offline)return offlineBlob(track);if(track.blob)return track.blob;const answer=await fetch('/api/band/audio/'+track.id);if(!answer.ok)throw Error('Não foi possível carregar a faixa.');return answer.blob()}
 function studioAudioLimit(online=Boolean(bandSession)){return online?(bandSession?.capabilities?.maximumAudioBytes||150*1024*1024):150*1024*1024}
 async function studioSave(track,online=Boolean(bandSession),deferSharing=false){
  const limit=studioAudioLimit(online);if(!track.blob?.size||track.blob.size>limit)throw Error('A faixa precisa ter áudio e no máximo '+Math.floor(limit/1000000)+' MB neste armazenamento.');

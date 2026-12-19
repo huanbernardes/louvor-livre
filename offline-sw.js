@@ -1,5 +1,5 @@
 const shellCache='louvor-shell-LOUVOR_SW_VERSION_PLACEHOLDER';
-self.addEventListener('install',event=>event.waitUntil(caches.open(shellCache).then(cache=>cache.add('/'))));
+self.addEventListener('install',event=>event.waitUntil((async()=>{await (await caches.open(shellCache)).add('/');await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('louvor-shell-')&&key!==shellCache)await caches.delete(key);await self.clients.claim()})()));
 self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url);

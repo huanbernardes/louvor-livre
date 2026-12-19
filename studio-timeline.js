@@ -54,10 +54,11 @@ async function studioPage(song){
  if(streaming){main.classList.add('streamingStudio');main.querySelector('.studioNote').textContent='Pacote no tom original. Ajuste os volumes, Mudo e Solo. A reprodução leve é para ensaio; saltos e repetições podem ter uma pequena pausa.';}
  const session={mixer,records:[],section:null,recording:false,zoom:24,busy:false,loading:true,exporting:false};studioSession=session;
  const alive=()=>generation===studioGeneration;
- if(sharedStudio){const history=node('button','Histórico da mixagem');history.type='button';history.onclick=()=>run(async()=>{mixer.pause();history.disabled=true;try{await Promise.all([...sharedStudio.records.map(r=>r.mixQueue),sharedStudio.outputMix.mixQueue].filter(Boolean));if(alive())await openSharedHistory('mixes',song.id)}finally{if(alive())history.disabled=false}});main.querySelector('.studioTop').append(history);}
+ if(sharedStudio&&!sharedStudio.offline){const history=node('button','Histórico da mixagem');history.type='button';history.onclick=()=>run(async()=>{mixer.pause();history.disabled=true;try{await Promise.all([...sharedStudio.records.map(r=>r.mixQueue),sharedStudio.outputMix.mixQueue].filter(Boolean));if(alive())await openSharedHistory('mixes',song.id)}finally{if(alive())history.disabled=false}});main.querySelector('.studioTop').append(history);}
  const output=$('studioOutput'),routing=$('studioRouting');
  let pendingMix=0,mixError='';
  async function saveMix(state,changes){
+  if(sharedStudio?.offline){const status=$('sharedMixStatus');status.hidden=false;status.textContent='Ajuste temporário neste uso offline. A cópia preparada mantém a mixagem salva.';return;}
   const status=$('sharedMixStatus');status.hidden=false;if(!pendingMix)mixError='';pendingMix++;status.textContent='Salvando mixagem para todos…';
   try{await persistSharedMix(song.id,state,changes)}catch(e){mixError='Mixagem não salva: '+e.message}
   finally{pendingMix--;if(alive()&&!pendingMix)status.textContent=mixError||'Mixagem salva para todos no Louvor.'}
@@ -310,7 +311,7 @@ async function studioPage(song){
   if(streaming)for(const id of ['studioPitch','studioOriginal'])$(id).disabled=true;
   main.querySelectorAll('.trackRemove').forEach(b=>b.disabled=mixLocked||session.loading||session.busy||session.recording||session.exporting);
   for(const id of ['checkBoth','checkLeft','checkRight'])$(id).disabled=mixer.playing||session.busy;
-  const play=$('studioPlay');play.innerHTML=icon(mixer.playing?'pause':'play');play.setAttribute('aria-label',mixer.playing?'Pausar':'Tocar');play.disabled=!mixer.tracks.length||session.recording||session.busy||session.loading;$('studioLoop').setAttribute('aria-pressed',String(Boolean(mixer.loop)));$('trackCount').textContent=session.records.length+' faixa(s)';
+  const play=$('studioPlay');play.innerHTML=icon(mixer.playing?'pause':'play');play.setAttribute('aria-label',mixer.playing?'Pausar':'Tocar');play.disabled=!mixer.tracks.length||session.recording||session.busy||session.loading||Boolean(sharedStudio?.offline&&session.incomplete);$('studioLoop').setAttribute('aria-pressed',String(Boolean(mixer.loop)));$('trackCount').textContent=session.records.length+' faixa(s)';
  }
  function drawWave(record){
   if(streaming){
@@ -470,10 +471,10 @@ async function studioPage(song){
   }catch{}
   if(!alive())return;session.records=[];session.mediaRecords=records;session.guideAssets=[];const failures=[];$('studioLoadProgress').max=Math.max(1,records.length);
   for(let i=0;i<records.length;i++){const record=records[i];if(record.purpose==='guide-sample')continue;$('studioLoading').querySelector('span').textContent='Preparando áudio '+(i+1)+' de '+records.length+'…';try{const blob=record.loadedBlob||await studioBlob(record);if(!alive())return;const buffer=incoming?mixer.tracks.find(t=>t.id===record.id).buffer:streaming?(await mixer.addMedia(record.id,blob)).buffer:await mixer.context.decodeAudioData(await blob.arrayBuffer());if(!alive())return;if(record.edits)validateAudioEdits(record.edits,buffer.duration);record.loadedBlob=blob;if(!streaming&&!incoming)mixer.add(record.id,buffer);session.records.push(record);if(record.edits&&!streaming)mixer.setEdits(record.id,record.edits);addTrackRow(record);if(mixLocked)updateMixLock()}catch(err){failures.push(record.name+': '+err.message)}if(!alive())return;$('studioLoadProgress').value=i+1}
-  if(!alive())return;session.loading=false;session.incomplete=Boolean(failures.length);if(failures.length)error(Error('Algumas faixas não foram carregadas e ficarão fora do mix: '+failures.join('; ')));mixer.mix();$('studioLoading').hidden=true;$('studioEmpty').hidden=Boolean(session.records.length);$('timelineScroll').hidden=!session.records.length;showParts();clock();if(streaming)void prepareStreamWaves();void readGuideSections();void preloadNext();
+  if(!alive())return;session.loading=false;session.incomplete=Boolean(failures.length);if(failures.length)error(Error((sharedStudio?.offline?'Cópia offline incompleta. Prepare novamente com internet: ':'Algumas faixas não foram carregadas e ficarão fora do mix: ')+failures.join('; ')));mixer.mix();$('studioLoading').hidden=true;$('studioEmpty').hidden=Boolean(session.records.length);$('timelineScroll').hidden=!session.records.length;showParts();clock();if(streaming)void prepareStreamWaves();void readGuideSections();void preloadNext();
   if(continueStageRoute===query().join('/')){continueStageRoute='';if(streaming&&!mixer.synchronized)$('prepareStage').click()}
  }
- $('studioPlay').onclick=()=>run(async()=>{stopChannelTest();if(mixer.playing)mixer.pause();else await mixer.play();clock()});$('studioStart').onclick=()=>run(()=>mixer.seek(0));$('studioBack').onclick=()=>run(()=>mixer.seek(mixer.displayPosition()-5));$('studioForward').onclick=()=>run(()=>mixer.seek(mixer.displayPosition()+5));$('studioSeek').oninput=e=>run(()=>mixer.seek(Number(e.target.value)));$('studioMaster').oninput=e=>mixer.master.gain.value=Number(e.target.value);
+ $('studioPlay').onclick=()=>run(async()=>{if(sharedStudio?.offline&&session.incomplete)throw Error('Prepare novamente com internet para recuperar todas as faixas.');stopChannelTest();if(mixer.playing)mixer.pause();else await mixer.play();clock()});$('studioStart').onclick=()=>run(()=>mixer.seek(0));$('studioBack').onclick=()=>run(()=>mixer.seek(mixer.displayPosition()-5));$('studioForward').onclick=()=>run(()=>mixer.seek(mixer.displayPosition()+5));$('studioSeek').oninput=e=>run(()=>mixer.seek(Number(e.target.value)));$('studioMaster').oninput=e=>mixer.master.gain.value=Number(e.target.value);
  $('studioLoop').onclick=()=>run(async()=>{
   const current=sections().find(part=>mixer.position()>=part.start&&mixer.position()<part.end);
   if(mixer.loop)await mixer.setLoop(null);

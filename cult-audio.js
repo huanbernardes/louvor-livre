@@ -37,7 +37,7 @@ async function verifyCultAudio(blob,signal){
 // Dependencies keep preparation, retries and cancellation testable without UI.
 async function prepareCult(plan,{manifest,read,download,verify,save,refreshPlan,update},signal,{inspect=false}={}){
  const abort=()=>{if(signal.aborted)throw new DOMException('Preparação cancelada.','AbortError');};
- const states=new Map(),unique=[...new Map(plan.items.map(item=>[item.songId,item])).values()],signatures=new Map();
+ const states=new Map(),unique=[...new Map(plan.items.map(item=>[item.songId,item])).values()],signatures=new Map(),manifests=new Map();
  const signature=data=>JSON.stringify(data.records.map(r=>[r.id,r.size||0]).sort((a,b)=>a[0].localeCompare(b[0])));
  const report=(id,value)=>{abort();states.set(id,value);update(new Map(states));};
  for(const item of unique){
@@ -70,7 +70,7 @@ async function prepareCult(plan,{manifest,read,download,verify,save,refreshPlan,
  const latest=await refreshPlan(signal);abort();
  if(JSON.stringify(latest)!==JSON.stringify(plan))throw Error('O repertório ou seus materiais mudaram durante a preparação. Atualize a página e prepare novamente.');
  for(const [id,state] of states)if(state.state==='ready'||state.state==='live'){
-  const fresh=await manifest(id,signal);abort();if(signature(fresh)!==signatures.get(id))report(id,{state:'error',label:'As faixas mudaram durante a preparação. Prepare novamente.'});
+  const fresh=await manifest(id,signal);abort();manifests.set(id,fresh);if(signature(fresh)!==signatures.get(id))report(id,{state:'error',label:'As faixas mudaram durante a preparação. Prepare novamente.'});
  }
- return {states,ready:plan.items.length>0&&plan.items.every(item=>['ready','live'].includes(states.get(item.songId)?.state))};
+ return {states,manifests,ready:plan.items.length>0&&plan.items.every(item=>['ready','live'].includes(states.get(item.songId)?.state))};
 }

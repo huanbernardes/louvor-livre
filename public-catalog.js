@@ -113,17 +113,21 @@ async function churchPage(token,id,options={}){
  section.append(node('p','Carregando louvores da igreja…'));
  const base='/api/band/church/'+encodeURIComponent(token);
  try{
-  const response=await fetch(base+(id?'/song/'+encodeURIComponent(id):''),{cache:'no-store',credentials:'omit'});
-  const data=await response.json();if(response.status===404&&options.fallback){if(section.isConnected)options.fallback();return;}if(!response.ok)throw Error(data.error||'Não foi possível abrir o link.');
+  let data,access;
+  if(token==='home'){access=await cultRead('/church/home'+(id?'/song/'+encodeURIComponent(id):''),{planId:options.sharedPlan?.plan.id});data=access.data;}
+  else{const response=await fetch(base+(id?'/song/'+encodeURIComponent(id):''),{cache:'no-store',credentials:'omit'});data=await response.json();if(response.status===404&&options.fallback){if(section.isConnected)options.fallback();return;}if(!response.ok)throw Error(data.error||'Não foi possível abrir o link.');}
   if(!section.isConnected)return;
   const collection=token==='home'?'#musicas':'#igreja/'+token;
-  if(token==='home')churchUploadsAvailable=true;
-  if(id){mountSongScreen(data,true,{churchToken:token,audioBase:base+'/audio/',back:options.back||{href:collection,label:'Voltar aos louvores da igreja'},sharedPlan:options.sharedPlan});return;}
+  if(token==='home')churchUploadsAvailable=!access?.offline;
+  if(id){
+   if(access?.offline&&options.sharedPlan){const saved=await cultOffline.lookup('/open-plans/'+encodeURIComponent(options.sharedPlan.plan.id)),itemId=options.sharedPlan.plan.items[options.sharedPlan.index]?.id,index=saved?.data.plan.items.findIndex(item=>item.id===itemId&&item.songId===id)??-1;if(index<0)throw Error('Esta posição não está na cópia preparada. Abra o repertório offline novamente.');options.sharedPlan={plan:saved.data.plan,index};}
+   if(!section.isConnected)return;mountSongScreen(data,true,{churchToken:token,audioBase:base+'/audio/',back:options.back||{href:collection,label:'Voltar aos louvores da igreja'},sharedPlan:options.sharedPlan,offline:access?.offline});if(access?.offline)cultOfflineBanner(main,access.savedAt);return;}
   churchUploadsAvailable=token==='home'&&data.uploads===true;
   section.innerHTML='<header class="churchHero"><div class="churchHeroCopy"><span class="churchEyebrow">LOUVOR LIVRE · NOSSA IGREJA</span><h1>Um só lugar.<br>Todos os nossos louvores.</h1><p>Cifras, letras e multitracks para preparar o próximo encontro.</p><div class="churchHeroActions"></div></div><div class="churchHeroStamp" aria-hidden="true"><span>♬</span><small>JUNTOS EM HARMONIA</small></div></header><section class="churchLibrary" aria-label="Coleção de músicas"><div class="churchLibraryHeading"><div><span class="churchEyebrow">PARA ENSAIAR E TOCAR</span><h2>Nosso repertório</h2></div><p class="churchCount" role="status"></p></div><div class="churchSearch"><span aria-hidden="true">⌕</span><input type="search" placeholder="Qual música vamos tocar?" aria-label="Buscar música ou artista"></div><div class="churchFilters" role="group" aria-label="Filtrar músicas"></div><div class="churchGrid"></div></section>';
   if(options.filter==='audio'){section.querySelector('h1').textContent='O som da nossa igreja.';section.querySelector('.churchHeroCopy>p').textContent='Abra uma multitrack para ajustar o mix e preparar o próximo encontro.';section.querySelector('.churchLibraryHeading h2').textContent='Multitracks';}
+  if(access?.offline)cultOfflineBanner(section,access.savedAt);
   const actions=section.querySelector('.churchHeroActions');
-  if(token==='home'){const add=node('button','+ Adicionar música','primary');add.onclick=()=>openChurchEditor();actions.append(add);}
+  if(token==='home'&&!access?.offline){const add=node('button','+ Adicionar música','primary');add.onclick=()=>openChurchEditor();actions.append(add);}
   if(churchUploadsAvailable){const upload=node('button','Enviar multitrack','churchUpload');upload.onclick=openPackageImport;actions.append(upload);}
   const search=section.querySelector('input'),count=section.querySelector('.churchCount'),list=section.querySelector('.churchGrid'),filters=section.querySelector('.churchFilters');let filter=options.filter||'all';
   const normalize=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
@@ -131,13 +135,13 @@ async function churchPage(token,id,options={}){
    const songs=data.songs.filter(s=>normalize(s.title+' '+s.artist).includes(normalize(search.value))&&(filter==='all'||filter==='audio'&&s.audioCount>0||filter==='chart'&&s.kind==='chart')).sort((a,b)=>a.title.localeCompare(b.title,'pt-BR'));
    list.replaceChildren();count.textContent=songs.length+(songs.length===1?' música':' músicas');
    for(const song of songs){const card=node('article','','churchSongCard'),row=node('a','','churchSongLink');row.href=collection+'/'+encodeURIComponent(song.id);const art=node('span',song.audioCount?'♫':'♩','churchSongArt');art.setAttribute('aria-hidden','true');const identity=node('span','','churchSongIdentity');identity.append(node('h3',song.title),node('p',song.artist||'Artista não informado'));row.append(art,identity);const foot=node('div','','churchSongFoot');if(song.audioCount&&token==='home'){const studio=node('a','Abrir estúdio','churchStudioLink');studio.href='#estudio/'+encodeURIComponent(song.id);foot.append(studio);}
-    foot.append(node('span',song.audioCount?'Multitrack · '+song.audioCount+' faixas':song.kind==='chart'?'Cifra disponível':'Áudio','churchSongType'));if(song.key)foot.append(node('span',song.key,'churchKey'));if(token==='home'){const edit=node('button','Editar','churchEdit');edit.setAttribute('aria-label','Editar '+song.title);edit.onclick=()=>openChurchEditor(song.id);foot.append(edit);}card.append(row,foot);list.append(card);}
+    foot.append(node('span',song.audioCount?'Multitrack · '+song.audioCount+' faixas':song.kind==='chart'?'Cifra disponível':'Áudio','churchSongType'));if(song.key)foot.append(node('span',song.key,'churchKey'));if(token==='home'&&!access?.offline){const edit=node('button','Editar','churchEdit');edit.setAttribute('aria-label','Editar '+song.title);edit.onclick=()=>openChurchEditor(song.id);foot.append(edit);}card.append(row,foot);list.append(card);}
    if(!songs.length)list.append(node('p','Nenhuma música encontrada. Tente outro título ou artista.','churchEmpty'));
    for(const button of filters.children)button.setAttribute('aria-pressed',String(button.dataset.filter===filter));
   }
   for(const [value,label] of [['all','Todas'],['chart','Cifras'],['audio','Multitracks']]){const button=node('button',label);button.dataset.filter=value;button.onclick=()=>{filter=value;draw()};filters.append(button);}
   search.oninput=draw;draw();document.title='Louvores da igreja · Louvor Livre';
- }catch(error){if(section.isConnected)section.replaceChildren(node('h1','Link da igreja'),node('p',error.message));}
+ }catch(error){if(error.status===404&&options.fallback){if(section.isConnected)options.fallback();return;}if(section.isConnected)section.replaceChildren(node('h1','Link da igreja'),node('p',error.message));}
 }
 async function openChurchEditor(id,options={}){
  try{

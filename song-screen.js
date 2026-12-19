@@ -43,7 +43,7 @@ function mountSongScreen(original, published = false, context = {}) {
   normalVersion,simplifiedVersion:arrangements[simplifiedVersion]?simplifiedVersion:null,
   rehearsalNote:context.item?.note||'',
   tone:getTone(initial),capo:savedCapo(initial),
-  openHistory:context.churchToken==='home'?()=>openSharedHistory('songs',original.id):null,
+  openHistory:context.churchToken==='home'&&!context.offline?()=>openSharedHistory('songs',original.id):null,
   lyrics:requestedSongTab?.id===original.id&&requestedSongTab.tab==='lyrics',
   back:context.back||(context.program?{href:'#cultos/'+context.program.id,label:'Voltar ao repertório'}:published?{href:'#louvores',label:'Voltar à busca'}:{href:'#musicas',label:'Voltar à biblioteca'}),
   versions:Object.keys(arrangements).map(id=>({id,name:published?(id==='principal'?(original.versionName||(original.alternative?.name==='Principal'?'Simplificada':'Principal')):(original.alternative?.name||(id==='simple'?'Simplificada':'Alternativa'))):(clubViews[id]||id)})),
@@ -52,7 +52,7 @@ function mountSongScreen(original, published = false, context = {}) {
   chromaticKeys:base=>sharp.map(key=>key+(base.endsWith('m')?'m':'')),
   noteName(key){const match=/^([A-G])([#b]?)(m?)$/.exec(key||'');if(!match)return '';const names={C:'Dó',D:'Ré',E:'Mi',F:'Fá',G:'Sol',A:'Lá',B:'Si'};return names[match[1]]+(match[2]==='#'?' sustenido':match[2]==='b'?' bemol':'')+(match[3]?' menor':'')},
   duration:songDuration(original)?studioTime(songDuration(original)):'',
-  playbackRoute:context.churchToken==='home'&&original.tracks?.length?'#estudio/'+original.id:!published&&!video?('#estudio/'+original.id):'',
+  playbackRoute:context.churchToken==='home'&&original.tracks?.length?'#estudio/'+original.id+(context.sharedPlan?'/'+context.sharedPlan.plan.id+'/'+context.sharedPlan.plan.items[context.sharedPlan.index].id:''):!published&&!video?('#estudio/'+original.id):'',
   openPlayback(){location.hash='estudio/'+original.id+(context.sharedPlan?'/'+context.sharedPlan.plan.id+'/'+context.sharedPlan.plan.items[context.sharedPlan.index].id:'')},
   async share(){
    const url=published?location.href:original.youtube||location.href;
@@ -119,6 +119,7 @@ function mountSongScreen(original, published = false, context = {}) {
   keys:base=>allKeys.filter(k=>k.endsWith('m')===base.endsWith('m')),
   remembered:version=>sharedTone?'':readPersonalTone(preference(version)+'.saved',arrangements[version].key),
   async saveTone(version,tone){
+   if(sharedTone&&context.offline){original.target=tone;current.target=tone;notice('Tom temporário neste uso offline. A cópia preparada continua com o tom salvo.');return true;}
    if(sharedTone){const result=await bandApi('/open-songs/'+encodeURIComponent(original.id)+'/tone',{method:'PATCH',body:{tone,expectedTone:original.target||original.key||''}});original.target=result.tone;current.target=result.tone;return true;}
    const previous=readPersonalTone(preference(version),arrangements[version].key);
    if(tone===arrangements[version].key&&previous&&previous!==tone){
@@ -127,6 +128,7 @@ function mountSongScreen(original, published = false, context = {}) {
    return savePersonalTone(preference(version),tone);
   },
   async saveCapo(version,value){
+   if(sharedTone&&context.offline){original.capo=value;current.capo=value;notice('Capotraste temporário neste uso offline. A cópia preparada continua com o capo salvo.');return true;}
    if(sharedTone){const result=await bandApi('/open-songs/'+encodeURIComponent(original.id)+'/capo',{method:'PATCH',body:{capo:value,expectedCapo:original.capo||0}});original.capo=result.capo;current.capo=result.capo;return true;}
    const saved=published||bandSession?savePersonalTone(preference(version)+'.capo',String(value)):
     await commit(next=>next.songs.find(s=>s.id===original.id).capo=value,()=>host.isConnected);
@@ -204,7 +206,7 @@ function mountSongScreen(original, published = false, context = {}) {
   mountActions(element){
    element.className='songActionList';
    if(published){
-   if(context.churchToken){if(context.churchToken==='home'){const edit=node('button','Editar música e cifra');edit.onclick=()=>openChurchEditor(original.id);element.append(edit);}const print=node('button','Imprimir cifra');print.onclick=()=>printOptions([displayed]);element.append(print);}
+   if(context.churchToken){if(context.churchToken==='home'&&!context.offline){const edit=node('button','Editar música e cifra');edit.onclick=()=>openChurchEditor(original.id);element.append(edit);}const print=node('button','Imprimir cifra');print.onclick=()=>printOptions([displayed]);element.append(print);}
    else{const add=node('button','Adicionar ao repertório');add.onclick=()=>addPublicToPlaylist(original);element.append(add);}
     const audio=(original.tracks||[]);for(const track of audio){const label=node('label',track.name),player=document.createElement('audio');player.controls=true;player.preload='none';player.src=(context.audioBase||catalogBase+'/audio/')+track.hash;label.append(player);element.append(label)}
    }else{
