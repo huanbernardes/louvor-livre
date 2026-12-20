@@ -4,7 +4,7 @@ const paperDraftKey='louvor.impressao.v1';
 try {
   const draft=JSON.parse(localStorage.getItem(paperDraftKey));
   if(draft && Array.isArray(draft.queue)){
-    queue=draft.queue.filter(q=>q&&typeof q.id==='string'&&typeof q.itemId==='string').slice(0,8);
+    queue=draft.queue.filter(q=>q&&typeof q.id==='string'&&typeof q.itemId==='string');
     printPlanId=typeof draft.planId==='string'?draft.planId:'';
     const allowed={size:['auto','8','9','10','11','12','13','14','16','18','20','22'],columns:['auto','1','2'],mode:['full','chords','lyrics'],flow:['continuous','separate'],ink:['mono','color']};
     for(const [key,values] of Object.entries(allowed))if((draft.layout===2||!['size','columns'].includes(key))&&values.includes(draft.settings?.[key]))paperSettings[key]=draft.settings[key];
@@ -15,9 +15,8 @@ function savePrintDraft(){
 }
 function printOptions(songs,p){
   printPlanId=p?.id||'';
-  queue=songs.slice(0,8).map((s,i)=>({id:s.id, itemId:p?.items[i]?.id||''}));
+  queue=songs.map((s,i)=>({id:s.id, itemId:p?.items[i]?.id||''}));
   if(location.hash==='#imprimir')printStudio();else location.hash='imprimir';
-  if(songs.length>8)notice('As primeiras oito músicas foram selecionadas. Você pode trocar a seleção.');
 }
 function queuedSongs(){
   const p=printProgram(printPlanId);
@@ -31,9 +30,9 @@ function printStudio(){
   const songs=queuedSongs(),library=printLibrary||db,programs=library.plans.slice().sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)),available=library.songs.filter(s=>!queue.some(q=>q.id===s.id));
   main.innerHTML=heading('Imprimir repertório','Cifras em Arial, com tom e capo, prontas para o papel mesmo sem internet.')+
   (printLibrary?`<p class="printAvailability" role="status">${printAccess?.offline?'Sem internet · usando músicas e repertórios salvos neste aparelho.':'Músicas e repertórios disponíveis para impressão neste aparelho.'}${printAccess?.cacheError?' '+esc(printAccess.cacheError):''} As edições locais pendentes também aparecem na prévia.</p>`:'')+
-  `<div class="printStudio"><div class="studioControls"><section class="panel"><div class="panelhead"><h2>Ordem das músicas</h2><strong class="count">${songs.length} / 8</strong></div><div class="studioFields">
+  `<div class="printStudio"><div class="studioControls"><section class="panel"><div class="panelhead"><h2>Ordem das músicas</h2><strong class="count">${songs.length} ${songs.length===1?'música':'músicas'}</strong></div><div class="studioFields">
   ${programs.length?picker('Usar repertório de um encontro','fromPlan',opt('','Seleção avulsa',printPlanId)+programs.map(p=>opt(p.id,p.title+' · '+dateText(p.date),printPlanId)).join('')):''}
-  ${available.length&&songs.length<8?picker('Adicionar música','addPrint',opt('','Escolha na biblioteca','')+available.map(s=>opt(s.id,s.title+(s.artist?' · '+s.artist:''))).join('')):''}
+  ${available.length?picker('Adicionar música','addPrint',opt('','Escolha na biblioteca','')+available.map(s=>opt(s.id,s.title+(s.artist?' · '+s.artist:''))).join('')):''}
   ${!library.songs.length?btn('Cadastrar música','newSong','primary','plus'):''}</div>
   <ol class="printQueue">${songs.map((s,i)=>`<li draggable="true" data-index="${i}"><span class="queueNum">${String(i+1).padStart(2,'0')}</span><span class="name"><strong>${esc(s.title)}</strong><small>${esc(clubViews[s.version])} · ${esc(hasChart(s)?chartInfo(s):'Sem cifra · adicione o texto')}</small><button type="button" class="queueChart" data-edit-print="${i}" aria-label="${hasChart(s)?'Editar':'Adicionar'} cifra de ${esc(s.title)} · ${esc(clubViews[s.version])}">${icon(hasChart(s)?'edit':'plus')}${hasChart(s)?'Editar cifra':'Adicionar cifra'}</button></span><span class="queueBtns">${[['up','Subir','↑',i===0],['down','Descer','↓',i===songs.length-1],['remove','Retirar','×',false]].map(([cmd,label,mark,disabled])=>`<button type="button" data-move="${cmd}" aria-label="${label} ${esc(s.title)}" ${disabled?'disabled':''}>${mark} ${label}</button>`).join('')}</span></li>`).join('')}</ol></section>
   <section class="panel"><div class="panelhead"><h2>Folha A4</h2><small>Arial · margens de 6 mm</small></div><div class="studioFields" id="paperControls">
@@ -66,7 +65,7 @@ function printStudio(){
   list.ondrop=e=>{e.preventDefault();const li=e.target.closest('li');if(li&&dragged!==null)move(dragged,Number(li.dataset.index));dragged=null};
   list.ondragend=()=>{dragged=null};
   const add=main.querySelector('[name=addPrint]'), plans=main.querySelector('[name=fromPlan]');
-  if(add)add.onchange=()=>{if(add.value&&queue.length<8){queue.push({id:add.value,itemId:''});printStudio()}};
+  if(add)add.onchange=()=>{if(add.value){queue.push({id:add.value,itemId:''});printStudio()}};
   if(plans)plans.onchange=()=>{const p=printProgram(plans.value);printOptions(p?p.items.map(printItem):[],p)};
   $('paperControls').onchange=e=>{paperSettings[e.target.name]=e.target.value;draw()};
   $('printNow').onclick=()=>window.print();
@@ -126,7 +125,7 @@ function printGuide(p){
 window.addEventListener('beforeprint',()=>{
   if(printSpec?.guide)return;
   const [page,id]=query(),p=plan(id),s=music(id);
-  const pages=page==='imprimir'?currentSheets:layoutSheets(p?p.items.slice(0,8).map(i=>({...forItem(i),printNote:i.note})):s?[s]:db.songs.slice(0,8),paperSettings);
+  const pages=page==='imprimir'?currentSheets:layoutSheets(p?p.items.map(i=>({...forItem(i),printNote:i.note})):s?[s]:db.songs,paperSettings);
   $('printing').replaceChildren(...pages.map((rows,i)=>drawSheet(rows,i+1)));
 });
 function helpPage(){

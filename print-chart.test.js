@@ -50,3 +50,12 @@ test('shared print selection and editing use church charts without replacing or 
  assert.equal(h.run('queuedSongs()[0].target'),'D');assert.equal(h.run('queuedSongs()[0].capo'),2);
  h.open(0);assert.equal(editor.id,'church-song');assert.equal(editor.options.lockVersion,true);assert.equal(editor.options.version,'main');assert.equal(h.writes,0);assert.deepEqual(h.context.db,before);
 });
+
+test('complete offline repertoire keeps every occurrence, order, tone and capo beyond eight songs',async()=>{
+ const h=harness(),songs=Array.from({length:13},(_,i)=>({id:'song-'+i,title:'Música '+i,artist:'Equipe',version:'main',target:i%2?'D':'G',capo:i%5,versions:{main:{key:'C',pre:'<b>C</b>\nTexto '+i}}})),items=[...songs,...[songs[1],songs[0]]].map((s,i)=>({id:'item-'+i,songId:s.id,version:'main',key:s.target,capo:s.capo})),p={id:'complete',title:'Culto completo',items};
+ h.context.bandSession=null;h.context.location.protocol='https:';h.context.query=()=>['imprimir','complete'];h.context.node=()=>({isConnected:true});h.context.main.replaceChildren=()=>{};h.context.legacyReactPage=fn=>fn();h.context.cultPrint={read:async()=>({data:{songs,plans:[p]},offline:true})};
+ await h.run('openPrintStudio()');assert.equal(h.snapshot().queue.length,15);assert.deepEqual(h.snapshot().queue.map(q=>q.itemId),items.map(i=>i.id));const result=JSON.parse(h.run('JSON.stringify(queuedSongs().map(s=>[s.id,s.target,s.capo]))'));assert.deepEqual(result,items.map(i=>[i.songId,i.key,i.capo]));
+ h.run('printOptions(queuedSongs(),printProgram("complete"));savePrintDraft()');const saved=h.snapshot();assert.equal(saved.queue.length,15);
+ const restored=vm.createContext({localStorage:{getItem:()=>JSON.stringify({...saved,planId:saved.printPlanId,settings:saved.paperSettings,layout:2})}}),initialization='let queue ='+source.split('let queue =')[1].split('function printOptions(')[0];
+ vm.runInContext(initialization,restored);assert.equal(vm.runInContext('queue.length',restored),15);assert.equal(h.messages.length,0);
+});

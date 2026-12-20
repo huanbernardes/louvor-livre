@@ -9,7 +9,7 @@ async function openPrintStudio(){
  try{
   const access=await cultPrint.read();if(!owner.isConnected)return;
   printAccess=access;printLibrary=access.data;
-  const preferred=printProgram(query()[1]);if(preferred&&preferred.id!==printPlanId){printPlanId=preferred.id;queue=preferred.items.slice(0,8).map(item=>({id:item.songId,itemId:item.id}));}
+  const preferred=printProgram(query()[1]);if(preferred&&preferred.id!==printPlanId){printPlanId=preferred.id;queue=preferred.items.map(item=>({id:item.songId,itemId:item.id}));}
   legacyReactPage(()=>printStudio());
  }catch(error){if(owner.isConnected)owner.textContent=error.message}
 }
