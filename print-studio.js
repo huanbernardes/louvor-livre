@@ -28,7 +28,7 @@ function queuedSongs(){
 }
 function printStudio(){
   const songs=queuedSongs(),library=printLibrary||db,programs=library.plans.slice().sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)),available=library.songs.filter(s=>!queue.some(q=>q.id===s.id));
-  main.innerHTML=heading('Imprimir repertório','Cifras em Arial, com tom e capo, prontas para o papel mesmo sem internet.')+
+  main.innerHTML=heading('Imprimir repertório','Cifras em Arial, com tom e capo, prontas para o papel.')+
   (printLibrary?`<p class="printAvailability" role="status">${printAccess?.offline?'Sem internet · usando músicas e repertórios salvos neste aparelho.':'Músicas e repertórios disponíveis para impressão neste aparelho.'}${printAccess?.cacheError?' '+esc(printAccess.cacheError):''} As edições locais pendentes também aparecem na prévia.</p>`:'')+
   `<div class="printStudio"><div class="studioControls"><section class="panel"><div class="panelhead"><h2>Ordem das músicas</h2><strong class="count">${songs.length} ${songs.length===1?'música':'músicas'}</strong></div><div class="studioFields">
   ${programs.length?picker('Usar repertório de um encontro','fromPlan',opt('','Seleção avulsa',printPlanId)+programs.map(p=>opt(p.id,p.title+' · '+dateText(p.date),printPlanId)).join('')):''}

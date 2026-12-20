@@ -146,7 +146,7 @@ function SongScreen({model}) {
       </div>
       <p className="songReferenceMeta">{[model.bpm?model.bpm+' bpm':null,model.duration?model.duration:null].filter(Boolean).join(' / ')}</p>
       <div className="songCommandBar" role="group" aria-label="Controles da música">
-        <button type="button" className="songPlayAction primary" onClick={()=>model.playbackRoute?model.openPlayback():setPanel('play')}><SongIcon name="play"/><span>Tocar</span></button>
+        {!model.performance&&<button type="button" className="songPlayAction primary" onClick={()=>model.playbackRoute?model.openPlayback():setPanel('play')}><SongIcon name="play"/><span>Tocar</span></button>}
         <button type="button" aria-pressed={scrolling} disabled={!canRead} onClick={()=>setScrolling(value=>!value)}><SongIcon name={scrolling?'pause':'scroll'}/><span>{scrolling?'Pausar':'Rolagem'}</span></button>
         <button type="button" onClick={()=>setPanel('display')}><SongIcon name="display"/><span>Exibir</span></button>
         <button type="button" onClick={()=>setPanel('medley')}><SongIcon name="layers"/><span>Medley</span></button>

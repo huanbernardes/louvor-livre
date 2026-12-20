@@ -106,7 +106,7 @@ function team(){
 function render(){
  if(query()[0]==='equipe'){location.replace('#estudio');return;}
  globalThis.LouvorSongUI?.unmount();
- main.classList.remove('simpleStudio','showStudioOptions','streamingStudio','splitStudio');
+ main.classList.remove('simpleStudio','showStudioOptions','streamingStudio','splitStudio','repertoirePerformance');
  if(typeof disposeStudio==='function')disposeStudio();
  if(typeof disposeCultPreparation==='function')disposeCultPreparation();
  if(typeof stopCommunity==='function')stopCommunity();

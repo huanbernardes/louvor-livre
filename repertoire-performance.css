@@ -1,0 +1,62 @@
+@media screen{
+ html main.repertoirePerformance{max-width:1700px;padding-bottom:250px}
+ .performanceRoot,.performanceLayout,.performanceChart,.performanceMixer{min-width:0;max-width:100%}
+ .performanceHeader{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,360px);align-items:center;gap:20px;margin-bottom:22px}
+ .performanceBack{color:var(--ui-blue);font-size:12px;text-decoration:none;display:inline-block;margin-bottom:10px;min-height:28px}
+ html .performanceHeader h1{font-size:24px;overflow-wrap:anywhere}
+ .performanceHeader p{font-size:12px;color:var(--ui-muted);margin:8px 0 0}
+ html .performanceHeader select{width:100%;max-width:100%;min-width:0;min-height:46px;font-size:16px;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-panel)}
+ .performanceLayout{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}
+ .performanceChart{width:100%;max-width:1020px;margin-inline:auto}
+ html .performanceChart .songScreen{max-width:none}
+ html .performanceChart .songChordRibbon,html .performanceChart .songBackIcon{display:none!important}
+ .performanceChart .songCommandBar{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .performanceChart .songCompactHeader{margin-top:0}
+ .performanceMixer{padding:18px;border:1px solid var(--ui-line);border-radius:18px;background:var(--ui-panel)}
+ .performanceMixerHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+ .performanceMixerHeader h2{font-size:21px;margin:0}
+ html .performanceMixerHeader button{min-height:44px}
+ .performanceMixer .back,.performanceMixer .studioHero,.performanceMixer .studioSummary,.performanceMixer .studioFileActions,.performanceMixer .studioEmpty,.performanceMixer .studioLyrics,.performanceMixer>.studioNote,.performanceMixer .studioTop :is([data-import-package],#studioSong,.studioSong,.uploadButton,[data-sample-bank],#stageView){display:none!important}
+ .performanceMixer .studioSong{display:none!important}
+ html .performanceMixer .studioTop{padding:0;border:0;gap:8px}
+ .performanceMixer .zoomControls,.performanceMixer .stageTransport,main:not(.showStudioOptions) .performanceMixer .studioTop>button:not(#studioOptions){display:none!important}
+ main.showStudioOptions .performanceMixer :is(.zoomControls,.stageTransport){display:flex!important}
+ .performanceMixer .timelineScroll{max-width:100%;max-height:65dvh;overflow:auto}
+ html .performanceMixer .audioWorkspace{border-radius:14px}
+ .performanceDock{position:fixed;z-index:30;left:272px;right:24px;bottom:16px;padding:14px 18px;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:18px;box-shadow:0 8px 36px #07152a26}
+ html .performanceDock .studioTime{display:flex;align-items:baseline;gap:12px;border-right:0;padding-right:0}
+ html .performanceDock #studioClock{font-size:21px;color:var(--ui-ink)}
+ .performanceDock #studioDuration{font-size:10px;color:var(--ui-muted);margin:0}
+ .performanceStatus{font-size:12px;color:var(--ui-muted);margin:6px 0 10px;line-height:1.5}
+ .performanceToolbar{display:grid;grid-template-columns:auto minmax(120px,1fr) auto auto;align-items:center;gap:10px}
+ html .repertoirePerformance .performanceDock .transportBar{display:grid;grid-template-columns:auto minmax(40px,1fr);position:static;bottom:auto;margin:0;padding:0;border:0;background:transparent;box-shadow:none;gap:12px;min-width:0}
+ .performanceDock .transportPlayback{display:flex;min-width:0;gap:0}
+ .performanceDock :is(#studioStart,#studioBack,#studioForward,#studioLoop),.performanceDock .transportBar>label{display:none!important}
+ html .repertoirePerformance .performanceDock #studioPlay{display:flex;gap:7px;min-height:48px;min-width:110px;background:var(--ui-blue);color:var(--ui-panel);border:1px solid var(--ui-blue);border-radius:12px}
+ .performanceDock #studioPlay::after{content:attr(aria-label);font-size:13px;font-weight:650}
+ .performanceDock #studioSeek{width:100%;min-width:0;min-height:44px;accent-color:var(--ui-blue)}
+ html .performanceToolbar>button{min-height:48px;white-space:nowrap;padding:10px 14px;border-radius:12px}
+ .performanceDock .error,.performanceDock .studioMixStatus{font-size:12px;margin:8px 0 0;overflow-wrap:anywhere}
+ html .performanceRetry{margin-top:8px;min-height:44px}
+ @media(min-width:1100px){.performanceLayout:has(.performanceMixer:not([hidden])){grid-template-columns:minmax(0,1.2fr) minmax(340px,1fr)}}
+ @media(max-width:700px){
+  html main.repertoirePerformance{padding:16px 12px 300px}
+  .performanceHeader{grid-template-columns:minmax(0,1fr);gap:14px;margin-bottom:18px}
+  .performanceHeader h1{font-size:21px}.performanceHeader select{max-width:100%}
+  .performanceLayout{gap:16px}.performanceMixer{padding:12px}
+  .performanceMixer{position:fixed;z-index:35;top:12px;left:12px;right:12px;bottom:calc(285px + env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;box-shadow:0 16px 60px #07152a40}
+  .performanceMixerHeader{position:sticky;top:-12px;z-index:2;background:var(--ui-panel);padding-block:10px;border-bottom:1px solid var(--ui-line)}
+  .performanceDock{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:calc(82px + env(safe-area-inset-bottom));padding:12px;border-radius:16px}
+  .performanceToolbar{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  html .performanceToolbar>.transportBar{display:contents!important}
+  html .repertoirePerformance .performanceDock .transportPlayback{display:flex!important;grid-column:2;grid-row:1;justify-content:center}
+  .performancePrevious{grid-column:1;grid-row:1}.performanceNext{grid-column:3;grid-row:1}
+  .performanceDock #studioSeek{grid-column:1/3;grid-row:2;min-height:40px}
+  .performanceToggle{grid-column:3;grid-row:2}
+  html .performanceToolbar>button{padding:8px 5px;font-size:11px;min-width:0}
+  html .repertoirePerformance .performanceDock #studioPlay{min-width:0;width:100%}
+  .performanceStatus{font-size:11px;margin-bottom:8px}.performanceDock #studioDuration{font-size:9px}
+  .performanceMixerHeader{flex-wrap:wrap}.performanceMixer .studioOutput{padding:12px}
+ }
+}
+@media print{.performanceHeader,.performanceMixer,.performanceDock{display:none!important}}

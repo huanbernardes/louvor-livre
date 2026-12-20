@@ -2,6 +2,16 @@
 
 O código está em https://github.com/huanbernardes/louvor-livre. O projeto Vercel se chama `louvor-livre`, no escopo `huanbernardes-projects`.
 
+## Cifra e multitrack no repertório · fluxo com Wi-Fi
+
+No link principal, **Abrir cifra e multitrack** ou tocar numa música do repertório abre `#cultos/:planId/musica/:itemId`. A mesma tela reúne o leitor aprovado e o player existente do estúdio. O player fica fixo com Tocar/Pausar, posição, Anterior, Próxima e Mixagem; a sequência inclui também músicas sem áudio e distingue ocorrências repetidas pelo ID do item. Abrir Mixagem mantém a reprodução, com volume, mudo, solo, saída Estéreo/L-R e destino de cada faixa. No PC o painel aparece ao lado; no celular ele abre sobre a cifra, acima do player, com rolagem própria e botão Fechar.
+
+Os tons e capos vêm da cifra compartilhada; as faixas carregam a mixagem salva no site. Ajustes de tom/capo não transpõem automaticamente o áudio do pacote. Trocar de música pausa o áudio e aguarda as gravações locais pendentes da mixagem antes de carregar a próxima. Não há reprodução automática na troca. Música sem multitrack mantém cifra e navegação, com Tocar desabilitado. Falha parcial de carregamento bloqueia a reprodução nessa tela e oferece Recarregar faixas. Navegação cancelada não pode redirecionar uma tela posterior. A cifra usa um único player de multitrack, sem os players individuais de áudio no menu Mais.
+
+O fluxo atual usa conexão e não exige preparação offline: o painel **Pronto para o culto**, botões de download para ensaio e atalhos de gerenciamento offline foram retirados da interface. A preparação automática de novas cópias do aplicativo também foi retirada das consultas de músicas, repertórios e impressão. Cópias anteriores e alterações pendentes não foram apagadas; armazenamento e sincronização de recuperação continuam preservando esses dados. As seções abaixo sobre infraestrutura offline documentam essa compatibilidade, não uma etapa exigida para tocar.
+
+QA usa somente dados sintéticos: reprodução/pausa, abertura da mixagem sem sair da cifra, avanço por música ao vivo e por ocorrência repetida, preservação de volume/mudo/solo/L-R após navegar, dois temas e larguras 320/393/430/1280 px. Testes automatizados cobrem sequência completa, espera de gravações, falha e cancelamento de navegação. O teste de UI não substitui audição, AirPlay ou conferência física das saídas na mesa da igreja.
+
 ## Armazenamento na Vercel
 
 O modo local permanece sem conta e usa o navegador. A banda online usa um **projeto Supabase dedicado ao Louvor**, sem compartilhar tabelas, usuários ou bucket com o sistema do Açaí.

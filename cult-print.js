@@ -10,7 +10,7 @@ const cultPrint={
   try{
    if(navigator.onLine===false)throw new TypeError('Sem conexão');
    const requestedAt=Date.now();let data=await cultOnline('/church/home/print');online=true;
-   try{data=await cultSync.tx((local,stores)=>{const current=local.printSources.find(r=>r.id==='home');if((current?.data.revision||0)>(data.revision||0))return current.data;stores.printSources.put({id:'home',data,savedAt:requestedAt});return data;});await offlineEnsureShell();}catch{cacheError='Não foi possível guardar uma cópia nova para impressão. Confira o espaço disponível no aparelho.';}
+   try{data=await cultSync.tx((local,stores)=>{const current=local.printSources.find(r=>r.id==='home');if((current?.data.revision||0)>(data.revision||0))return current.data;stores.printSources.put({id:'home',data,savedAt:requestedAt});return data;});}catch{cacheError='Não foi possível guardar uma cópia nova para impressão. Confira o espaço disponível no aparelho.';}
    return {data:await this.local(data,requestedAt),offline:false,cacheError};
   }catch(error){if(online||error.status&&error.status<500)throw error;const saved=(await cultSync.list('printSources')).find(r=>r.id==='home');return {data:await this.local(saved?.data,saved?.savedAt||0),offline:true};}
  },

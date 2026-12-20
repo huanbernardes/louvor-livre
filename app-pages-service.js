@@ -138,9 +138,6 @@ function createAppPageModel(page, selectedPlan) {
   mountPlanTools(element) {
    element.classList.add('tools');
    if(selectedPlan) {
-    if(session&&!session.offline) {
-     const button=node('button','Baixar repertório offline');bindOfflineDownload(button,selectedPlan.items.map(item=>item.songId));element.append(button);
-    }
     if(selectedPlan.items.length)bindPlanAudioCheck(selectedPlan);
    }
    portableServiceButton(selectedPlan);

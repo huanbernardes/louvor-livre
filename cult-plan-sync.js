@@ -5,7 +5,6 @@ const cultPlanSync={
    if(data.songs)stores.catalog.put({id:'songs',songs:data.songs,savedAt:Date.now()});
    for(const plan of data.plan?[data.plan]:data.plans||[])stores.drafts.put({id:plan.id,plan,savedAt:Date.now()});
   });
-  if(typeof offlineEnsureShell==='function'&&!this.shell){this.shell=offlineEnsureShell().catch(()=>{this.shell=null});}
  },
  async localData(){
   const [bundles,drafts,catalog,changes]=await Promise.all([cultOffline.all(),cultSync.list('drafts'),cultSync.list('catalog'),cultSync.list()]);

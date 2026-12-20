@@ -13,15 +13,17 @@ async function sharedStudioPage(id,fallback,context={}){
   if(!owner.isConnected||generation!==studioGeneration)return;
   let repertoire;
   if(context.planId){
-   const planAccess=access.offline?await cultOffline.lookup('/open-plans/'+encodeURIComponent(context.planId)):await cultRead('/open-plans/'+encodeURIComponent(context.planId)),result=planAccess?.data;if(!result)throw Error('Este repertório não foi preparado neste aparelho.');
+   const planAccess=context.plan?{data:{plan:context.plan}}:access.offline?await cultOffline.lookup('/open-plans/'+encodeURIComponent(context.planId)):await cultRead('/open-plans/'+encodeURIComponent(context.planId)),result=planAccess?.data;if(!result)throw Error('Repertório indisponível. Confira a conexão e abra novamente.');
    if(planAccess.offline&&!access.offline){const cached=await cultOffline.lookup('/church/home/studio/'+encodeURIComponent(id),context.planId);if(!cached)throw Error('Esta música não foi preparada neste repertório.');access={...cached,offline:true};data=access.data;}
    if(!owner.isConnected||generation!==studioGeneration)return;
    const item=context.itemId?result.plan.items.find(item=>item.id===context.itemId):result.plan.items.find(item=>item.songId===id);
    if(!item||item.songId!==id)throw Error('Esta música saiu do repertório. Reabra a sequência atualizada.');
    repertoire={plan:result.plan,itemId:item.id};
   }
-  sharedStudio={...data,offline:access.offline,repertoire,outputMix:{mixRevision:data.song.studio?.outputRevision||0},records:data.records.map(r=>({...r,shared:true,audioUrl:base+'/audio/'+encodeURIComponent(r.id)}))};
-  legacyReactPage(()=>studioPage(data.song));if(access.offline)cultOfflineBanner(main,access.savedAt);
+  let reader;if(context.performance){reader=(await cultRead('/church/home/song/'+encodeURIComponent(id),{planId:context.planId})).data;if(!owner.isConnected||generation!==studioGeneration)return;}
+  sharedStudio={...data,performance:Boolean(context.performance),offline:access.offline,repertoire,outputMix:{mixRevision:data.song.studio?.outputRevision||0},records:data.records.map(r=>({...r,shared:true,audioUrl:base+'/audio/'+encodeURIComponent(r.id)}))};
+  if(context.performance){const loading=studioPage(data.song);mountRepertoirePerformance(reader,repertoire);await loading;}else legacyReactPage(()=>studioPage(data.song));
+  if(access.offline)cultOfflineBanner(main,access.savedAt);
  }catch(error){if(error.status===404&&fallback){if(owner.isConnected)legacyReactPage(()=>studioPage(fallback));return;}if(owner.isConnected)owner.textContent=error.message;}
 }
 const studioTime=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');

@@ -32,14 +32,14 @@ function mountSongScreen(original, published = false, context = {}) {
   catch{notice('Não foi possível salvar o favorito.');return null}
  }
  function references(song){return chartReferences(parse(song.versions[song.version]).join('\n'))}
- const host=node('div');main.replaceChildren(host);
+ const host=context.host||node('div');if(!context.host)main.replaceChildren(host);
  const video=published?original.video:youtubeId(original.youtube);
  const makeLink=(element,text,href)=>{
   const a=node('a',text,'button');a.href=href;element.append(a);return a;
  };
 
  const model={
-  title:original.title,artist:original.artist,bpm:original.bpm,version:initial,sharedTone,queuedSettings:context.churchToken==='home',
+  title:original.title,artist:original.artist,bpm:original.bpm,version:initial,sharedTone,queuedSettings:context.churchToken==='home',performance:Boolean(context.performance),
   normalVersion,simplifiedVersion:arrangements[simplifiedVersion]?simplifiedVersion:null,
   rehearsalNote:context.item?.note||'',
   tone:getTone(initial),capo:savedCapo(initial),
@@ -186,6 +186,7 @@ function mountSongScreen(original, published = false, context = {}) {
    }
   },
   mountNavigation(element){
+   if(context.performance)return;
    if(context.sharedPlan){
     const {plan,index}=context.sharedPlan,nav=node('nav','','songSequence');nav.setAttribute('aria-label','Sequência do repertório');
     if(index>0)makeLink(nav,'Anterior','#cultos/'+plan.id+'/musica/'+plan.items[index-1].id);
@@ -208,7 +209,7 @@ function mountSongScreen(original, published = false, context = {}) {
    if(published){
    if(context.churchToken){if(context.churchToken==='home'){const edit=node('button','Editar música e cifra');edit.onclick=()=>openChurchEditor(original.id);element.append(edit);}const print=node('button','Imprimir cifra');print.onclick=()=>printOptions([displayed]);element.append(print);}
    else{const add=node('button','Adicionar ao repertório');add.onclick=()=>addPublicToPlaylist(original);element.append(add);}
-    const audio=(original.tracks||[]);for(const track of audio){const label=node('label',track.name),player=document.createElement('audio');player.controls=true;player.preload='none';player.src=(context.audioBase||catalogBase+'/audio/')+track.hash;label.append(player);element.append(label)}
+    const audio=context.performance?[]:(original.tracks||[]);for(const track of audio){const label=node('label',track.name),player=document.createElement('audio');player.controls=true;player.preload='none';player.src=(context.audioBase||catalogBase+'/audio/')+track.hash;label.append(player);element.append(label)}
    }else{
     const edit=node('button','Editar cifra');edit.onclick=()=>editSong(music(original.id),displayed.version);element.append(edit);
     const print=node('button','Imprimir cifra');print.onclick=()=>printOptions([displayed],context.program);element.append(print);

@@ -42,7 +42,6 @@ async function studioPage(song){
  <div class="studioFileActions"><button id="studioDownload">Baixar faixas</button></div>`;
  if(sharedStudio){main.querySelector('.uploadButton').style.display='none';$('audioFiles').disabled=true;main.querySelector('[data-sample-bank]').style.display='none';main.querySelector('[data-song-details]').onclick=()=>location.hash='musicas/'+song.id;}
  $('studioSong').onchange=e=>location.hash='estudio/'+e.target.value;
- if(bandSession&&!bandSession.offline){const download=document.createElement('button');download.id='downloadOfflineSong';download.textContent='Baixar para ensaio offline';$('studioSong').closest('.studioTop').append(download);bindOfflineDownload(download,[song.id]);}
  const error=e=>{if(generation===studioGeneration&&$('studioError'))$('studioError').textContent=e.message||String(e)};
  const run=async fn=>{try{return await fn()}catch(e){error(e)}};
  const incoming=preparedEntry?.route===query().join('/')&&preparedEntry.scope===bandSession?preparedEntry:null;
@@ -154,7 +153,7 @@ async function studioPage(song){
  }
  let recognized=[];const speechController=new AbortController();
  const sections=()=>studioMusic(song.id)?.studio?.sections?.length?studioMusic(song.id).studio.sections:recognized;
- if(sharedRepertoire){
+ if(sharedRepertoire&&!sharedStudio.performance){
   const sequence=sharedStudioSequence(sharedRepertoire.plan,sharedRepertoire.itemId),panel=node('nav','','sharedStudioSequence');panel.setAttribute('aria-label','Multitracks do repertório');
   const identity=node('div');identity.append(node('small','REPERTÓRIO'),node('strong',sharedRepertoire.plan.title));
   identity.append(node('span',sequence.current?'Multitrack '+(sequence.entries.indexOf(sequence.current)+1)+' de '+sequence.entries.length:'Esta música está sem áudio disponível.'));
@@ -310,7 +309,7 @@ async function studioPage(song){
   if(streaming)for(const id of ['studioPitch','studioOriginal'])$(id).disabled=true;
   main.querySelectorAll('.trackRemove').forEach(b=>b.disabled=mixLocked||session.loading||session.busy||session.recording||session.exporting);
   for(const id of ['checkBoth','checkLeft','checkRight'])$(id).disabled=mixer.playing||session.busy;
-  const play=$('studioPlay');play.innerHTML=icon(mixer.playing?'pause':'play');play.setAttribute('aria-label',mixer.playing?'Pausar':'Tocar');play.disabled=!mixer.tracks.length||session.recording||session.busy||session.loading||Boolean(sharedStudio?.offline&&session.incomplete);$('studioLoop').setAttribute('aria-pressed',String(Boolean(mixer.loop)));$('trackCount').textContent=session.records.length+' faixa(s)';
+  const play=$('studioPlay');play.innerHTML=icon(mixer.playing?'pause':'play');play.setAttribute('aria-label',mixer.playing?'Pausar':'Tocar');play.disabled=!mixer.tracks.length||session.recording||session.busy||session.loading||Boolean((sharedStudio?.offline||sharedStudio?.performance)&&session.incomplete);$('studioLoop').setAttribute('aria-pressed',String(Boolean(mixer.loop)));$('trackCount').textContent=session.records.length+' faixa(s)';session.performanceUpdate?.();
  }
  function drawWave(record){
   if(streaming){
@@ -498,6 +497,6 @@ async function studioPage(song){
   finally{session.busy=false;if(alive()){if(added){render();notice(added+' faixa(s) importada(s).'+(failure?' '+failure:''))}else{input.value='';clock();if(failure)error(Error(failure))}}}
  };
  $('studioDownload').onclick=()=>{for(const record of session.records)saveBlob(record.loadedBlob,record.name)};
- const keyboard=e=>{if(!alive()||dialog.open||e.target.closest('input,textarea,select,button,summary,a')||e.ctrlKey||e.metaKey||e.altKey)return;if(e.code==='Space'){e.preventDefault();$('studioPlay').click()}else if(e.key==='ArrowLeft'){e.preventDefault();$('studioBack').click()}else if(e.key==='ArrowRight'){e.preventDefault();$('studioForward').click()}};
+ const keyboard=e=>{if(!alive()||document.querySelector('dialog[open]')||e.target.closest('input,textarea,select,button,summary,a')||e.ctrlKey||e.metaKey||e.altKey)return;if(e.code==='Space'){e.preventDefault();$('studioPlay').click()}else if(e.key==='ArrowLeft'){e.preventDefault();$('studioBack').click()}else if(e.key==='ArrowRight'){e.preventDefault();$('studioForward').click()}};
  document.addEventListener('keydown',keyboard);window.addEventListener('resize',drawRuler);session.cleanup=()=>{preloadAbort.abort();if(standby&&!handedOff)void standby.close();main.removeEventListener('pointerdown',cancelPreview);main.removeEventListener('keydown',cancelPreview);stopPreview();stopChannelTest();speechController.abort();document.removeEventListener('keydown',keyboard);window.removeEventListener('resize',drawRuler)};session.timer=setInterval(clock,100);showParts();await run(load);
 }

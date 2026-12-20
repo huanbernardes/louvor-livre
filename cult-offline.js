@@ -66,7 +66,7 @@ async function cultRead(route,{planId,signal}={}){
  }
 }
 function cultOfflineBanner(owner,savedAt){
- const banner=node('p','Cópia offline preparada em '+new Date(savedAt).toLocaleString('pt-BR')+'. Tons, capos e mixagens da preparação. Seus ajustes ficam salvos neste aparelho e serão sincronizados quando a conexão voltar e o Louvor estiver aberto.','offlineBanner');banner.setAttribute('role','status');owner.prepend(banner);
+ const banner=node('p','Sem conexão agora. Exibindo a última cópia disponível neste aparelho. Reconecte ao Wi-Fi para consultar as músicas e os ajustes atuais do site.','offlineBanner');banner.setAttribute('role','status');owner.prepend(banner);
 }
 
 const cultManifestSignature=data=>JSON.stringify({song:data?.song,records:data?.records,guideValid:data?.guideValid});

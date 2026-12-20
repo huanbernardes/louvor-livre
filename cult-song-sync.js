@@ -13,7 +13,6 @@ const cultSongSync={
   const reader=full?.reader||saved?.reader;if(reader)return this.editorFromReader(reader);if(typeof cultPrint!=='undefined')return cultPrint.editor(id);return null;
  },
  async remember(route,value){
-  if((route==='/church/home'||route.startsWith('/church/home/')||route.startsWith('/open-song-sync/'))&&typeof offlineEnsureShell==='function'&&!this.shell)this.shell=offlineEnsureShell().catch(()=>{this.shell=null});
   const parts=route.split('/'),editorRoute=parts[1]==='open-song-sync',publicRoute=parts[1]==='church'&&parts[2]==='home'&&['song','studio'].includes(parts[3]);if(!editorRoute&&!publicRoute)return;
   const id=editorRoute?parts[2]:parts[4];await cultSync.tx((data,stores)=>{
    const record=data.songDrafts.find(s=>s.id===id)||{id};
