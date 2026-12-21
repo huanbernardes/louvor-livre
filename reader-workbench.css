@@ -1,0 +1,55 @@
+@media screen {
+ html .songScreen.songReference .songCompactHeader{display:flex;align-items:center;padding:8px 0 12px;margin:0;gap:8px;border:0;border-bottom:1px solid var(--song-rule);border-radius:0;background:transparent;box-shadow:none;color:var(--song-ink)}
+ html .songScreen.songReference .songCompactHeader>div{flex:1;min-width:0}
+ html .songScreen.songReference .songCompactHeader h1{font-size:20px;color:var(--song-ink);margin:0;line-height:1.25}
+ html .songScreen.songReference .songCompactHeader p{color:var(--song-muted);margin:4px 0 0}
+ html .songScreen.songReference .songCompactHeader .songEyebrow{display:none}
+ html body .songScreen.songReference .songCompactHeader :is(button.songIconButton,a.songBackIcon){background:transparent;border:0;color:var(--song-ink)}
+ html .songScreen.songReference .songReferenceControls{padding:12px 0 0;border:0;border-radius:0;box-shadow:none;background:transparent}
+ html .songScreen.songReference .songToneChoices{display:none}
+ html .songScreen.songReference .songToneRow{margin-bottom:8px;flex-wrap:nowrap;gap:8px}
+ html .songScreen.songReference .songToneStepper{flex:0 1 auto;gap:4px;justify-content:flex-start}
+ html .songScreen.songReference .songToneStepper .songCurrentTone{min-width:60px;padding:6px}
+ html .songScreen.songReference .songReferenceMeta{margin:4px 0;font-size:12px}
+ html .songScreen.songReference .songCommandBar{margin-top:8px;padding-top:8px;gap:6px;grid-template-columns:repeat(5,minmax(0,1fr))}
+ html .songScreen.songReference .songCommandBar .songPlayAction{grid-column:auto}
+ html .repertoirePerformance .songScreen.songReference .songCommandBar{grid-template-columns:repeat(4,minmax(0,1fr))}
+ html .songScreen.songReference .songCommandBar button{min-height:48px;padding:6px;gap:2px;border-radius:8px}
+ html .songScreen.songReference .songReferenceReading{padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+ .songScreen[data-reader-color=blue]{--reader-accent:#1455cf;--reader-bar:#1455cf;--reader-bar-ink:#fff}
+ .songScreen[data-reader-color=green]{--reader-accent:#08734c;--reader-bar:#08734c;--reader-bar-ink:#fff}
+ .songScreen[data-reader-color=violet]{--reader-accent:#7440bb;--reader-bar:#7440bb;--reader-bar-ink:#fff}
+ .songScreen[data-reader-color=amber]{--reader-accent:#8b5200;--reader-bar:#8b5200;--reader-bar-ink:#fff}
+ html[data-theme=dark] .songScreen[data-reader-color=blue]{--reader-accent:#9dc2ff}
+ html[data-theme=dark] .songScreen[data-reader-color=green]{--reader-accent:#79dfb4}
+ html[data-theme=dark] .songScreen[data-reader-color=violet]{--reader-accent:#d1b0ff}
+ html[data-theme=dark] .songScreen[data-reader-color=amber]{--reader-accent:#ffcf7c}
+ .readerQuickActions{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;margin:8px 0;padding-bottom:4px}
+ .readerQuickActions button{flex:none;white-space:nowrap}
+ html .readerQuickActions button{padding:8px 12px;font-size:13px}
+ html .songScore .chord{color:var(--reader-accent,var(--song-accent));background:transparent}
+ html .songScreen .songScore .readerChordButton{display:inline;min-height:0;padding:0;margin:0;border:0;border-radius:2px;background:transparent;box-shadow:none;font:inherit;line-height:inherit;color:inherit;letter-spacing:inherit;vertical-align:baseline;white-space:pre}
+ html .songScreen .songScore .readerChordButton:hover{text-decoration:underline;text-underline-offset:3px}
+ html .songScore .section{display:block;background:var(--reader-bar,var(--song-action));color:var(--reader-bar-ink,#fff);border-radius:5px;padding:5px 12px;margin:12px 0;font-size:12px;font-weight:700;text-align:center;box-sizing:border-box;min-width:100%;width:max-content}
+ html .songScreen .songChordRibbon{display:flex;justify-content:flex-start;flex-wrap:nowrap;gap:8px;overflow-x:auto;padding:8px 0;margin:0 0 4px;border:0;border-bottom:1px solid var(--song-rule);border-radius:0;background:transparent;box-shadow:none}
+ html .songScreen .readerChordChip{color:var(--reader-accent,var(--song-accent));min-width:56px;flex:none;padding:8px 12px;font-weight:650}
+ .readerAudioPanel,.readerStagePanel{padding:16px;border:1px solid var(--song-rule);border-radius:12px;background:var(--song-soft);margin:12px 0;display:grid;gap:12px;min-width:0}
+ .readerAudioPanel h3,.readerStagePanel h3{margin:0;font-size:16px}
+ .readerAudioPanel label,.readerStagePanel label{display:grid;gap:6px;font-size:13px}
+ .readerAudioPanel input,.readerStagePanel input{box-sizing:border-box;max-width:100%;width:100%;min-height:44px;font:inherit}
+ .readerAudioPanel audio{width:100%}
+ .readerAudioPanel p,.readerStagePanel p{margin:0;font-size:13px}
+ .readerAudioBody{display:grid;gap:12px}
+ .readerVideo{width:100%;max-width:360px;aspect-ratio:16/9;border:0;border-radius:8px}
+ .readerDiagram{overflow:auto;padding:12px 0;max-width:100%}
+ .readerFretboard{display:block;width:230px;max-width:100%;height:190px;margin:auto;color:var(--song-accent)}
+ .readerDiagram table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}
+ .readerDiagram th,.readerDiagram td{padding:8px;border-bottom:1px solid var(--song-rule)}
+ .readerKeyboard{display:flex;height:130px;min-width:300px;position:relative;margin-bottom:12px;padding-top:3px}
+ .readerKeyboard span{box-sizing:border-box;position:relative;display:flex;align-items:end;justify-content:center;padding:5px 0;font-size:10px}
+ .readerKeyboard .whiteKey{background:#fff;border:1px solid #707a8b;flex:1;color:#26334b;border-radius:0 0 4px 4px}
+ .readerKeyboard .blackKey{background:#172033;color:#fff;z-index:1;width:4.5%;height:66%;margin-left:-2.25%;margin-right:-2.25%;border-radius:0 0 3px 3px}
+ .readerKeyboard .isNote:after{content:'';position:absolute;bottom:24px;width:10px;height:10px;border-radius:50%;background:#2164db;border:2px solid white;box-shadow:0 0 0 1px #2164db}
+ .readerHarmony{padding:12px;border:1px solid var(--song-rule);border-radius:8px;margin-top:16px;line-height:1.7}
+ @media(max-width:600px){.readerQuickActions{gap:6px}html .readerQuickActions button{font-size:12px;padding:8px}.readerAudioPanel,.readerStagePanel{padding:12px}}
+}

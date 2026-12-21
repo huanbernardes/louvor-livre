@@ -38,15 +38,15 @@ function chartInfo(song){
  const key=song.target||song.versions[song.version].key;
  return [key?'Tom '+key:'Tom a definir',key&&song.capo?'Toque em '+playingKey(song)+' com capo na '+song.capo+'ª casa':'',song.bpm?song.bpm+' BPM':''].filter(Boolean).join(' · ');
 }
-function visual(line,d,key){
+function visual(line,d,key,formatChord=value=>value){
  const row=node('div','','phrase');let offset=0,end=0;
  for(const token of line.split(/(\x01[^\x02]*\x02)/g)){
- if(token.startsWith('\x01')){const old=token.slice(1,-1),v=shift(old,d,key);row.append(node('b',v,'chord'));offset+=old.length;end+=v.length}
+ if(token.startsWith('\x01')){const old=token.slice(1,-1),name=shift(old,d,key),v=formatChord(name),chord=node('b',v,'chord');chord.dataset.chord=name;row.append(chord);offset+=old.length;end+=v.length}
  else{const margin=token.match(/^ */)[0].length;const betweenChords=margin>0&&margin===token.length&&end>0;
  const gap=Math.max(betweenChords?1:0,offset+margin-end);row.append(document.createTextNode(' '.repeat(gap)+token.slice(margin)));offset+=token.length;end+=gap+token.length-margin}}
  if(/^\s*\[/.test(line))row.classList.add('section');return row
 }
-function renderChart(s,dest){
+function renderChart(s,dest,formatChord){
  dest.replaceChildren();const data=s.versions[s.version];if(!data){dest.append(node('h3','Introdução'),node('div',['A','D/F#','E','D2'].map(c=>shift(c,idx(s.target)-9,s.target)).join('     '),'phrase chord'),node('p','Carregue a cifra para ver a letra, as seções e a tablatura disponível.'));return}
  const lines=parse(data),base=idx(data.key),key=playingKey(s),d=base<0||!key?0:idx(key)-base;let block=node('div','','block');dest.append(block);
  // Keep a chord line with its lyric, and a tablature system together.
@@ -55,8 +55,8 @@ function renderChart(s,dest){
  const tab=/^\s*[eBGDAE]?\s*\|[-\d]/i.test(line);
  if(tab){if(!tabGroup){tabGroup=node('div','','phrase');block.append(tabGroup);if(d)tabGroup.append(node('div','Tab no tom original','section'))}tabGroup.append(visual(line,0,s.target));pair=null;continue}
  tabGroup=null;
- if(line.includes('\x01')){pair=node('div','','phrase');block.append(pair);pair.append(visual(line,d,key))}
- else{(pair||block).append(visual(line,d,key));pair=null}}
+ if(line.includes('\x01')){pair=node('div','','phrase');block.append(pair);pair.append(visual(line,d,key,formatChord))}
+ else{(pair||block).append(visual(line,d,key,formatChord));pair=null}}
 }
 const shapes = {
  A:'x02220', Am:'x02210', A7:'x02020', B:'x24442', Bm:'x24432', Bm7:'x24232', Em7:'022030', C9:'x32333',

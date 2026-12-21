@@ -1,5 +1,6 @@
 async function sharedPlansPage(id,itemId){
  const owner=node('section','Carregando repertórios…','sharedPlans');main.replaceChildren(owner);
+ const folders=node('a','Minhas pastas / setlists','button');folders.href='#setlists';main.prepend(folders);
  try{
   const access=await cultRead('/open-plans'+(id?'/'+encodeURIComponent(id):'')),data=access.data;if(!owner.isConnected)return;churchUploadsAvailable=!access.offline;
   if(id&&itemId){

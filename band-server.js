@@ -11,6 +11,7 @@ import {cultSongRequest} from './cult-song-server.js';
 import {cultPlanRequest} from './cult-plan-server.js';
 import {cultSyncRequest} from './cult-sync-server.js';
 import {recoveryRequest} from './recovery-history.js';
+import {readerStageRequest} from './reader-stage-server.js';
 import {createCifralizeImporter,cifralizeRequest} from './cifralize-server.js';
 import path from 'node:path';
 import {validate,validateAudioEdits} from './dist/server/validate.js';
@@ -41,6 +42,7 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
    if(['POST','PUT','PATCH'].includes(method)&&Number(request.headers.get('content-length')||0)>160*1024*1024)throw fail(413,'Arquivo grande demais.');
    const body=async()=>{const raw=await request.text();if(Buffer.byteLength(raw)>16000000)throw fail(413,'Dados grandes demais.');try{return JSON.parse(raw)}catch{throw fail(400,'JSON inválido.')}};
    if(route.startsWith('/church/'))return await churchRequest({route,request,database,storage,directory});
+   if(route==='/reader-stage'||route.startsWith('/reader-stage/'))return await readerStageRequest({route,method,request,body,database,transaction,json,rateLimit});
    if(route.startsWith('/open-import/')&&method==='POST')return await openImportRequest({route,request,body,database,transaction,storage,json,rateLimit});
    if(route==='/open-songs'||route.startsWith('/open-songs/'))return await openSongsRequest({route,method,body,database,transaction,json});
    if(route==='/open-plans'||route.startsWith('/open-plans/'))return await openPlansRequest({route,method,body,database,transaction,json});

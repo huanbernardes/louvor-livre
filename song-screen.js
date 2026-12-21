@@ -48,6 +48,14 @@ function mountSongScreen(original, published = false, context = {}) {
   back:context.back||(context.program?{href:'#cultos/'+context.program.id,label:'Voltar ao repertório'}:published?{href:'#louvores',label:'Voltar à busca'}:{href:'#musicas',label:'Voltar à biblioteca'}),
   versions:Object.keys(arrangements).map(id=>({id,name:published?(id==='principal'?(original.versionName||(original.alternative?.name==='Principal'?'Simplificada':'Principal')):(original.alternative?.name||(id==='simple'?'Simplificada':'Alternativa'))):(clubViews[id]||id)})),
   allKeys,chart,favorite,toggleFavorite,hasChart,references,playingKey,
+  readerPreferences:readerPreferences(),saveReaderPreferences,
+  toggleTheme(){document.getElementById('themeSwitch').click()},
+  mountChord:mountReaderChord,
+  mountAudio(element){const cleanup=mountReaderAudio(element,original,{scope,video,tracks:published?original.tracks:[],audioBase:context.audioBase||catalogBase+'/audio/'});if(!published||context.churchToken==='home'&&original.tracks?.length)makeLink(element,'Abrir estúdio multitrack','#estudio/'+original.id);return cleanup},
+  mountStage:element=>mountReaderStage(element,context),
+  mountPractice(element){const anchor=node('div');element.append(anchor);mountPracticeTools(anchor,()=>displayed,original.bpm);return ()=>stopMusicPractice()},
+  addToSetlist(){addReaderToPlaylist(original,published,context)},
+  editChart:context.churchToken==='home'?()=>openChurchEditor(original.id):!published?()=>editSong(music(original.id),displayed.version):null,
   pitch:idx,
   chromaticKeys:base=>sharp.map(key=>key+(base.endsWith('m')?'m':'')),
   noteName(key){const match=/^([A-G])([#b]?)(m?)$/.exec(key||'');if(!match)return '';const names={C:'Dó',D:'Ré',E:'Mi',F:'Fá',G:'Sol',A:'Lá',B:'Si'};return names[match[1]]+(match[2]==='#'?' sustenido':match[2]==='b'?' bemol':'')+(match[3]?' menor':'')},
@@ -156,19 +164,18 @@ function mountSongScreen(original, published = false, context = {}) {
    }
    arrangements[version].key=key;return true;
   },
-  renderChart(song,element,lyrics){
+  renderChart(song,element,lyrics,degrees,onChord){
    if(lyrics){element.replaceChildren(node('div',parse(song.versions[song.version]).map(line=>line.replace(/\x01[^\x02]*\x02/g,'').trimEnd()).join('\n'),'lyricsText'))}
-   else renderChart(song,element);
+   else{
+    renderChart(song,element,degrees?name=>readerDegree(name,playingKey(song)):undefined);
+    for(const chord of element.querySelectorAll('b.chord')){const button=node('button',chord.textContent,'readerChordButton');button.type='button';button.setAttribute('aria-label','Ver acorde '+chord.dataset.chord);button.onclick=()=>onChord(chord.dataset.chord);chord.replaceChildren(button)}
+   }
   },
   sections:song=>parse(song.versions[song.version]).filter(line=>/^\s*\[/.test(line)).map(line=>line.trim()),
-  mountChords(element,song){
-   renderPracticeChords(song,element);
-   for(const card of element.children){
-    const button=card.querySelector('button');
-    if(!button)continue;
-    const content=[...card.childNodes].filter(child=>child!==button);
-    button.replaceChildren(...content);card.replaceChildren(button);
-   }
+  mountChords(element,song,onChord){
+   const key=playingKey(song),base=song.versions[song.version].key;
+   const names=new Set([...parse(song.versions[song.version]).join('\n').matchAll(/\x01([^\x02\n]+)\x02/g)].map(m=>shift(m[1],key&&base?idx(key)-idx(base):0,key)));
+   for(const name of names){const button=node('button',name,'readerChordChip');button.type='button';button.setAttribute('aria-label','Ver acorde '+name);button.onclick=()=>onChord(name);element.append(button)}
   },
   stopAudio(){stopMusicPractice();stopLessonAudio()},
   mountReferences(element,song){
