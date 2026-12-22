@@ -60,7 +60,7 @@ function createAppPageModel(page, selectedPlan) {
   today:dateText(today,{weekday:'long',day:'numeric',month:'long'}),
   greeting:new Date().getHours()<12?'Bom dia':new Date().getHours()<18?'Boa tarde':'Boa noite',
   session:session?{online:!session.offline,leader:session.role==='leader',invite:session.band.invite}:null,
-  canEdit:Boolean(session?.role==='leader')||location.protocol==='file:',upcoming:upcoming.map(plan=>({...plan,dateLabel:date(plan)})),
+  canEdit:Boolean(session?.role==='leader'&&snapshot)||location.protocol==='file:',upcoming:upcoming.map(plan=>({...plan,dateLabel:date(plan)})),
   plans:sortedPlans().map(plan=>({...plan,dateLabel:date(plan)})),
   plan:selectedPlan?{...selectedPlan,dateLabel:date(selectedPlan),people:selectedPlan.team.map(id=>{const person=db.people.find(person=>person.id===id);const reply=(snapshot?.responses||[]).find(reply=>reply.planId===selectedPlan.id&&reply.userId===id);return person?{...person,role:reply?.role||person.role}:null}).filter(Boolean),preparation,songs:planSongs()}:null,
   personalPlans:personalPlaylists(),songs:localSongs(),needs,
@@ -70,7 +70,7 @@ function createAppPageModel(page, selectedPlan) {
   saveFilter(value){appPageFilters.set(currentPage,value)},
   mountOrderHandle(host,index,title){if(!model.canEdit||!selectedPlan)return;const row=host.closest('li'),list=row.parentElement,handle=songOrderHandle(list,row,index,title,async(from,to)=>{await finish(next=>{const plan=next.plans.find(p=>p.id===selectedPlan.id);if(!plan)throw Error('Repertório indisponível.');moveSongEntry(plan.items,from,to)})});host.append(handle);return()=>handle.remove()},
   async loadUpcoming(){
-   if(session?.role==='leader')return model.upcoming;
+   if(session?.role==='leader'&&snapshot)return model.upcoming;
    const {data}=await cultRead('/open-plans');
    return data.plans.filter(plan=>plan.date+plan.time>=today+clock).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(plan=>({...plan,dateLabel:date(plan)}));
   },

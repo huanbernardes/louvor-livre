@@ -12,20 +12,62 @@ function mountSetlistCopyChoices(el,songId,{currentId}={}){
  el.querySelector('.formfoot').before(section);return ()=>[...section.querySelectorAll('input:checked')].map(input=>input.value);
 }
 async function preserveSetlistCopies(snapshot){for(const folder of setlistCopyFolders(snapshot.id))await changePlaylist(folder.id,next=>{for(const song of next.songs)if(song.id===snapshot.id&&!song.snapshot)song.snapshot=structuredClone(snapshot)})}
-async function updateSetlistCopies(snapshot,folderIds){for(const id of folderIds){await changePlaylist(id,folder=>{for(const song of folder.songs)if(song.id===snapshot.id)Object.assign(song,{title:snapshot.title,artist:snapshot.artist,snapshot:structuredClone(snapshot)})});if(typeof localStorage!=='undefined'){const key=personalToneKey(snapshot.id,'principal','setlist-'+id);localStorage.setItem(key,snapshot.target);localStorage.setItem(key+'.capo',String(snapshot.capo))}}}
+async function updateSetlistCopies(snapshot,folderIds){
+ for(const id of folderIds){
+  await changePlaylist(id,folder=>{
+   const song=folder.songs.find(entry=>entry.id===snapshot.id);
+   if(song)Object.assign(song,{title:snapshot.title,artist:snapshot.artist,snapshot:structuredClone(snapshot)});
+  });
+ }
+}
 
 async function loadSetlistSnapshot(entry){
  if(entry.snapshot)return structuredClone(entry.snapshot);
- const local=music(entry.id);if(local)return setlistSnapshot(local);
- if(entry.route?.startsWith('publicada/'))return setlistSnapshot(await catalogApi('/song/'+encodeURIComponent(entry.id)));
- return setlistSnapshot((await cultRead('/church/home/song/'+encodeURIComponent(entry.id))).data);
+ const id=encodeURIComponent(entry.id);
+ if(entry.route?.startsWith('publicada/'))return setlistSnapshot(await catalogApi('/song/'+id));
+ const [,token]=entry.route?.split('/')||[];
+ if(entry.route?.startsWith('igreja/')&&token){
+  const response=await fetch('/api/band/church/'+encodeURIComponent(token)+'/song/'+id);
+  if(!response.ok)throw Error('Cifra da igreja indisponível.');
+  return setlistSnapshot(await response.json());
+ }
+ const local=music(entry.id);
+ if(local)return setlistSnapshot(local);
+ try{
+  const library=JSON.parse(localStorage.getItem(storageKey));
+  const legacy=library?.songs?.find(song=>song.id===entry.id);
+  if(legacy)return setlistSnapshot(legacy);
+ }catch{}
+ return setlistSnapshot((await cultRead('/church/home/song/'+id)).data);
 }
+
 async function openSetlistSong(folderId,songId){
- if(bandSession&&!readPlaylist(folderId))await setlistStore.connect();
- const folder=readPlaylist(folderId),entry=folder?.songs.find(song=>song.id===songId);if(!entry){main.replaceChildren(node('p','Esta música não está nesta setlist.'));return}
- try{const snapshot=await loadSetlistSnapshot(entry);if(!entry.snapshot)await changePlaylist(folderId,next=>{const item=next.songs.find(song=>song.id===songId);if(item&&!item.snapshot)item.snapshot=structuredClone(snapshot)});
-  mountSongScreen(snapshot,true,{scope:'setlist-'+folderId,back:{href:'#sequencia/'+folderId,label:'Voltar à setlist'},audioBase:'/api/band/church/home/audio/',editChart:displayed=>editSetlistSong(folderId,snapshot,displayed)});
- }catch(error){main.replaceChildren(node('h1',entry.title),node('p',error.message));}
+ const host=node('div','Abrindo cifra…');
+ main.replaceChildren(host);
+ const session=bandSession;
+ const isCurrent=()=>host.isConnected&&bandSession===session;
+ try{
+  folderId=decodeURIComponent(folderId);
+  songId=decodeURIComponent(songId);
+  if(session&&!readPlaylist(folderId))await setlistStore.connect();
+  if(!isCurrent())return;
+  const entry=readPlaylist(folderId)?.songs.find(song=>song.id===songId);
+  if(!entry)throw Error('Esta música não está nesta setlist.');
+  const snapshot=await loadSetlistSnapshot(entry);
+  if(!isCurrent())return;
+  if(!entry.snapshot){
+   try{
+    await changePlaylist(folderId,next=>{
+     const item=next.songs.find(song=>song.id===songId);
+     if(item&&!item.snapshot)item.snapshot=structuredClone(snapshot);
+    });
+   }catch(error){if(isCurrent())notice(error.message)}
+  }
+  if(!isCurrent())return;
+  const scope='setlist-'+folderId;
+  const tuningScope=scope+'.'+snapshot.key+'.'+snapshot.target+'.'+snapshot.capo;
+  mountSongScreen(snapshot,true,{host,scope,tuningScope,back:{href:'#sequencia/'+encodeURIComponent(folderId),label:'Voltar à setlist'},audioBase:'/api/band/church/home/audio/',editChart:displayed=>editSetlistSong(folderId,snapshot,displayed)});
+ }catch(error){if(isCurrent())host.replaceChildren(node('p',error.message))}
 }
 function editSetlistSong(folderId,snapshot,displayed){
  const el=form('Editar cifra da setlist',field('Título','title',snapshot.title,'required maxlength="250"')+field('Artista','artist',snapshot.artist,'maxlength="250"')+picker('Tom escrito na cifra','key',selectKeys(snapshot.key,true))+picker('Tom que soa','target',selectKeys(displayed?.target||snapshot.target,true))+field('Capotraste','capo',displayed?.capo??snapshot.capo,'type="number" min="0" max="11" required')+area('Letra e acordes','chart',snapshot.chart,680000,12),async values=>{

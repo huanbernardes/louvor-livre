@@ -9,7 +9,7 @@ function mountSongScreen(original, published = false, context = {}) {
  const simplifiedVersion=published?(original.versionName==='Simplificada'?'principal':original.alternative?.name==='Simplificada'?'alternativa':'simple'):'simple';
  const baseArrangement=arrangements[normalVersion];
  if(!arrangements[simplifiedVersion]&&baseArrangement?.pre.trim()&&!chartReferences(parse(baseArrangement).join('\n')))arrangements[simplifiedVersion]=simplifiedArrangement(baseArrangement);
- const preference=version=>personalToneKey(original.id,version,scope);
+ const preference=version=>personalToneKey(original.id,version,context.tuningScope||scope);
  const sharedTone=false;
  const getTone=version=>readPersonalTone(preference(version),arrangements[version].key)||original.target||original.key||arrangements[initial].key||arrangements[version].key;
  function savedCapo(version){

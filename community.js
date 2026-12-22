@@ -7,14 +7,43 @@ async function bandApi(route,options={}){
 async function loadBand(){const expected=bandSession,snapshot=await bandApi('/state');if(bandSession!==expected)return null;validate(snapshot.state);bandSnapshot=snapshot;bandRevision=snapshot.revision;db=snapshot.state;storageFault=false;return snapshot}
 async function initializeBand(){
  if(location.protocol==='file:')return;
+ let session;
  try{
-  if(localStorage.getItem('louvor.offline.logoutPending')){const logout=await fetch('/api/band/logout',{method:'POST',credentials:'same-origin'});if(!logout.ok)return;localStorage.removeItem('louvor.offline.logoutPending')}
-  const answer=await fetch('/api/band/session');if(answer.status>=400&&answer.status<500){await offlineForget().catch(()=>{});return}if(!answer.ok)throw Error('Servidor indisponível.');
-  const session=await answer.json();if(!session.user)return;bandSession=session;await offlineBindIdentity(session).catch(()=>{});await loadBand();await offlineRefreshAccess(session).catch(()=>{});
- }catch(error){bandSession=null;try{if(await offlineRestore()){notice('Ensaio offline: usando as músicas baixadas neste aparelho.');return}}catch{}try{if((await cultOffline.all()).length){notice('Sem conexão: repertórios preparados disponíveis neste aparelho.');return}}catch{}notice('Banda indisponível. Exibindo os dados locais deste navegador. '+error.message)}
+  if(localStorage.getItem('louvor.offline.logoutPending')){
+   const logout=await fetch('/api/band/logout',{method:'POST',credentials:'same-origin'});
+   if(!logout.ok&&logout.status!==401)return;
+   localStorage.removeItem('louvor.offline.logoutPending');
+  }
+  const response=await fetch('/api/band/session');
+  if(response.status===401){await offlineForget().catch(()=>{});return}
+  if(!response.ok)throw Error('Servidor indisponível.');
+  session=await response.json();
+  if(!session.user)return;
+ }catch(error){
+  if(!bandSession){
+   try{if(await offlineRestore()){notice('Ensaio offline: usando as músicas baixadas neste aparelho.');return}}catch{}
+   notice('Não foi possível confirmar a sessão. '+error.message);
+  }
+  return;
+ }
+ if(bandSession?.user.id!==session.user.id||bandSession.offline){
+  bandSnapshot=null;
+  bandRevision=0;
+  db=emptyState();
+ }
+ bandSession=session;
+ await offlineBindIdentity(session).catch(()=>{});
+ try{
+  await loadBand();
+ }catch(error){
+  if(bandSession===session)notice('Conta conectada. Não foi possível carregar a biblioteca da banda. '+error.message);
+  return session;
+ }
+ await offlineRefreshAccess(session).catch(()=>{});
+ return session;
 }
 async function bandCommit(change,active=()=>true){
- try{if(!active())return false;if(bandSession.role!=='leader')throw Error('Somente o líder edita músicas, equipe e escalas compartilhadas.');const next=structuredClone(db);change(next);validate(next);const result=await bandApi('/state',{method:'PUT',body:{state:next,revision:bandRevision}});db=validate(result.state);bandRevision=result.revision;return true}catch(e){notice(e.message);return false}
+ try{if(!active())return false;if(!bandSnapshot)throw Error('Atualize a biblioteca da banda antes de editar.');if(bandSession.role!=='leader')throw Error('Somente o líder edita músicas, equipe e escalas compartilhadas.');const next=structuredClone(db);change(next);validate(next);const result=await bandApi('/state',{method:'PUT',body:{state:next,revision:bandRevision}});db=validate(result.state);bandRevision=result.revision;return true}catch(e){notice(e.message);return false}
 }
 function stopCommunity(){bandPageGeneration++;clearInterval(bandTimer);bandTimer=undefined}
 function importLocalSongs(){

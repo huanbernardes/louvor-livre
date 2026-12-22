@@ -4,9 +4,9 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const app=readFileSync(new URL('./app.js',import.meta.url),'utf8');
 const renderSource=app.slice(app.indexOf('function render(){'),app.indexOf("window.addEventListener('hashchange'"));
-function route(page){
+function route(page, parts=[], bandSession=null, song=null){
  const calls=[],classList={remove(){},toggle(){}};
- const context={query:()=>[page],main:{classList,insertAdjacentHTML(){}},bandSession:null,music:()=>null,plan:()=>null,labels:{inicio:'Início',louvores:'Louvores',musicas:'Músicas',visao:'Início'},document:{body:{classList},querySelectorAll:()=>[]},$:()=>({classList}),location:{replace(){}},stopLessonAudio(){},stopMusicPractice(){},stopRehearsalScroll(){},storageFault:false,searchPage:()=>calls.push('search'),accountPage:()=>calls.push('account'),churchPage:()=>calls.push('collection'),reactAppPage:page=>calls.push(page||'inicio')};
+ const context={query:()=>[page,...parts],main:{classList,insertAdjacentHTML(){}},bandSession,bandSnapshot:bandSession?{}:null,music:()=>song,plan:()=>null,labels:{inicio:'Início',louvores:'Louvores',musicas:'Músicas',cultos:'Repertórios',visao:'Início'},document:{body:{classList},querySelectorAll:()=>[]},$:()=>({classList}),location:{replace(){}},stopLessonAudio(){},stopMusicPractice(){},stopRehearsalScroll(){},storageFault:false,searchPage:()=>calls.push('search'),accountPage:()=>calls.push('account'),churchPage:(_token,id)=>calls.push(id?'church:'+id:'collection'),sharedPlansPage:(id,item)=>calls.push('shared:'+id+'/'+item),mountSongScreen:s=>calls.push('local:'+s.id),reactAppPage:page=>calls.push(page||'inicio')};
  vm.runInNewContext(renderSource+'\nrender()',context);return calls;
 }
 test('anonymous home and its aliases open the home screen, while Buscar and old Louvores links open search',()=>{
@@ -19,4 +19,12 @@ test('anonymous home loads the next shared encounters in order without replacing
  const editors=[];const model=vm.runInNewContext(source+"\ncreateAppPageModel('inicio')",{location:{protocol:'https:'},bandSession:null,bandSnapshot:null,nowDate:()=> '2026-12-01',sortedPlans:()=>local.plans,musicScope:()=> 'local',db:local,dateText:date=>date,personalPlaylists:()=>[],openSharedPlanEditor:(plan,songs)=>editors.push([plan,songs]),cultRead:async route=>{calls.push(route);return {data:{plans,songs:[]}}}});
  const upcoming=await model.loadUpcoming();assert.deepEqual(Array.from(upcoming,p=>p.id),['next','later']);assert.deepEqual(calls,['/open-plans']);assert.deepEqual(local,before);
  await model.createPlan();assert.equal(editors.length,1);assert.equal(editors[0][0],null);assert.equal(editors[0][1].length,0);assert.deepEqual(local,before);
+});
+
+test('explicit shared playback and missing private songs resolve the same way for an administrator',()=>{
+ const admin={role:'leader',band:{name:'Banda'}};
+ assert.deepEqual(route('cultos',['plan','musica','item'],admin),['shared:plan/item']);
+ assert.deepEqual(route('musicas',['song'],admin),['church:song']);
+ assert.deepEqual(route('musicas',['song'],admin,{id:'song'}),['local:song']);
+ assert.deepEqual(route('cultos',[],admin),['cultos']);
 });

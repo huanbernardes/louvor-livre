@@ -112,16 +112,16 @@ function render(){
  if(typeof stopCommunity==='function')stopCommunity();
  if(typeof refreshCultSyncStatus==='function'){void refreshCultSyncStatus();void cultSync.sync();}
  stopLessonAudio();stopMusicPractice();
- stopRehearsalScroll();const [page,id,index]=query();const active=['sequencia','setlists','medley','montar-medley','medley-palco'].includes(page)?'cultos':['publicada','palco'].includes(page)?'louvores':['aprender','livros'].includes(page)?'ajustes':labels[page]?page:'inicio',s=music(id),p=plan(id);
- document.body.classList.remove('stage');document.querySelectorAll('nav a').forEach(a=>{const on=a.hash==='#'+active;a.classList.toggle('active',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+ stopRehearsalScroll();const [page,id,index,itemId]=query();const usesSharedLibrary=!bandSession||bandSession.role==='member'||!bandSnapshot;const active=['sequencia','setlists','medley','montar-medley','medley-palco'].includes(page)?'cultos':['publicada','palco'].includes(page)?'louvores':['aprender','livros'].includes(page)?'ajustes':labels[page]?page:'inicio',s=music(id),p=plan(id);
+ document.body.classList.remove('stage');document.querySelectorAll('#mainNav a').forEach(a=>{const on=a.hash==='#'+active;a.classList.toggle('active',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
  $('crumb').textContent=labels[active]+(typeof bandSession!=='undefined'&&bandSession?' · '+bandSession.band.name:'');document.title=(s?.title||p?.title||labels[active])+' · Louvor Livre';
  if(['','inicio','visao'].includes(page))reactAppPage(page||'inicio',p);
  else if(page==='buscar'||page==='louvores')searchPage();
  else if(page==='conta')accountPage();
  else if(page==='setlist-song')openSetlistSong(id,index);
- else if((!bandSession||bandSession.role==='member')&&['louvores','musicas'].includes(page))churchPage('home',page==='musicas'?id:undefined,{fallback:()=>s&&page==='musicas'?mountSongScreen(s):reactAppPage(page,p)});
+ else if(page==='musicas'&&(usesSharedLibrary||id&&!s))churchPage('home',id,{fallback:()=>s&&id?mountSongScreen(s):reactAppPage(page,p)});
  else if(page==='favoritos'&&(!bandSession||bandSession.role==='member'))churchPage('home',undefined,{favorites:true});
- else if(page==='cultos'&&(!bandSession||bandSession.role==='member'))sharedPlansPage(id,query()[2]==='musica'?query()[3]:undefined);
+ else if(page==='cultos'&&(index==='musica'||usesSharedLibrary||id&&!p))sharedPlansPage(id,index==='musica'?itemId:undefined);
  else if(['medley','montar-medley'].includes(page))reactMedleyPage(p);
  else if(page==='medley-palco'&&p)legacyReactPage(()=>medleyPage(p));
  else if(page==='sequencia'||page==='setlists')legacyReactPage(()=>playlistFoldersPage(id));
@@ -130,8 +130,8 @@ function render(){
  else if(page==='palco'&&(s||p?.items.length))stagePage(s,p,Number(index)||0);
  else if(active==='musicas'&&s)mountSongScreen(s);
  else if(['inicio','visao','louvores','musicas','favoritos','cultos','equipe','ajustes'].includes(active))reactAppPage(active,p);
- else if(active==='estudio'&&(!bandSession||bandSession.role==='member')&&!id)churchPage('home',undefined,{filter:'audio',fallback:()=>legacyReactPage(()=>studioPage(db.songs[0]))});
- else if(active==='estudio'&&(!bandSession||bandSession.role==='member')&&id)sharedStudioPage(id,s,{planId:query()[2],itemId:query()[3]});
+ else if(active==='estudio'&&usesSharedLibrary&&!id)churchPage('home',undefined,{filter:'audio',fallback:()=>legacyReactPage(()=>studioPage(db.songs[0]))});
+ else if(active==='estudio'&&(usesSharedLibrary||!s)&&id)sharedStudioPage(id,s,{planId:query()[2],itemId:query()[3]});
  else if(active==='estudio')legacyReactPage(()=>studioPage(s||db.songs[0]));
  else if(active==='imprimir')openPrintStudio();
  else if(active==='ajuda')legacyReactPage(()=>helpPage());
