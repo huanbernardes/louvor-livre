@@ -1,5 +1,5 @@
 const readerPreferenceKey='louvor.leitura.v1';
-function readerPreferences(){try{const p=JSON.parse(localStorage.getItem(readerPreferenceKey)||'{}');return {fontSize:[13,15,17,19,21,23,25,27,29].includes(p.fontSize)?p.fontSize:17,speed:[1,2,3].includes(p.speed)?p.speed:2,color:['blue','green','violet','amber'].includes(p.color)?p.color:'blue',degrees:p.degrees===true,instrument:['keyboard','guitar','cavaco'].includes(p.instrument)?p.instrument:'keyboard'}}catch{return {fontSize:17,speed:2,color:'blue',degrees:false}}}
+function readerPreferences(){try{const p=JSON.parse(localStorage.getItem(readerPreferenceKey)||'{}');return {fontSize:typeof p.fontSize==='number'?readerFontSize(p.fontSize):17,speed:[1,2,3].includes(p.speed)?p.speed:2,color:['blue','green','violet','amber'].includes(p.color)?p.color:'blue',degrees:p.degrees===true,instrument:['keyboard','guitar','cavaco'].includes(p.instrument)?p.instrument:'keyboard'}}catch{return {fontSize:17,speed:2,color:'blue',degrees:false}}}
 function saveReaderPreferences(value){try{localStorage.setItem(readerPreferenceKey,JSON.stringify(value));return true}catch{return false}}
 function readerFretboard(shape){
  const positive=shape.frets.filter(f=>f>0),start=positive.length&&Math.max(...positive)>4?Math.min(...positive):1,count=shape.frets.length,svg=document.createElementNS('http://www.w3.org/2000/svg','svg');

@@ -40,6 +40,7 @@
  html .songScreen.songReference .songReferenceReading{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
  html .songScreen .songReferenceReading:before{display:none}
  html .songReference .songScore{padding:0 0 24px;background:transparent;box-shadow:none;border:0}
+ html .songScreen .songScore{touch-action:pan-x pan-y}
  html .songScore .phrase{font-size:var(--chart-size);line-height:1.75}
  .songScreen[data-reader-color=blue]{--reader-accent:#20449a;--reader-bar:#1247ed;--reader-bar-ink:#fff}
  .songScreen[data-reader-color=green]{--reader-accent:#08734c;--reader-bar:#08734c;--reader-bar-ink:#fff}
@@ -158,16 +159,18 @@
  html body .readerSetlistPage .readerSetlistSongs .readerSetlistSong button.readerOrderControl{background:transparent;background-image:none;box-shadow:none;border:0}
  @media(max-width:700px){
   html main:has(.songScreen){padding:12px 16px 120px}
-  html .songScreen .readerReferenceHeader{grid-template-columns:1fr;gap:14px;padding-bottom:10px}
+  html .songScreen .readerReferenceHeader{grid-template-columns:minmax(0,1fr) 172px;gap:12px;padding-bottom:10px}
   html .readerReferenceIdentity h1{font-size:22px;margin-top:10px}
   .readerToneControl{margin-bottom:8px}.readerSongMeta{margin-top:6px}
-  .readerReferenceToolbar{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:0}
+  .readerReferenceToolbar{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:48px}
+  html .songScreen .readerToneControl button{min-width:32px;min-height:40px;padding:4px}
+  html .songScreen .readerToneControl .songCurrentTone{min-width:40px}
   html .songScreen .readerReferenceToolbar button{min-width:0;min-height:44px;padding:8px;border-radius:7px}.readerReferenceToolbar svg{width:20px;height:20px}
   html .songScreen .readerReferenceHeader .readerBack{min-height:34px;font-size:12px}
   html .songScore .section{margin-top:10px}
   .readerSetlistHero{gap:10px}.readerSetlistHero h1{font-size:21px}.readerSetlistHero .back{font-size:11px;padding:8px}
   .readerSetlistSelectTools{flex-wrap:wrap}
  }
- @media(max-width:380px){.readerReferenceToolbar{gap:4px 0}html .readerChordModal .songModalBody{padding:4px 14px 16px}.readerHarmonyFacts{grid-template-columns:1fr}.readerFieldGrid{gap:3px}.readerFieldGrid>div{font-size:11px}.readerFormationGrid{grid-template-columns:repeat(4,minmax(0,1fr))}.readerFormationGrid small{font-size:9px}}
+ @media(max-width:380px){html .songScreen .readerReferenceHeader{grid-template-columns:minmax(0,1fr) 166px;gap:8px}.readerReferenceToolbar{gap:4px 2px}html .readerReferenceIdentity h1{font-size:20px}html .readerReferenceIdentity>p{font-size:12px}html .readerChordModal .songModalBody{padding:4px 14px 16px}.readerHarmonyFacts{grid-template-columns:1fr}.readerFieldGrid{gap:3px}.readerFieldGrid>div{font-size:11px}.readerFormationGrid{grid-template-columns:repeat(4,minmax(0,1fr))}.readerFormationGrid small{font-size:9px}}
  @media(prefers-reduced-motion:reduce){.readerReferenceToolbar button{transition:none}}
 }

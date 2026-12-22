@@ -49,6 +49,7 @@ function mountSongScreen(original, published = false, context = {}) {
   versions:Object.keys(arrangements).map(id=>({id,name:published?(id==='principal'?(original.versionName||(original.alternative?.name==='Principal'?'Simplificada':'Principal')):(original.alternative?.name||(id==='simple'?'Simplificada':'Alternativa'))):(clubViews[id]||id)})),
   allKeys,chart,favorite,toggleFavorite,hasChart,references,playingKey,
   readerPreferences:readerPreferences(),saveReaderPreferences,
+  mountZoom:mountReaderZoom,
   toggleTheme(){document.getElementById('themeSwitch').click()},
   mountChord:mountReaderChord,
   mountAudio(element){const cleanup=mountReaderAudio(element,original,{scope,video,autoplay:true,tracks:published?original.tracks:[],audioBase:context.audioBase||catalogBase+'/audio/'});if(!published||context.churchToken==='home'&&original.tracks?.length)makeLink(element,'Abrir estúdio multitrack','#estudio/'+original.id);return cleanup},

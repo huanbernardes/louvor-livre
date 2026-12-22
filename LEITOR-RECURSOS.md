@@ -4,6 +4,7 @@ Implementação baseada no pedido e nas imagens de 21/12/2026. O texto irônico 
 
 ## Revisão conforme os prints
 
+- No celular, ferramentas ficam ao lado do título, em quatro colunas; no tablet/PC, mantêm duas fileiras. A pinça com dois dedos sobre a cifra ajusta letra e acordes de 12 a 40 px, guarda o tamanho ao soltar e mantém a região tocada como referência. Um dedo continua rolando; a interface e o zoom geral do navegador ficam separados desse ajuste.
 - Ferramentas organizadas em duas fileiras de ícones com nomes acessíveis, tom e Voltar acima do título, cifra ocupando a tela e navegação inferior também no tablet/PC durante a leitura.
 - Acorde abre uma prévia compacta com nome, sonoridade, grau, notas e instrumento. **Ver detalhes** apresenta formação por intervalos, campo com grau destacado, função, caráter e sugestões com notas em comum. Clicar numa sugestão abre sua prévia sem editar a cifra.
 - A escolha do instrumento fica guardada. Nome do grau (por exemplo, Superdominante) e função harmônica de referência (Tônica) são apresentados separadamente.
@@ -32,10 +33,11 @@ Implementação baseada no pedido e nas imagens de 21/12/2026. O texto irônico 
 
 ## Validação realizada
 
-- `npm test`: 251 testes aprovados, cobrindo também formação por intervalos, distinção entre grau e função, sugestões e separação das seções sem alterar o conteúdo original ou o renderizador anterior.
+- `npm test`: 254 testes aprovados, cobrindo também formação por intervalos, distinção entre grau e função, sugestões, separação das seções e pinça (rolagem com um dedo, limites, atualização durante o gesto, gravação ao soltar, cancelamento e bloqueio de toque acidental em acordes).
 - Build aprovado e `git diff --check` sem erros de espaços.
 - Chrome com dados descartáveis e servidor separado em diretório temporário: posições e campo harmônico, graus, transposição C → C#, capo 2 com forma em B, criação de pastas/subpastas, preferências após recarga, arquivo WAV reproduzível e persistido, metrônomo encerrado ao fechar painel e sincronização entre duas abas.
 - Viewports de 320 e 393 px sem transbordamento lateral da página; cifra mantém sua área interna de rolagem. Temas claro e escuro inspecionados.
+- Cabeçalho lateral conferido em 320/393 px. Eventos de dois toques simulados no Chrome confirmaram 17 → 25,5 px, tamanho salvo e escala geral da página em 1. O gesto real no Safari/iPhone ainda requer teste físico.
 
 ## Limites e publicação
 

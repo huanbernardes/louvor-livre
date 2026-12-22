@@ -57,6 +57,7 @@ function SongScreen({model}) {
   const [message,setMessage]=useState('');
   const [panel,setPanel]=useState(null);
   const score=useRef(null);
+  const fontSizeRef=useRef(fontSize);fontSizeRef.current=fontSize;
   const tabs=useRef(null);
   const chart=model.chart(version,tone,capo);
   const base=chart.versions[chart.version].key;
@@ -71,6 +72,7 @@ function SongScreen({model}) {
   },[version,tone,capo,lyrics,degrees,canRead]);
   useEffect(()=>{if(!model.saveReaderPreferences({fontSize,speed,color,degrees,instrument}))setMessage('Preferências disponíveis apenas nesta leitura.');},[fontSize,speed,color,degrees,instrument]);
   useEffect(()=>{if(panel||selectedChord)setScrolling(false)},[panel,selectedChord]);
+  useEffect(()=>{if(canRead&&score.current)return model.mountZoom(score.current,{getSize:()=>fontSizeRef.current,onStart:()=>setScrolling(false),onCommit:setFontSize})},[canRead]);
   useEffect(()=>{
     if(!scrolling||!canRead)return;
     const timer=setInterval(()=>{
@@ -199,9 +201,9 @@ function SongScreen({model}) {
             tabIndex={lyrics===Boolean(index)?0:-1} onClick={()=>selectTab(Boolean(index))}>{name}</button>)}
         </div>
         <div className="songFontControls" role="group" aria-label="Tamanho da letra">
-          <button type="button" aria-label="Diminuir letra" disabled={fontSize<=13} onClick={()=>setFontSize(value=>value-2)}>A−</button>
+          <button type="button" aria-label="Diminuir letra" disabled={fontSize<=12} onClick={()=>setFontSize(value=>Math.max(12,value-2))}>A−</button>
           <span>{fontSize} px</span>
-          <button type="button" aria-label="Aumentar letra" disabled={fontSize>=29} onClick={()=>setFontSize(value=>value+2)}>A+</button>
+          <button type="button" aria-label="Aumentar letra" disabled={fontSize>=40} onClick={()=>setFontSize(value=>Math.min(40,value+2))}>A+</button>
         </div>
         <label>Cor dos acordes e seções<select value={color} onChange={event=>setColor(event.target.value)}>
           <option value="blue">Azul</option><option value="green">Verde</option><option value="violet">Violeta</option><option value="amber">Âmbar</option>
