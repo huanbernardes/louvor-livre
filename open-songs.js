@@ -3,6 +3,7 @@ import {parseFragment} from 'parse5';
 import {validate,encodeChart} from './dist/server/validate.js';
 import {saveSharedMix} from './shared-mix.js';
 import {recordRecovery,chartSnapshot} from './recovery-history.js';
+import {assertUniqueSong,soundingSongKey} from './song-identity.js';
 const revision=song=>createHash('sha256').update(JSON.stringify(song)).digest('hex');
 const plain=html=>{const walk=n=>n.nodeName==='#text'?n.value:(n.childNodes||[]).map(walk).join('');return walk(parseFragment(html))};
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
@@ -47,8 +48,9 @@ export async function openSongsRequest({route,method,body,database,transaction,j
   if(method==='PATCH'&&(!current||data.revision!==revision(current)))fail(409,'Esta música foi alterada em outra aba. Reabra a edição para carregar a versão atual.');
   if(!current&&currentBand.state.songs.length>=1000)fail(409,'Limite de músicas atingido.');
   const edited=current?structuredClone(current):{id:randomUUID(),title:'',artist:'',tag:'',path:'',version:data.version,target:'',versions:{}};
-  Object.assign(edited,{title:data.title.trim(),artist:data.artist.trim(),capo:data.capo,target:current?current.target:data.key});
+  Object.assign(edited,{title:data.title.trim(),artist:data.artist.trim(),capo:data.capo,target:current?current.target:soundingSongKey(data.key,data.capo)});
   edited.versions[data.version]={...edited.versions[data.version],key:data.key,pre:encodeChart(data.chart)};
+  if(!current||edited.title!==current.title||edited.artist!==current.artist)assertUniqueSong(currentBand.state.songs,edited);
   try{validate({format:3,songs:[edited],plans:[],people:[]})}catch(e){fail(400,e.message)}
   if(current){if(JSON.stringify(chartSnapshot(current))!==JSON.stringify(chartSnapshot(edited)))recordRecovery(currentBand,'songs',id,chartSnapshot(current),'Antes de editar a cifra');currentBand.state.songs[currentBand.state.songs.findIndex(s=>s.id===id)]=edited;}
   else currentBand.state.songs.push(edited);

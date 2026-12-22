@@ -4,6 +4,7 @@ import {parseFragment} from 'parse5';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {publicMedia} from './band-publication.js';
+import {normalizedSongText} from './song-identity.js';
 import {printCollection} from './print-collection.js';
 
 export function churchLink(band,renew=false){
@@ -31,7 +32,11 @@ export async function churchRequest({route,request,database,storage,directory}){
  if(!band||request.method!=='GET')return json({error:'Link da igreja indisponível. Peça o link atualizado ao responsável.'},404);
  if(action==='print')return json(printCollection(band));
  const tracks=songId=>database.media.filter(m=>m.bandId===band.id&&m.songId===songId&&publicMedia(database,{mediaId:m.id,bandId:band.id,songId})).map(m=>({name:m.name,hash:m.id,size:m.size}));
- if(!action)return json({title:'Louvores da igreja',uploads:token==='home'&&Boolean(storage),songs:band.state.songs.map(s=>({id:s.id,title:s.title,artist:s.artist,key:s.target||s.versions[s.version].key||'',kind:s.versions[s.version].pre.trim()?'chart':'media',audioCount:tracks(s.id).length}))});
+ if(!action){
+  const terms=normalizedSongText(new URL(request.url).searchParams.get('search')?.slice(0,200)).split(/\s+/).filter(Boolean);
+  const songs=band.state.songs.map((s,index)=>({source:s,id:s.id,title:s.title,artist:s.artist,key:s.target||s.versions[s.version].key||'',kind:s.versions[s.version].pre.trim()?'chart':'media',audioCount:tracks(s.id).length,addedOrder:index})).filter(s=>{if(!terms.length)return true;const text=normalizedSongText(s.title+' '+s.artist+' '+Object.values(s.source.versions).map(v=>plain(v.pre)).join(' '));return terms.every(term=>text.includes(term))}).map(({source,...song})=>song);
+  return json({title:'Louvores da igreja',uploads:token==='home'&&Boolean(storage),songs});
+ }
  if(action==='song'){
   const song=band.state.songs.find(s=>s.id===id);
   return song?json(readerSong(song,tracks(id))):json({error:'Música indisponível.'},404);

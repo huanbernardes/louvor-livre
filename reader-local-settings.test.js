@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';
+test('public reader changes remain local, preserve sounding/form/capo on reopen and never queue writes',async()=>{
+ const store=new Map();let model,writes=0;
+ const context={window:{addEventListener(){}},structuredClone,localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},bandSession:null,keyOK:k=>/^[A-G][#b]?m?$/.test(k||''),node:()=>({}),document:{title:''},main:{replaceChildren(){}},globalThis:{LouvorSongUI:{mount:(_,value)=>model=value}},requestedSongTab:null,encodeChart:x=>x,simplifiedArrangement:x=>x,parse:x=>[x.pre],chartReferences:()=>false,favoriteStorageKey:()=>'',canEditShared:()=>false,allKeys:[],hasChart:()=>true,playingKey:s=>s.capo===3?'Bb':s.target,readerPreferences:()=>({}),saveReaderPreferences(){},readerScrollSpeeds:[],startReaderScroll(){},mountReaderZoom(){},mountReaderInsets(){},mountReaderChord(){},idx(){},songDuration:()=>0,sharp:[],commit:()=>{writes++;throw Error('shared write')},cultSync:{queue(){writes++;throw Error('queued')}},fetch(){writes++;throw Error('network write')}};
+ vm.createContext(context);vm.runInContext(readFileSync(new URL('./music-practice.js',import.meta.url),'utf8').split('function enhanceSongView')[0]+'\n'+readFileSync(new URL('./song-screen.js',import.meta.url),'utf8'),context);
+ const song={id:'a',title:'Teste',artist:'Equipe',key:'Bb',target:'Db',capo:3,chart:'Bb\nTeste'},before=structuredClone(song);context.song=song;
+ const mount=()=>vm.runInContext("mountSongScreen(song,true,{churchToken:'home'})",context);mount();assert.equal(model.tone,'Db');assert.equal(model.capo,3);assert.equal(model.playingKey(model.chart('principal',model.tone,model.capo)),'Bb');
+ await model.saveTone('principal','D');await model.saveCapo('principal',2);mount();assert.equal(model.tone,'D');assert.equal(model.capo,2);assert.equal(writes,0);assert.deepEqual(song,before);
+ store.clear();mount();assert.equal(model.tone,'Db');assert.equal(model.capo,3);
+});

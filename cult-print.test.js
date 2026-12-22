@@ -1,3 +1,4 @@
+import {soundingSongKey} from './song-identity.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -6,7 +7,7 @@ import {IDBFactory} from 'fake-indexeddb';
 import {encodeChart} from './dist/server/validate.js';
 const names=['cult-offline.js','cult-sync.js','cult-plan-sync.js','cult-song-sync.js','cult-print.js'];
 const code=names.map(n=>readFileSync(new URL(n,import.meta.url),'utf8')).join('\n');
-function fixture(){const idb=new IDBFactory(),env=vm.createContext({indexedDB:idb,DOMException,Date,Error,TypeError,TextEncoder,Uint8Array,crypto,structuredClone,encodeChart,navigator:{onLine:false},decode:s=>s.replace(/&amp;/g,'&'),offlineEnsureShell:async()=>{},fetch:async()=>{throw new TypeError('offline')}});return {...vm.runInContext(code+'\n({cultOffline,cultSync,cultPlanSync,cultSongSync,cultPrint})',env),env};}
+function fixture(){const idb=new IDBFactory(),env=vm.createContext({indexedDB:idb,DOMException,Date,Error,TypeError,TextEncoder,Uint8Array,crypto,structuredClone,soundingSongKey,encodeChart,navigator:{onLine:false},decode:s=>s.replace(/&amp;/g,'&'),offlineEnsureShell:async()=>{},fetch:async()=>{throw new TypeError('offline')}});return {...vm.runInContext(code+'\n({cultOffline,cultSync,cultPlanSync,cultSongSync,cultPrint})',env),env};}
 const song={id:'a',title:'Canção em teste',artist:'Equipe',version:'main',target:'D',capo:2,versions:{main:{key:'C',pre:encodeChart('C       F\nLetra original')},simple:{key:'C',pre:encodeChart('C\nVersão simples')}}};
 const plan={id:'p',title:'Culto',date:'2026-12-20',time:'19:00',type:'Culto',items:[{id:'one',songId:'a',version:'main',key:'D'},{id:'repeat',songId:'a',version:'main',key:'D'}]};
 test('offline printing combines saved sheets, new music, repeated repertoire items and pending tone/capo/chart edits',async()=>{

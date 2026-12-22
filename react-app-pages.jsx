@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useState, useMemo} from 'react';
 import Slot from './react-slot.jsx';
 
 const iconPaths = {
@@ -109,6 +109,7 @@ function Catalog({model}) {
  const [loading,setLoading]=useState(!local);
  const [error,setError]=useState('');
  const [retry,setRetry]=useState(0);
+ const [sort,setSort]=useState('title'),[limit,setLimit]=useState(40);
  useEffect(()=>{
   if(local)return;
   let active=true;setLoading(true);setError('');
@@ -116,9 +117,10 @@ function Catalog({model}) {
   return()=>{active=false};
  },[local,retry]);
  const normalize=value=>String(value||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
- const term=normalize(query.trim());
- const visible=songs.filter(song=>(!favorites||song.favorite)&&(kind==='all'||kind===song.kind)&&normalize([song.title,song.artist,song.target,song.key].join(' ')).includes(term)).sort((a,b)=>a.title.localeCompare(b.title,'pt-BR',{numeric:true}));
- function filter(nextQuery,nextKind){setQuery(nextQuery);setKind(nextKind);model.saveFilter({query:nextQuery,kind:nextKind})}
+ const terms=normalize(query.trim()).split(/\s+/).filter(Boolean);
+ const indexed=useMemo(()=>songs.map((song,index)=>({song,index,text:normalize([song.title,song.artist,song.target,song.key,song.chart,...Object.values(song.versions||{}).map(v=>v.pre?.replace(/<[^>]+>/g,' '))].join(' '))})),[songs]);
+ const visible=indexed.filter(({song,text})=>(!favorites||song.favorite)&&(kind==='all'||kind===song.kind)&&terms.every(term=>text.includes(term))).sort((a,b)=>sort==='recent'?b.index-a.index:sort==='key'?(a.song.target||a.song.key||'zz').localeCompare(b.song.target||b.song.key||'zz')||a.song.title.localeCompare(b.song.title,'pt-BR'):a.song.title.localeCompare(b.song.title,'pt-BR',{numeric:true})).map(row=>row.song);
+ function filter(nextQuery,nextKind){setLimit(40);setQuery(nextQuery);setKind(nextKind);model.saveFilter({query:nextQuery,kind:nextKind})}
  function favorite(song,value){setSongs(rows=>rows.map(row=>row.id===song.id&&row.scope===song.scope?{...row,favorite:value}:row))}
  return <>
   <Header title={local?'Minha biblioteca':favorites?'Favoritos':'Louvores'} detail={local?'Suas cifras e faixas de ensaio.':'Encontre a música que você quer ensaiar.'}>
@@ -126,15 +128,17 @@ function Catalog({model}) {
   </Header>
   {local&&model.canEdit&&<button type="button" className="appPrimary primary" onClick={model.importCifralize}>Buscar e importar do Cifralize</button>}
   <nav className="appPageTabs" aria-label="Coleção de músicas"><a href="#louvores" aria-current={!local&&!favorites?'page':undefined}>Todos</a><a href="#favoritos" aria-current={favorites?'page':undefined}>Favoritos</a><a href="#musicas" aria-current={local?'page':undefined}>Biblioteca</a></nav>
-  <label className="appSearch"><Icon name="search"/><input type="search" placeholder="Buscar música, artista ou tom" aria-label="Buscar música, artista ou tom" value={query} onChange={event=>filter(event.target.value,kind)}/></label>
+  <label className="appSearch"><Icon name="search"/><input type="search" placeholder="Título, artista, tom ou trecho da letra" aria-label="Buscar música, artista ou tom" value={query} onChange={event=>filter(event.target.value,kind)}/></label>
   <div className="appFilterRow" role="group" aria-label="Filtrar conteúdo">{[['all','Todas'],['chart','Cifra no app'],['reference','Links externos']].map(([value,label])=><button key={value} type="button" aria-pressed={kind===value} onClick={()=>filter(query,value)}>{label}</button>)}</div>
   {local&&<details className="appImportOptions"><summary>Importar e organizar músicas</summary><div className="appButtonRow">
    <button type="button" onClick={model.importCharts}>Importar cifras em lote</button><button type="button" onClick={model.importPackage}>Importar áudio ou ZIP</button>
    {model.songs.length>0&&<><a className="button" href="#imprimir">Imprimir cifras</a>{model.canEdit&&<button type="button" onClick={model.publishBatch}>Publicar em lote</button>}</>}
   </div></details>}
+  <label className="churchSort">Ordenar por<select aria-label="Ordenar músicas" value={sort} onChange={event=>{setSort(event.target.value);setLimit(40)}}><option value="title">Título</option><option value="recent">Mais recentes</option><option value="key">Tom</option></select></label>
   <p className="appResultCount" role="status">{loading?'Carregando catálogo…':visible.length+' '+(visible.length===1?'música':'músicas')}</p>
   {error&&<div className="appLoadError" role="alert"><p>{error}</p><button type="button" onClick={()=>setRetry(n=>n+1)}>Tentar novamente</button></div>}
-  <div className="appList">{visible.map(song=><SongRow key={song.scope+'/'+song.id} song={song} model={model} onFavorite={favorite}/>)}
+  <div className="appList">{visible.slice(0,limit).map(song=><SongRow key={song.scope+'/'+song.id} song={song} model={model} onFavorite={favorite}/>)}
+   {visible.length>limit&&<button type="button" onClick={()=>setLimit(value=>value+40)}>Mostrar mais {Math.min(40,visible.length-limit)} músicas</button>}
    {!loading&&!visible.length&&<Empty title={query?'Nenhuma música encontrada':favorites?'Seus favoritos aparecem aqui':'Sua coleção está pronta para receber músicas'} detail={query?'Experimente outro título, artista ou tom.':favorites?'Toque no coração de um louvor para guardá-lo.':'Adicione uma cifra ou importe seus arquivos.'}>{favorites&&<a className="button appPrimary primary" href="#louvores">Buscar louvores</a>}</Empty>}
   </div>
  </>;

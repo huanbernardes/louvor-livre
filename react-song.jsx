@@ -73,6 +73,7 @@ function SongScreen({model}) {
   useEffect(()=>{if(!model.saveReaderPreferences({fontSize,speed,color,degrees,instrument}))setMessage('Preferências disponíveis apenas nesta leitura.');},[fontSize,speed,color,degrees,instrument]);
   useEffect(()=>{if(panel||selectedChord)setScrolling(false)},[panel,selectedChord]);
   useEffect(()=>{if(canRead&&score.current)return model.mountZoom(score.current,{getSize:()=>fontSizeRef.current,onStart:()=>setScrolling(false),onCommit:setFontSize})},[canRead]);
+  useEffect(()=>model.mountInsets(),[audioOpen]);
   useEffect(()=>{
     if(!scrolling||!canRead)return;
     return model.startScroll(speed,()=>setScrolling(false));
@@ -129,22 +130,22 @@ function SongScreen({model}) {
         </div>
         <a href={model.back.href} className="readerBack"><SongIcon name="back"/>Voltar</a>
         <h1>{model.title}</h1><p>{model.artist||'Artista não informado'}</p>
-        <div className="readerSongMeta"><button type="button" onClick={()=>setPanel('tone')}>Tom: <strong>{currentTone||'definir'}</strong></button><button type="button" disabled={!base||busy} onClick={()=>setPanel('capo')}>Capo {capo?capo+'ª casa':'—'}</button>{model.bpm>0&&<span>{model.bpm} bpm</span>}</div>
+        <div className="readerSongMeta"><button type="button" onClick={()=>setPanel('tone')}>Tom: <strong>{currentTone||'definir'}</strong></button><span>Forma: <strong>{model.playingKey(chart)||'—'}</strong></span><button type="button" disabled={!base||busy} onClick={()=>setPanel('capo')}>Capo {capo?capo+'ª casa':'—'}</button>{model.bpm>0&&<span>{model.bpm} bpm</span>}</div>
       </div>
       <div className="readerReferenceToolbar" role="toolbar" aria-label="Ferramentas da cifra">
-        <button type="button" title="Simplificar cifra" aria-label="Simplificar cifra" aria-pressed={version===model.simplifiedVersion} disabled={busy||!model.simplifiedVersion} onClick={async()=>{const next=version===model.simplifiedVersion?model.normalVersion:model.simplifiedVersion;if(currentTone&&!model.sharedTone&&!await model.saveTone(next,currentTone))return;chooseVersion(next)}}><SongIcon name="erase"/></button>
-        <button type="button" title="Escolher instrumento" aria-label="Escolher instrumento" onClick={()=>setPanel('instrument')}><SongIcon name="guitar"/></button>
-        <button type="button" title="Metrônomo" aria-label="Metrônomo" onClick={()=>setPanel('practice')}><SongIcon name="click"/></button>
-        <button type="button" title="Texto e cores" aria-label="Texto e cores" onClick={()=>setPanel('display')}><SongIcon name="display"/></button>
-        <button type="button" title={scrolling?'Pausar rolagem':'Rolagem automática'} aria-label={scrolling?'Pausar rolagem':'Rolagem automática'} aria-pressed={scrolling} disabled={!canRead} onClick={()=>{setScrollControls(true);setScrolling(value=>!value)}}><SongIcon name={scrolling?'pause':'scroll'}/></button>
-        <button type="button" title="Tema claro ou escuro" aria-label="Tema claro ou escuro" onClick={model.toggleTheme}><SongIcon name="moon"/></button>
-        <button type="button" title="Mais opções" aria-label="Mais opções" onClick={()=>setPanel('more')}><SongIcon name="more"/></button>
-        <button type="button" className="readerPrimaryTool primary" title="Ouvir música" aria-label="Ouvir música" aria-pressed={audioOpen} disabled={model.performance} onClick={()=>setAudioOpen(value=>!value)}><SongIcon name="play"/></button>
-        <button type="button" title={favorite?'Remover dos favoritos':'Favoritar música'} aria-label={favorite?'Remover dos favoritos':'Favoritar música'} aria-pressed={favorite} onClick={()=>{const value=model.toggleFavorite();if(value!==null)setFavorite(value)}}><SongIcon name="heart"/></button>
-        <button type="button" title="Editar cifra" aria-label="Editar cifra" disabled={!model.editChart} onClick={()=>{setScrolling(false);model.editChart()}}><SongIcon name="pencil"/></button>
-        <button type="button" title="Exibir em graus" aria-label="Exibir em graus" disabled={!base} aria-pressed={degrees} onClick={()=>setDegrees(value=>!value)}><SongIcon name="degrees"/></button>
-        <button type="button" title="Adicionar à setlist" aria-label="Adicionar à setlist" onClick={()=>{setScrolling(false);model.addToSetlist()}}><SongIcon name="folder"/></button>
-        <button type="button" title="Compartilhar música" aria-label="Compartilhar música" onClick={shareSong}><SongIcon name="share"/></button>
+        <button type="button" title="Simplificar cifra" aria-label="Simplificar cifra" aria-pressed={version===model.simplifiedVersion} disabled={busy||!model.simplifiedVersion} onClick={async()=>{const next=version===model.simplifiedVersion?model.normalVersion:model.simplifiedVersion;if(currentTone&&!model.sharedTone&&!await model.saveTone(next,currentTone))return;chooseVersion(next)}}><SongIcon name="erase"/><small>Simplif.</small></button>
+        <button type="button" title="Escolher instrumento" aria-label="Escolher instrumento" onClick={()=>setPanel('instrument')}><SongIcon name="guitar"/><small>Instrum.</small></button>
+        <button type="button" title="Metrônomo" aria-label="Metrônomo" onClick={()=>setPanel('practice')}><SongIcon name="click"/><small>Metrôn.</small></button>
+        <button type="button" title="Texto e cores" aria-label="Texto e cores" onClick={()=>setPanel('display')}><SongIcon name="display"/><small>Texto</small></button>
+        <button type="button" className="readerLabeledTool" title={scrolling?'Pausar rolagem':'Rolagem automática'} aria-label={scrolling?'Pausar rolagem':'Rolagem automática'} aria-pressed={scrolling} disabled={!canRead} onClick={()=>{setScrollControls(true);setScrolling(value=>!value)}}><SongIcon name={scrolling?'pause':'scroll'}/><small>Rolar</small></button>
+        <button type="button" title="Tema claro ou escuro" aria-label="Tema claro ou escuro" onClick={model.toggleTheme}><SongIcon name="moon"/><small>Tema</small></button>
+        <button type="button" title="Mais opções" aria-label="Mais opções" onClick={()=>setPanel('more')}><SongIcon name="more"/><small>Mais</small></button>
+        <button type="button" className="readerPrimaryTool primary readerLabeledTool" title="Ouvir música" aria-label="Ouvir música" aria-pressed={audioOpen} disabled={model.performance} onClick={()=>setAudioOpen(value=>!value)}><SongIcon name="play"/><small>Ouvir</small></button>
+        <button type="button" title={favorite?'Remover dos favoritos':'Favoritar música'} aria-label={favorite?'Remover dos favoritos':'Favoritar música'} aria-pressed={favorite} onClick={()=>{const value=model.toggleFavorite();if(value!==null)setFavorite(value)}}><SongIcon name="heart"/><small>Favorita</small></button>
+        {model.editChart&&<button type="button" title="Editar cifra" aria-label="Editar cifra" disabled={!model.editChart} onClick={()=>{setScrolling(false);model.editChart()}}><SongIcon name="pencil"/><small>Editar</small></button>}
+        <button type="button" title="Exibir em graus" aria-label="Exibir em graus" disabled={!base} aria-pressed={degrees} onClick={()=>setDegrees(value=>!value)}><SongIcon name="degrees"/><small>Graus</small></button>
+        <button type="button" title="Adicionar à setlist" aria-label="Adicionar à setlist" onClick={()=>{setScrolling(false);model.addToSetlist()}}><SongIcon name="folder"/><small>Setlist</small></button>
+        <button type="button" title="Compartilhar música" aria-label="Compartilhar música" onClick={shareSong}><SongIcon name="share"/><small>Enviar</small></button>
       </div>
     </header>
     <Slot mount={model.mountNavigation}/>

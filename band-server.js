@@ -12,6 +12,7 @@ import {cultPlanRequest} from './cult-plan-server.js';
 import {cultSyncRequest} from './cult-sync-server.js';
 import {recoveryRequest} from './recovery-history.js';
 import {createCifralizeImporter,cifralizeRequest} from './cifralize-server.js';
+import {assertUniqueSong} from './song-identity.js';
 import path from 'node:path';
 import {validate,validateAudioEdits} from './dist/server/validate.js';
 const scrypt=promisify(scryptCallback),token=()=>randomBytes(24).toString('hex');
@@ -29,7 +30,7 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
  async function saveSession(sid,userId){const entry={userId,expires:Date.now()+604800000};if(!storage){sessions.set(sid,entry);return}await transaction(next=>{next.sessions||={};for(const [key,value] of Object.entries(next.sessions))if(value.expires<Date.now())delete next.sessions[key];next.sessions[sessionKey(sid)]=entry})}
  const json=(value,status=200,headers={})=>Response.json(value,{status,headers:{'cache-control':'no-store',...headers}});
  function authenticate(request){const sid=request.headers.get('cookie')?.match(/(?:^|;\s*)louvor_session=([a-f0-9]{48})(?:;|$)/)?.[1],session=storage?database.sessions?.[sessionKey(sid||'')]:sessions.get(sid);if(!session||session.expires<Date.now()){if(!storage)sessions.delete(sid);throw fail(401,'Entre na sua conta da banda.')}const user=database.users.find(u=>u.id===session.userId),band=database.bands.find(b=>b.id===user?.bandId);if(!user||!band)throw fail(401,'Sessão inválida.');return {user,band,sid}}
- function view(user,band){return {user:{id:user.id,name:user.name,email:user.email},role:band.leader===user.id?'leader':'member',band:{id:band.id,name:band.name,invite:band.leader===user.id?band.invite:undefined},capabilities:{directUploads:Boolean(storage),maximumAudioBytes:storage?.maximumAudioBytes||150*1024*1024}}}
+ function view(user,band){return {user:{id:user.id,name:user.name,email:user.email},role:band.leader===user.id?'leader':'member',band:{id:band.id,name:band.name,invite:band.leader===user.id?band.invite:undefined},capabilities:{editChurch:band.id===database.churchHomeBandId&&band.leader===user.id,directUploads:Boolean(storage),maximumAudioBytes:storage?.maximumAudioBytes||150*1024*1024}}}
  function leader(user,band){if(user.id!==band.leader)throw fail(403,'Somente o líder pode fazer esta alteração.')}
  function cookie(sid,request,remove=false){return 'louvor_session='+sid+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+(remove?'0':'604800')+(new URL(request.url).protocol==='https:'?'; Secure':'')}
  async function rateLimit(key){if(storage){const id=sessionKey('rate:'+key);await transaction(next=>{const now=Date.now();next.attempts||={};for(const [name,value] of Object.entries(next.attempts))if(value.until<now)delete next.attempts[name];const value=next.attempts[id];if(value?.until>now){if(value.count>=20)throw fail(429,'Muitas tentativas. Aguarde 15 minutos.');value.count++}else next.attempts[id]={count:1,until:now+900000}});return}const now=Date.now();if(attempts.size>10000)for(const [k,v] of attempts)if(v.until<now)attempts.delete(k);const current=attempts.get(key);if(current&&current.until>now){if(current.count>=20)throw fail(429,'Muitas tentativas. Aguarde 15 minutos.');current.count++}else attempts.set(key,{count:1,until:now+900000})}
@@ -40,6 +41,8 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
    if(method!=='GET'&&request.headers.get('origin')!==url.origin)throw fail(403,'Origem não permitida.');
    if(['POST','PUT','PATCH'].includes(method)&&Number(request.headers.get('content-length')||0)>160*1024*1024)throw fail(413,'Arquivo grande demais.');
    const body=async()=>{const raw=await request.text();if(Buffer.byteLength(raw)>16000000)throw fail(413,'Dados grandes demais.');try{return JSON.parse(raw)}catch{throw fail(400,'JSON inválido.')}};
+   const sharedWrite=!['GET','HEAD'].includes(method)&&/^\/(?:open-songs|open-plans|open-song-sync|open-plan-sync|open-sync|open-history|open-import)(?:\/|$)/.test(route);
+   if(sharedWrite){const access=authenticate(request);if(access.band.id!==database.churchHomeBandId||access.band.leader!==access.user.id)throw fail(403,'Somente o responsável pelo acervo pode publicar alterações.');}
    if(route.startsWith('/church/'))return await churchRequest({route,request,database,storage,directory});
    if(route==='/reader-stage'||route.startsWith('/reader-stage/'))return json({error:'A rolagem compartilhada foi removida.'},410);
    if(route.startsWith('/open-import/')&&method==='POST')return await openImportRequest({route,request,body,database,transaction,storage,json,rateLimit});
@@ -86,6 +89,7 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
    if(route==='/state'&&method==='GET')return json({state:band.state,revision:band.revision,messages:band.messages,responses:band.responses,availability:band.availability,rehearsals:currentRehearsals(band),members:database.users.filter(u=>u.bandId===band.id).map(u=>({id:u.id,name:u.name}))});
    if(route==='/state'&&method==='PUT'){
     leader(user,band);const data=await body();try{validate(data.state)}catch(e){throw fail(400,e.message)}
+    for(const song of data.state.songs){const previous=band.state.songs.find(s=>s.id===song.id);if(!previous||previous.title!==song.title||previous.artist!==song.artist)assertUniqueSong(data.state.songs,song)}
     // Registered accounts always remain available for scheduling.
     for(const account of database.users.filter(u=>u.bandId===band.id))if(!data.state.people.some(p=>p.id===account.id))data.state.people.push({id:account.id,name:account.name,role:'Integrante'});
     const result=await transaction(next=>{const current=next.bands.find(b=>b.id===band.id);if(data.revision!==current.revision)throw fail(409,'Outra pessoa alterou a banda. Atualize antes de salvar.');current.responses=current.responses.filter(r=>data.state.plans.some(p=>p.id===r.planId&&p.team.includes(r.userId)));current.state=data.state;current.revision++;return {state:current.state,revision:current.revision}});return json(result);
@@ -180,6 +184,6 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
     if(route.startsWith('/media/')&&method==='DELETE'){if(record.owner!==user.id)leader(user,band);await transaction(next=>{next.media=next.media.filter(m=>m.id!==mediaId)});if(storage)await storage.remove(record.file);else await unlink(path.join(directory,'audio',record.file)).catch(()=>{});return json({ok:true})}
    }
    return json({error:'Recurso não encontrado.'},404);
-  }catch(e){if(!e.status)console.error('Band API:',e);return json({error:e.status?e.message:'Não foi possível concluir a operação.'},e.status||500)}
+  }catch(e){if(!e.status)console.error('Band API:',e);return json({error:e.status?e.message:'Não foi possível concluir a operação.',...(e.code==='DUPLICATE_SONG'?{code:e.code,duplicate:e.duplicate}:{})},e.status||500)}
  };
 }

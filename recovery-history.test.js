@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createBandHandler} from './band-server.js';
+import {createEditorHandler as createBandHandler} from './test-editor-helper.js';
 
 async function fixture(){
  const song=id=>({id,title:'Canção '+id,artist:'Equipe',path:'',tag:'',version:'main',target:'G',capo:2,versions:{main:{key:'C',pre:'<b>C</b>\nCanto de exemplo',bandNotes:[{id:'note',label:'Verso',occurrence:1,text:'orientação privada'}]},simple:{key:'C',pre:'<b>C</b>\nSimples'}},studio:{sections:[]}});
@@ -23,7 +23,7 @@ test('song history includes legacy charts, protects private fields, detects stal
  assert.equal((await call(base+'/restore','POST',{revision:fresh.data.revision,versionId:initial.data.versions[0].id})).status,200);
  const restored=f.db.bands[0].state.songs[0];assert.equal(restored.title,'Canção antiga');assert.equal(restored.target,'D');assert.equal(restored.capo,0);assert.deepEqual(restored.studio,before.studio);assert.deepEqual(restored.versions.main.bandNotes,before.versions.main.bandNotes);
  const undo=await call(base),entry=undo.data.versions.find(v=>v.label==='Antes da restauração');
- assert.equal((await call(base+'/restore','POST',{revision:undo.data.revision,versionId:entry.id})).status,200);assert.deepEqual(f.db.bands[0].state.songs[0],edited);assert.equal(f.db.users.length,0);
+ assert.equal((await call(base+'/restore','POST',{revision:undo.data.revision,versionId:entry.id})).status,200);assert.deepEqual(f.db.bands[0].state.songs[0],edited);assert.equal(f.db.users.length,1);
 });
 test('repertoire restoration preserves internal notes and repeated items; missing songs roll back everything',async()=>{
  const f=await fixture(),{call}=f,base='/open-history/plans/p',original=structuredClone(f.db.bands[0].state.plans[0]);

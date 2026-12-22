@@ -66,3 +66,10 @@
  }
  @media(prefers-reduced-motion:reduce){.churchSongCard{transition:none}}
 }
+@media screen{
+ .churchSkeleton{display:grid;gap:16px;padding:24px 0}.churchSkeleton span{display:block;min-height:80px;background:var(--ui-soft);border:1px solid var(--ui-line);border-radius:14px}.churchSkeleton span:first-child{min-height:190px}
+ .churchSort{display:flex;align-items:center;justify-content:flex-end;gap:10px;color:var(--ui-muted);font-size:12px;margin:14px 0}.churchSort select{min-height:44px;font-size:16px;padding:6px 10px;border:1px solid var(--ui-line);border-radius:8px;background:var(--ui-panel);color:var(--ui-ink)}
+ .churchMore{grid-column:1/-1;justify-self:center;min-height:44px;margin:12px}.churchDuplicate{color:var(--ui-muted);font-size:10px;flex-basis:100%}
+ .churchDuplicateChoice{display:grid;gap:10px;padding:16px;border:1px solid var(--ui-line);background:var(--ui-soft);border-radius:10px;margin:12px 0}.churchDuplicateChoice p{font-weight:600}.churchDuplicateChoice small{font-size:12px;line-height:1.6;color:var(--ui-muted)}
+ .readerSetlistEmpty{padding:32px 18px;border:1px dashed var(--ui-line);border-radius:12px;text-align:center;margin-top:24px}.readerSetlistEmpty h2{font-size:20px}.readerSetlistEmpty p{font-size:13px;color:var(--ui-muted);line-height:1.6;margin:12px 0 20px}
+}

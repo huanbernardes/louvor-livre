@@ -49,7 +49,7 @@ function playlistFoldersPage(id){
  load.onchange=async()=>{try{const first=await importPlaylistFile(load.files[0]);location.hash='sequencia/'+first}catch(error){notice(error.message)}};
  const folders=node('div','','readerFolderList');page.append(folders);
  for(const p of plans.filter(p=>id?p.parentId===id:!p.parentId)){const a=node('a','','readerFolderRow'),identity=node('span');a.href='#sequencia/'+p.id;identity.append(node('strong',p.title),node('small',p.songs.length+' músicas'));a.append(node('span','▱','readerFolderIcon'),identity,node('span','›'));folders.append(a)}
- if(folders.children.length)folders.prepend(node('h2',selected?'Subsetlists':'Pastas'));if(!selected)return;
+ if(folders.children.length)folders.prepend(node('h2',selected?'Subsetlists':'Pastas'));if(!selected){if(!folders.children.length){const empty=node('section','','readerSetlistEmpty'),first=node('button','Criar primeira pasta','primary');empty.append(node('h2','Organize seu primeiro repertório'),node('p','Crie uma pasta e adicione as músicas pelo ícone de pasta no leitor.'),first);first.onclick=()=>create.click();page.append(empty)}return;}
  const search=node('input');search.type='search';search.placeholder='Buscar cifra na setlist…';search.setAttribute('aria-label','Buscar nesta setlist');page.insertBefore(search,folders);const list=node('div','','readerSetlistSongs');page.append(list);
  function draw(){list.replaceChildren();for(const [index,song] of selected.songs.entries()){
   if(![song.title,song.artist].join(' ').toLocaleLowerCase('pt-BR').includes(search.value.toLocaleLowerCase('pt-BR')))continue;

@@ -21,6 +21,7 @@ async function sharedStudioPage(id,fallback,context={}){
    repertoire={plan:result.plan,itemId:item.id};
   }
   let reader;if(context.performance){reader=(await cultRead('/church/home/song/'+encodeURIComponent(id),{planId:context.planId})).data;if(!owner.isConnected||generation!==studioGeneration)return;}
+  if(typeof canEditShared==='function'&&!canEditShared()){data=structuredClone(data);try{const output=JSON.parse(localStorage.getItem('louvor.mix.shared.v1.'+id+'.output')||'null');if(['stereo','split'].includes(output)){data.song.studio||={sections:[]};data.song.studio.mixOutput=output}for(const record of data.records){const mix=JSON.parse(localStorage.getItem('louvor.mix.shared.v1.'+id+'.'+record.id)||'null');if(mix)record.sharedMix=mix}}catch{}}
   sharedStudio={...data,performance:Boolean(context.performance),offline:access.offline,repertoire,outputMix:{mixRevision:data.song.studio?.outputRevision||0},records:data.records.map(r=>({...r,shared:true,audioUrl:base+'/audio/'+encodeURIComponent(r.id)}))};
   if(context.performance){const loading=studioPage(data.song);mountRepertoirePerformance(reader,repertoire);await loading;}else legacyReactPage(()=>studioPage(data.song));
   if(access.offline)cultOfflineBanner(main,access.savedAt);

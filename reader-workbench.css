@@ -28,6 +28,7 @@
  .readerReferenceToolbar{display:grid;grid-template-columns:repeat(7,44px);gap:6px;margin-top:48px}
  html .songScreen .readerReferenceToolbar button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:10px;border:0;border-radius:9px;background:var(--song-soft);background-image:none;box-shadow:none;color:var(--song-ink)}
  .readerReferenceToolbar svg{width:22px;height:22px}
+ .readerReferenceToolbar .readerLabeledTool{gap:2px}.readerLabeledTool small{font-size:9px;line-height:1;font-weight:500}
  html .songScreen .readerReferenceToolbar button:hover{background:var(--song-selected);color:var(--song-accent)}
  html .songScreen .readerReferenceToolbar button[aria-pressed=true]{background:var(--song-selected);color:var(--song-accent)}
  html .songScreen .readerReferenceToolbar .readerPrimaryTool{background:#174ff0;color:#fff}
@@ -179,3 +180,5 @@
  @media(max-width:380px){html .songScreen .readerReferenceHeader{grid-template-columns:minmax(0,1fr) 166px;gap:8px}.readerReferenceToolbar{gap:4px 2px}html .readerReferenceIdentity h1{font-size:20px}html .readerReferenceIdentity>p{font-size:12px}html .readerChordModal .songModalBody{padding:4px 14px 16px}.readerHarmonyFacts{grid-template-columns:1fr}.readerFieldGrid{gap:3px}.readerFieldGrid>div{font-size:11px}.readerFormationGrid{grid-template-columns:repeat(4,minmax(0,1fr))}.readerFormationGrid small{font-size:9px}}
  @media(prefers-reduced-motion:reduce){.readerReferenceToolbar button{transition:none}}
 }
+
+html .songScreen .readerReferenceToolbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}html .songScreen .readerReferenceToolbar button small{font-size:9px;line-height:1.1;font-weight:500;white-space:nowrap}

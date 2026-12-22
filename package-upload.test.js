@@ -26,8 +26,8 @@ test('package audio handles cancellation, rejected storage responses and connect
  const {uploadPackageAudio,requests}=fixture(),controller=new AbortController();controller.abort();await assert.rejects(uploadPackageAudio('/upload',new Blob(['audio']),{signal:controller.signal}),{name:'AbortError'});assert.equal(requests.length,0);
 });
 
-test('opening upload before the home collection finishes loading still uses the anonymous flow',async()=>{
- const context=vm.createContext({bandSession:null,churchUploadsAvailable:false,location:{protocol:'https:'},document:{addEventListener(){}},fetch:async()=>({ok:true,json:async()=>({uploads:true})}),modal:()=>{throw Error('Login must not be requested')},opened:0});
- vm.runInContext(readFileSync(new URL('./package-ui.js',import.meta.url),'utf8')+';openPackageImportLocal=()=>{opened++};',context);
- await vm.runInContext('openPackageImport()',context);assert.equal(context.opened,1);assert.equal(context.churchUploadsAvailable,true);
+test('online uploads request authentication before opening the import flow',async()=>{
+ const context=vm.createContext({bandSession:null,churchUploadsAvailable:false,location:{protocol:'https:'},document:{addEventListener(){}},fetch:async()=>({ok:true,json:async()=>({uploads:true})}),modal:()=>{throw Error('Login must not be requested')},opened:0,requested:0});
+ vm.runInContext(readFileSync(new URL('./package-ui.js',import.meta.url),'utf8')+';requestSharedEditor=()=>{requested++};openPackageImportLocal=()=>{opened++};',context);
+ await vm.runInContext('openPackageImport()',context);assert.equal(context.opened,0);assert.equal(context.requested,1);
 });

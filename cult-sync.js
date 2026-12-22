@@ -14,7 +14,7 @@ const cultSync={
   const result=await this.tx((data,stores)=>{
    const prior=data.changes.find(c=>c.id===id),head=data.heads.find(h=>h.id===id);
    const fromHead=!prior&&baseRevision!==undefined&&head?.revision>baseRevision;
-   const entry={id,songId,kind,trackId,trackName,title:title||songId,base:prior?prior.base:fromHead?head.value:structuredClone(base),baseRevision:prior?prior.baseRevision:fromHead?head.revision:baseRevision,value:structuredClone(value),opId:crypto.randomUUID(),updatedAt:Date.now(),state:'pending'};
+   const entry={id,songId,kind,trackId,trackName,title:title||songId,base:prior?prior.base:fromHead?head.value:structuredClone(base),baseRevision:prior?prior.baseRevision:fromHead?head.revision:baseRevision,value:structuredClone(value),opId:crypto.randomUUID(),editorId:typeof bandSession!=='undefined'?bandSession?.user.id:null,updatedAt:Date.now(),state:'pending'};
    stores.changes.put(entry);return entry;
   });this.changed();void this.sync();return result;
  },
@@ -38,11 +38,12 @@ const cultSync={
    stores.heads.put({id:sent.id,value:result.value,revision:result.revision});
    if(current?.opId===sent.opId)stores.changes.delete(sent.id);
    else if(current&&cultSettingEqual(current.base,sent.base)&&current.baseRevision===sent.baseRevision)stores.changes.put({...current,base:result.value,baseRevision:result.revision});
-  });this.changed();if(sent.kind==='plan'&&result.status==='applied'&&typeof window!=='undefined')window.dispatchEvent(new CustomEvent('louvor-plan-synced',{detail:{id:sent.songId}}));
+  });this.changed();if(typeof window!=='undefined')window.dispatchEvent(new Event('louvor-shared-updated'));if(sent.kind==='plan'&&result.status==='applied'&&typeof window!=='undefined')window.dispatchEvent(new CustomEvent('louvor-plan-synced',{detail:{id:sent.songId}}));
  },
  async resolve(id,choice,expectedOpId){
   await this.tx((data,stores)=>{
    const current=data.changes.find(c=>c.id===id);if(!current)return;if(expectedOpId&&current.opId!==expectedOpId)throw Error('Este ajuste mudou em outra aba. Confira a pendência novamente.');
+   if(typeof canEditShared==='function'&&canEditShared())current.editorId=bandSession.user.id;
    if(current.kind==='song'){cultSongSync.resolveIn(data,stores,current,choice);return;}
    if(current.kind==='plan'){cultPlanSync.resolveIn(data,stores,current,choice);return;}
    if(choice==='local'){
@@ -69,13 +70,14 @@ const cultSync={
   await this.queue({...saved,base,baseRevision:saved.kind==='track'?(record.mixRevision||0):saved.kind==='output'?(song.studio?.outputRevision||0):undefined});
  },
  sync(){
-  if(this.running)return this.running;if(typeof navigator!=='undefined'&&navigator.onLine===false)return Promise.resolve();
+  if(typeof canEditShared==='function'&&!canEditShared())return Promise.resolve();if(this.running)return this.running;if(typeof navigator!=='undefined'&&navigator.onLine===false)return Promise.resolve();
   const run=async()=>{
    const entries=(await this.list()).filter(e=>e.state==='pending').sort((a,b)=>cultSyncRank(a)-cultSyncRank(b)||a.updatedAt-b.updatedAt);
    for(const entry of entries){
+    if(typeof canEditShared==='function'&&entry.editorId!==bandSession?.user.id){await this.tx((data,stores)=>{const current=data.changes.find(c=>c.id===entry.id);if(current?.opId===entry.opId)stores.changes.put({...current,state:'blocked',error:'Ajuste anterior: revise e confirme explicitamente antes de publicar.'})});continue;}
     try{
      if(entry.kind==='plan'&&(await this.list()).some(c=>c.kind==='song'&&c.baseRevision===null&&entry.value.items.some(i=>i.songId===c.songId)))continue;
-     const response=await fetch('/api/band/'+(entry.kind==='song'?'open-song-sync/':entry.kind==='plan'?'open-plan-sync/':'open-sync/')+encodeURIComponent(entry.songId),{method:'POST',credentials:'omit',headers:{'content-type':'application/json'},body:JSON.stringify(entry)}),result=await response.json();
+     const response=await fetch('/api/band/'+(entry.kind==='song'?'open-song-sync/':entry.kind==='plan'?'open-plan-sync/':'open-sync/')+encodeURIComponent(entry.songId),{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(entry)}),result=await response.json();
      if(!response.ok){if(response.status>=500||response.status===429)break;await this.tx((data,stores)=>{const current=data.changes.find(c=>c.id===entry.id);if(current?.opId===entry.opId)stores.changes.put({...current,state:'blocked',error:result.error||'Não foi possível sincronizar.'})});this.changed();continue;}
      if(!['applied','conflict'].includes(result.status)||result.status==='applied'&&!Object.hasOwn(result,'value')||result.status==='conflict'&&!Object.hasOwn(result,'remote'))throw Error('Confirmação inválida do servidor.');await this.acknowledge(entry,result);
     }catch{break;}
@@ -113,6 +115,9 @@ function cultUpdateBundle(bundle,change,revision){
  const song=bundle.songs.find(s=>s.id===change.songId);if(song){cultOverlaySetting(['','church','home','song',song.id],song.reader,change,revision);cultOverlaySetting(['','church','home','studio',song.id],song.studio,change,revision);}
 }
 async function persistCultMix(song,state,changes){
+ if(typeof canEditShared==='function'&&!canEditShared()){
+  const output=changes.output!==undefined;localStorage.setItem('louvor.mix.shared.v1.'+song.id+'.'+(output?'output':changes.trackId),JSON.stringify(output?changes.output:changes.mix));if(output){song.studio||={sections:[]};song.studio.mixOutput=changes.output}else state.sharedMix={...changes.mix};return;
+ }
  const operation=(state.mixQueue||Promise.resolve()).catch(()=>{}).then(async()=>{
   const output=changes.output!==undefined,entry=await cultSync.queue({songId:song.id,title:song.title,kind:output?'output':'track',trackId:changes.trackId,trackName:output?'':state.name,base:output?(song.studio?.mixOutput||'stereo'):cultMixBase(song,state),value:output?changes.output:changes.mix,baseRevision:state.mixRevision||0});
   if(output){song.studio||={sections:[]};song.studio.mixOutput=changes.output;}else state.sharedMix={...changes.mix};return entry;

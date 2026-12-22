@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createBandHandler} from './band-server.js';
+import {createEditorHandler as createBandHandler} from './test-editor-helper.js';
 
-test('anonymous shared repertoires preserve ordering across clients and keep scheduling data private',async()=>{
+test('authorized shared repertoires preserve ordering across clients and keep scheduling data private',async()=>{
  const songs=['a','b','c'].map(id=>({id,title:'Música '+id,artist:'Equipe',path:'',tag:'',version:'main',target:'G',capo:2,versions:{main:{key:'C',pre:'C    G\nTeste'}}}));
  const old={id:'old',title:'Culto existente',date:'2026-12-20',time:'19:00',type:'Culto',notes:'orientação interna',team:['person'],items:[{id:'one',songId:'a',version:'main',key:'F#',note:'entrada combinada'},{id:'two',songId:'b',version:'main',key:'G',note:''}]};
  let database={format:1,users:[],media:[{id:'audio-a',songId:'a',bandId:'church',approved:true},{id:'pending-b',songId:'b',bandId:'church',approved:true,pending:true},{id:'foreign-b',songId:'b',bandId:'foreign',approved:true}],churchHomeBandId:'church',bands:[{id:'church',revision:1,state:{format:3,songs,plans:[old],people:[{id:'person',name:'Nome privado',role:'Integrante'}]}},{id:'foreign',state:{songs:[],plans:[{...old,id:'foreign-plan'}],people:[]}}]};
@@ -33,6 +33,6 @@ test('anonymous shared repertoires preserve ordering across clients and keep sch
  assert.equal((await call('/old','PATCH',{...loadedOld,items:loadedOld.items.slice().reverse()})).status,200);
  const preserved=database.bands[0].state.plans.find(p=>p.id==='old');
  assert.equal(preserved.notes,old.notes);assert.deepEqual(preserved.team,old.team);assert.deepEqual(preserved.items,[old.items[1],old.items[0]]);
- assert.equal((await call('/old','DELETE')).status,405);assert.equal(database.users.length,0);
+ assert.equal((await call('/old','DELETE')).status,405);assert.equal(database.users.length,1);
  assert.deepEqual(database.bands[0].state.songs,songs);
 });

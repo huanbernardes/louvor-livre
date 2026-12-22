@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {IDBFactory} from 'fake-indexeddb';
-import {createBandHandler} from './band-server.js';
+import {createEditorHandler as createBandHandler} from './test-editor-helper.js';
 const source=['cult-offline.js','cult-sync.js','cult-plan-sync.js'].map(name=>readFileSync(new URL(name,import.meta.url),'utf8')).join('\n');
 async function fixture(){
  const songs=['a','b','c'].map(id=>({id,title:'Música '+id,artist:'Equipe',path:'',tag:'',version:'main',target:'D',capo:2,versions:{main:{key:'C',pre:'<b>C</b>\nTexto de teste'}},studio:{sections:[]}}));
@@ -23,7 +23,7 @@ test('offline creation, additions and ordering survive reload and synchronize as
  let local=(await reload.cultRead('/open-plans/'+created.id)).data;assert.equal(local.plan.id,created.id);assert.deepEqual(Array.from(local.plan.items,i=>i.songId),['b','a','b']);
  const edit={...local.plan,title:'Versão final',items:[local.plan.items[2],local.plan.items[1],local.plan.items[0]]};await reload.cultPlanSync.queue(local.plan,edit,local.songs);
  const again=f.make();again.env.navigator.onLine=true;await again.cultSync.sync();assert.equal((await again.cultSync.list()).length,0);
- const plan=f.db.bands[0].state.plans.find(p=>p.id===created.id);assert.equal(plan.title,'Versão final');assert.deepEqual(plan.items.map(i=>i.id),['b-repeat','a-middle','b-first']);assert.equal(f.db.bands[0].state.plans.length,2);assert.equal(f.db.users.length,0);
+ const plan=f.db.bands[0].state.plans.find(p=>p.id===created.id);assert.equal(plan.title,'Versão final');assert.deepEqual(plan.items.map(i=>i.id),['b-repeat','a-middle','b-first']);assert.equal(f.db.bands[0].state.plans.length,2);assert.equal(f.db.users.length,1);
  const cached=(await again.cultOffline.lookup('/open-plans/'+created.id)).data.plan;assert.equal(cached.title,'Versão final');assert.equal(typeof cached.revision,'string');
  const offlineSong=await again.cultOffline.lookup('/church/home/song/a',created.id);assert.equal(offlineSong.data.target,'D');
  assert.equal(await again.cultOffline.lookup('/church/home/studio/c',created.id),null);

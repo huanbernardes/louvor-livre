@@ -18,7 +18,7 @@ function youtubeId(raw){
    return /^[\w-]{11}$/.test(id||'')?id:'';
  }catch{return ''}
 }
-function editSong(s,localVersion=s?.version){
+function editSong(s,localVersion=s?.version,mergeDraft=null){
  if(!bandSession&&(churchUploadsAvailable||typeof cultSongSync!=='undefined'&&location.protocol!=='file:'))return openChurchEditor(s?.id);
  let cover=s?.cover||'',coverBusy=false,coverSequence=0;
  const d=s?.versions[localVersion],raw=d?parse(d).join('\n').replace(/[\x01\x02]/g,''):'';
@@ -40,10 +40,12 @@ function editSong(s,localVersion=s?.version){
   if(f.club.trim()&&!club)throw Error('Use o endereço de uma música no Cifra Club, com artista e título no link.');
   if(!club&&!f.chart.trim()&&!s?.studio?.package)throw Error('Cole o link do Cifra Club ou adicione uma cifra.');
   if(f.youtube&&!youtubeId(f.youtube.trim()))throw Error('Use o link de um vídeo do YouTube.');
+  const duplicate=duplicateSong(db.songs,{id:s?.id,title,artist:f.artist.trim()});
+  if(duplicate){el.querySelector('.churchDuplicateChoice')?.remove();const warning=node('section','','churchDuplicateChoice'),merge=node('button','Editar / mesclar com a existente');merge.type='button';warning.append(node('p','Já existe: '+duplicate.title+' · '+duplicate.artist),merge);merge.onclick=()=>editSong(duplicate,localVersion||duplicate.version,{chart:f.chart,key});el.querySelector('.formfoot').before(warning);throw Error('Música já cadastrada. Abra a existente para reunir as versões.');}
   const pre=editor.value();
   return finish(n=>{
    const x=n.songs.find(a=>a.id===id)||{id,path:'',version:v,versions:{}};
-   Object.assign(x,{title,artist:f.artist.trim(),tag:f.tag.trim(),bpm:f.bpm?Number(f.bpm):null,youtube:f.youtube.trim(),cover,target:(d&&s.version===v&&d.key===key?s.target:key)||'',capo:key?(s?.capo||0):0,version:v});
+   Object.assign(x,{title,artist:f.artist.trim(),tag:f.tag.trim(),bpm:f.bpm?Number(f.bpm):null,youtube:f.youtube.trim(),cover,target:(d&&s.version===v&&d.key===key?s.target:soundingSongKey(key,s?.capo||0))||'',capo:key?(s?.capo||0):0,version:v});
    if(club){
      const links=x.path===club.base?{...x.clubLinks}:{};
      if(f.club!==startingLink||startingView!==f.clubView||!s?.path)links[f.clubView]=club.address;
@@ -54,6 +56,8 @@ function editSong(s,localVersion=s?.version){
  });
  el.classList.add('localSongEditor');el.elements.chart.setAttribute('autocapitalize','off');el.elements.chart.setAttribute('autocorrect','off');
  const editor=chartEditor(el.elements.chart,d);
+ if(mergeDraft){const warning=node('section','','churchDuplicateChoice'),apply=node('button','Usar nova cifra nesta versão');apply.type='button';warning.append(node('p','Confira a versão antes de mesclar. As outras versões e os áudios são preservados.'),apply);apply.onclick=()=>{el.elements.chart.value=mergeDraft.chart;el.elements.chart.dispatchEvent(new Event('input',{bubbles:true}));el.elements.key.value=mergeDraft.key;notice('Confira a cifra e salve para concluir a mesclagem.')};el.elements.chart.closest('label').before(warning);}
+
  $('removeCover').onclick=()=>{coverSequence++;coverBusy=false;cover='';$('coverPreview').replaceChildren();$('coverFile').value=''};
  $('coverFile').onchange=async e=>{const file=e.target.files[0],sequence=++coverSequence;if(!file)return;coverBusy=true;try{if(file.size>10*1024*1024)throw Error('Use uma imagem com até 10 MB.');const image=await createImageBitmap(file);if(!el.isConnected||sequence!==coverSequence){image.close();return}const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const size=Math.min(image.width,image.height);canvas.getContext('2d').drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,0,0,256,256);image.close();const result=canvas.toDataURL('image/webp',.8);if(result.length>180000)throw Error('Esta imagem não pôde ser reduzida. Escolha outra.');cover=result;$('coverPreview').innerHTML='<img src="'+esc(cover)+'" alt="Prévia da capa">'}catch(err){if(el.isConnected&&sequence===coverSequence)$('formError').textContent=err.message||'Não foi possível abrir a imagem.'}finally{if(sequence===coverSequence)coverBusy=false}};
  const fields=el.elements;let lastTitle='',lastArtist='';
@@ -89,9 +93,10 @@ function editItem(p,item){
  const el=form(item?'Ajustar música':'Adicionar ao repertório',picker('Música','songId',db.songs.map(x=>opt(x.id,x.title+' · '+x.artist,s.id)).join(''))+picker('Versão','version','')+picker('Tom neste encontro','key','')+area('Orientação para esta música','note',item?.note||'',500,3),
  f=>finish(n=>{const items=n.plans.find(x=>x.id===p.id).items;const entry={id:item?.id||uid(),...f,key:f.key||''};if(item)items[items.findIndex(i=>i.id===item.id)]=entry;else items.push(entry)}),item?'Salvar':'Adicionar',item?btn('Retirar do repertório','removeItem/'+item.id,'danger'):'');
  const {songId,version,key}=el.elements;
- function versions(selected){const x=music(songId.value);version.innerHTML=Object.keys(x.versions).map(v=>opt(v,clubViews[v],selected||x.version)).join('');key.innerHTML=targetKeys(x.versions[version.value].key,x.target);key.disabled=!x.versions[version.value].key}
+ function versions(selected){const x=music(songId.value);if(!x){version.innerHTML='';key.innerHTML='';key.disabled=true;return}version.innerHTML=Object.keys(x.versions).map(v=>opt(v,clubViews[v],selected||x.version)).join('');key.innerHTML=targetKeys(x.versions[version.value].key,x.target);key.disabled=!x.versions[version.value].key}
  versions(item?.version);key.value=item?.key??s.target;
  songId.onchange=()=>versions();version.onchange=()=>{const d=music(songId.value).versions[version.value];key.innerHTML=targetKeys(d.key,d.key);key.disabled=!d.key};
+ mountSongSearch(songId,db.songs,{required:true});versions(item?.version);key.value=item?.key??s.target;
 }
 function assign(p){
  if(!db.people.length){modal('Escalar equipe',empty('Cadastre os integrantes da equipe primeiro.')+link('Abrir equipe','equipe','button primary'));return}

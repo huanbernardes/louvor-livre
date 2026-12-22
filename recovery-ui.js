@@ -1,4 +1,5 @@
 async function openSharedHistory(kind,id){
+ if(!requestSharedEditor())return;
  const labels={songs:'cifras',plans:'repertórios',mixes:'mixagens'},base='/open-history/'+kind+'/'+encodeURIComponent(id);
  modal('Histórico de '+labels[kind],'<section class="historyPanel"><p role="status">Carregando histórico…</p></section>');
  const owner=dialog.querySelector('.historyPanel'),active=()=>owner.isConnected&&dialog.open;

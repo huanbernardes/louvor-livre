@@ -60,7 +60,7 @@ function createAppPageModel(page, selectedPlan) {
   today:dateText(today,{weekday:'long',day:'numeric',month:'long'}),
   greeting:new Date().getHours()<12?'Bom dia':new Date().getHours()<18?'Boa tarde':'Boa noite',
   session:session?{online:!session.offline,leader:session.role==='leader',invite:session.band.invite}:null,
-  canEdit:!session||session.role==='leader',upcoming:upcoming.map(plan=>({...plan,dateLabel:date(plan)})),
+  canEdit:Boolean(session?.role==='leader')||location.protocol==='file:',upcoming:upcoming.map(plan=>({...plan,dateLabel:date(plan)})),
   plans:sortedPlans().map(plan=>({...plan,dateLabel:date(plan)})),
   plan:selectedPlan?{...selectedPlan,dateLabel:date(selectedPlan),people:selectedPlan.team.map(id=>{const person=db.people.find(person=>person.id===id);const reply=(snapshot?.responses||[]).find(reply=>reply.planId===selectedPlan.id&&reply.userId===id);return person?{...person,role:reply?.role||person.role}:null}).filter(Boolean),preparation,songs:planSongs()}:null,
   personalPlans:personalPlaylists(),songs:localSongs(),needs,

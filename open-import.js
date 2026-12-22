@@ -1,6 +1,7 @@
 import {randomBytes,randomUUID,createHash} from 'node:crypto';
 import {validate} from './dist/server/validate.js';
 import {shareBandSong} from './band-publication.js';
+import {assertUniqueSong} from './song-identity.js';
 const digest=value=>createHash('sha256').update(value).digest('hex');
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
 export async function openImportRequest({route,body,database,transaction,storage,json,rateLimit,request}){
@@ -13,6 +14,7 @@ export async function openImportRequest({route,body,database,transaction,storage
   song.id=randomUUID();song.studio.package.tracks.forEach(t=>t.id=randomUUID());
   await transaction(next=>{
    const band=next.bands.find(b=>b.id===bandId);if(!band||band.state.songs.length>=1000)fail(409,'Limite da coleção atingido.');
+   assertUniqueSong(band.state.songs,song);
    const imports=next.openImports||={};if(Object.values(imports).filter(i=>i.expires>Date.now()).length>=10)fail(429,'Há muitos envios em andamento. Aguarde.');
    imports[key]={bandId,song,expires:Date.now()+3600000};
    for(const t of song.studio.package.tracks)next.media.push({id:t.id,bandId,songId:song.id,owner:key,name:t.name,size:t.bytes,file:bandId+'/'+t.id+'.audio',approved:true,pending:true,type:'application/octet-stream'});
@@ -34,7 +36,7 @@ export async function openImportRequest({route,body,database,transaction,storage
   await transaction(next=>{
    if(!next.openImports?.[key])fail(409,'Envio já concluído.');
    const band=next.bands.find(b=>b.id===bandId);if(band.state.songs.some(s=>s.id===song.id))fail(409,'Música já adicionada.');
-   band.state.songs.push(structuredClone(song));band.revision++;
+   assertUniqueSong(band.state.songs,song);band.state.songs.push(structuredClone(song));band.revision++;
    for(const m of next.media.filter(m=>m.owner===key))delete m.pending;
    shareBandSong(next,bandId,song.id);delete next.openImports[key];
   });return json({id:song.id});

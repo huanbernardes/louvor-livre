@@ -117,6 +117,7 @@ function render(){
  $('crumb').textContent=labels[active]+(typeof bandSession!=='undefined'&&bandSession?' · '+bandSession.band.name:'');document.title=(s?.title||p?.title||labels[active])+' · Louvor Livre';
  if(['','inicio','visao'].includes(page))reactAppPage(page||'inicio',p);
  else if(!bandSession&&['louvores','musicas'].includes(page))churchPage('home',page==='musicas'?id:undefined,{fallback:()=>s&&page==='musicas'?mountSongScreen(s):reactAppPage(page,p)});
+ else if(page==='favoritos'&&!bandSession)churchPage('home',undefined,{favorites:true});
  else if(page==='cultos'&&!bandSession)sharedPlansPage(id,query()[2]==='musica'?query()[3]:undefined);
  else if(['medley','montar-medley'].includes(page))reactMedleyPage(p);
  else if(page==='medley-palco'&&p)legacyReactPage(()=>medleyPage(p));

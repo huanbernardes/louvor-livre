@@ -1,9 +1,10 @@
+import {soundingSongKey} from './song-identity.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {IDBFactory} from 'fake-indexeddb';
-import {createBandHandler} from './band-server.js';
+import {createEditorHandler as createBandHandler} from './test-editor-helper.js';
 import {encodeChart} from './dist/server/validate.js';
 const source=['cult-offline.js','cult-sync.js','cult-plan-sync.js','cult-song-sync.js'].map(name=>readFileSync(new URL(name,import.meta.url),'utf8')).join('\n');
 async function fixture(){
@@ -12,7 +13,7 @@ async function fixture(){
  const storage={load:async()=>structuredClone(database),transaction:async fn=>{const next=structuredClone(database),value=await fn(next);database=next;return {database:next,value}}};
  const handler=await createBandHandler({storage}),idb=new IDBFactory();let transport;
  const call=(route,data)=>handler(new Request('https://louvor.test/api/band'+route,{method:data?'POST':'GET',headers:{origin:'https://louvor.test','content-type':'application/json'},body:data?JSON.stringify(data):undefined}));
- const make=()=>{const env=vm.createContext({indexedDB:idb,DOMException,Date,Error,TypeError,TextEncoder,Uint8Array,crypto,structuredClone,encodeChart,navigator:{onLine:false},fetch:async(url,options={})=>transport?transport(url,options):call(url.replace('/api/band',''),options.body?JSON.parse(options.body):undefined)});return {...vm.runInContext(source+'\n({cultOffline,cultSync,cultPlanSync,cultSongSync,cultRead})',env),env};};
+ const make=()=>{const env=vm.createContext({indexedDB:idb,DOMException,Date,Error,TypeError,TextEncoder,Uint8Array,crypto,structuredClone,soundingSongKey,encodeChart,navigator:{onLine:false},fetch:async(url,options={})=>transport?transport(url,options):call(url.replace('/api/band',''),options.body?JSON.parse(options.body):undefined)});return {...vm.runInContext(source+'\n({cultOffline,cultSync,cultPlanSync,cultSongSync,cultRead})',env),env};};
  const client=make(),reader=await (await call('/church/home/song/a')).json(),studio=await (await call('/church/home/studio/a')).json(),collection=await (await call('/open-plans')).json();
  await client.cultPlanSync.remember(collection);await client.cultOffline.save({id:'p',plan:{id:'p',title:'Culto',date:'2026-12-20',time:'19:00',type:'Culto',items:[{id:'one',songId:'a',title:song.title,key:'D',capo:2,audioCount:1,materials:collection.songs[0].materials}]},choices:collection.songs,songs:[{id:'a',reader,studio}],savedAt:Date.now()});
  return {...client,make,call,get db(){return database},change:fn=>fn(database),transport:value=>transport=value};
@@ -22,7 +23,7 @@ test('new lyrics and chords survive reload, edits to both versions and sync with
  const f=await fixture(),created=await f.cultSongSync.queue(null,values),reload=f.make();let editor=(await reload.cultRead('/open-song-sync/'+created.id)).data;
  assert.equal(editor.versions.main.chart,values.chart);await reload.cultSongSync.queue(editor,{...values,title:'Título final',version:'simple',key:'C',chart:'C   G\nSimplificada de teste'});
  const again=f.make(),reader=(await again.cultRead('/church/home/song/'+created.id)).data;assert.equal(reader.title,'Título final');assert.equal(reader.chart,values.chart);assert.equal(reader.alternative.chart,'C   G\nSimplificada de teste');
- again.env.navigator.onLine=true;await again.cultSync.sync();assert.equal((await again.cultSync.list()).length,0);assert.equal(f.db.bands[0].state.songs.filter(s=>s.id===created.id).length,1);assert.equal(f.db.users.length,0);
+ again.env.navigator.onLine=true;await again.cultSync.sync();assert.equal((await again.cultSync.list()).length,0);assert.equal(f.db.bands[0].state.songs.filter(s=>s.id===created.id).length,1);assert.equal(f.db.users.length,1);
  const published=await (await f.call('/church/home/song/'+created.id)).json();assert.equal(published.chart,values.chart);assert.equal(published.alternative.chart,'C   G\nSimplificada de teste');
 });
 test('prepared charts can be edited offline and unedited versions, audio, source and private notes are preserved',async()=>{
@@ -45,7 +46,7 @@ test('lost acknowledgement retries without duplication; a later server edit prod
  f.change(db=>db.bands[0].state.songs.find(s=>s.id===created.id).title='Título mais novo no site');f.transport(null);await f.cultSync.sync();const entry=(await f.cultSync.list())[0];assert.equal(entry.state,'conflict');assert.equal(entry.remote.title,'Título mais novo no site');await f.cultSync.resolve(entry.id,'remote',entry.opId);assert.equal((await f.cultSync.list('archive'))[0].value.title,'Local guardada');
 });
 test('capo and tone edits stay visible beside a pending creation and editor capo changes use the settings queue',async()=>{
- const f=await fixture(),created=await f.cultSongSync.queue(null,values);await f.cultSync.queue({songId:created.id,kind:'capo',base:1,value:4});await f.cultSync.queue({songId:created.id,kind:'tone',base:'G',value:'A'});
+ const f=await fixture(),created=await f.cultSongSync.queue(null,values);await f.cultSync.queue({songId:created.id,kind:'capo',base:1,value:4});await f.cultSync.queue({songId:created.id,kind:'tone',base:soundingSongKey(values.key,values.capo),value:'A'});
  let reader=(await f.cultRead('/church/home/song/'+created.id)).data;assert.equal(reader.capo,4);assert.equal(reader.target,'A');f.env.navigator.onLine=true;await f.cultSync.sync();assert.equal((await f.cultSync.list()).length,0);
  f.env.navigator.onLine=false;await f.cultSync.queue({songId:created.id,kind:'capo',base:4,value:6});await f.cultSync.queue({songId:created.id,kind:'tone',base:'A',value:'B'});const unrelated=(await f.cultRead('/open-song-sync/a')).data;assert.equal(unrelated.capo,2);assert.equal(unrelated.target,'D');f.env.navigator.onLine=true;await f.cultSync.sync();
  f.env.navigator.onLine=false;const editor=(await f.cultRead('/open-song-sync/a')).data;await f.cultSongSync.queue(editor,{...values,title:'Metadados novos',capo:5,key:'C'});f.env.navigator.onLine=true;await f.cultSync.sync();assert.equal((await f.cultSync.list()).length,0);assert.equal(f.db.bands[0].state.songs[0].capo,5);

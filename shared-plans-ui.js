@@ -1,21 +1,21 @@
 async function sharedPlansPage(id,itemId){
- const owner=node('section','Carregando repertórios…','sharedPlans');main.replaceChildren(owner);
+ const owner=node('section','','sharedPlans');owner.innerHTML='<div class="churchSkeleton" aria-label="Carregando repertórios" role="status"><div></div><div></div><div></div></div>';main.replaceChildren(owner);
  const folders=node('a','Minhas pastas / setlists','button');folders.href='#setlists';main.prepend(folders);
  try{
-  const access=await cultRead('/open-plans'+(id?'/'+encodeURIComponent(id):'')),data=access.data;if(!owner.isConnected)return;churchUploadsAvailable=!access.offline;
+  const access=await sharedList('/open-plans'+(id?'/'+encodeURIComponent(id):'')),data=access.data;if(!owner.isConnected)return;churchUploadsAvailable=!access.offline;
   if(id&&itemId){
    const index=data.plan.items.findIndex(i=>i.id===itemId);if(index<0)throw Error('Esta música saiu do repertório.');
    await sharedStudioPage(data.plan.items[index].songId,null,{planId:id,itemId,performance:true,plan:data.plan});return;
   }
   const selected=data.plan;
   owner.innerHTML='<header class="sharedPlanHero">'+(id?'<a href="#cultos" class="sharedPlanBack">← Repertórios</a>':'')+'<span class="churchEyebrow">REPERTÓRIOS DA IGREJA</span><div class="sharedPlanHeading"><div><h1>'+esc(selected?.title||'Prepare o próximo encontro.')+'</h1><p>'+esc(selected?dateText(selected.date)+' · '+selected.time+' · '+selected.items.length+' músicas':'Uma sequência compartilhada, pronta para ensaiar e tocar.')+'</p></div><button class="primary" id="sharedPlanEdit">'+(id?'Editar repertório':'+ Novo repertório')+'</button></div></header><div id="sharedPlanBody"></div>';
-  owner.querySelector('#sharedPlanEdit').onclick=()=>openSharedPlanEditor(selected,data.songs);
+  owner.querySelector('#sharedPlanEdit').hidden=!canEditShared();owner.querySelector('#sharedPlanEdit').onclick=()=>openSharedPlanEditor(selected,data.songs);
   const body=owner.querySelector('#sharedPlanBody');
   if(access.offline){const info=node('p','Sem conexão agora. Exibindo a última versão guardada neste aparelho. Reconecte ao Wi-Fi para atualizar o repertório e carregar os áudios.','offlineBanner');info.setAttribute('role','status');owner.prepend(info);}
   if(selected){
    const preparation=mountPlanMaterials(body,selected,()=>sharedPlansPage(id));
    const print=node('a','Preparar impressão','button sharedPlanStart');print.href='#imprimir/'+selected.id;if(!access.offline&&!selected.localEditToken)body.append(print);
-   const history=node('button','Histórico e restaurar','sharedPlanStart');history.type='button';history.onclick=()=>openSharedHistory('plans',selected.id);history.disabled=access.offline||Boolean(selected.localEditToken);body.append(history);
+   const history=node('button','Histórico e restaurar','sharedPlanStart');history.type='button';history.onclick=()=>openSharedHistory('plans',selected.id);history.hidden=!canEditShared();history.disabled=access.offline||Boolean(selected.localEditToken);body.append(history);
    const first=selected.items[0];
    if(first){const begin=node('a','Abrir cifra e multitrack','button primary sharedPlanStart');begin.href='#cultos/'+selected.id+'/musica/'+first.id;body.append(begin);}
    const list=node('ol','','sharedPlanOrder');body.append(list);
@@ -34,7 +34,7 @@ async function sharedPlansPage(id,itemId){
     }
     row.append(checks);list.append(row);preparation.rows.push({row,complete:item.materials.complete});
    }
-   if(!selected.items.length)body.append(node('p','Este repertório está vazio. Toque em Editar repertório para escolher as músicas.','churchEmpty'));
+   if(!selected.items.length)body.append(node('p',canEditShared()?'Este repertório está vazio. Toque em Editar repertório para escolher as músicas.':'Este repertório ainda não tem músicas. Peça ao responsável para organizar a sequência.','churchEmpty'));
   }else{
    const search=node('input');search.type='search';search.placeholder='Buscar repertório';search.setAttribute('aria-label','Buscar repertório');search.className='sharedPlanSearch';
    const count=node('p','','sharedPlanCount'),list=node('div','','sharedPlanList');count.setAttribute('role','status');body.append(search,count,list);
@@ -42,8 +42,8 @@ async function sharedPlansPage(id,itemId){
     const norm=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
     const plans=data.plans.filter(p=>norm(p.title).includes(norm(search.value))).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
     list.replaceChildren();count.textContent=plans.length+(plans.length===1?' repertório':' repertórios');
-    for(const plan of plans){const row=node('article','','sharedPlanCard'),link=node('a');link.href='#cultos/'+plan.id;link.append(node('small',dateText(plan.date)+' · '+plan.time),node('h2',plan.title),node('span',plan.items.length+' músicas · '+plan.type));const edit=node('button','Editar');edit.setAttribute('aria-label','Editar '+plan.title);edit.onclick=()=>openSharedPlanEditor(plan,data.songs);row.append(link,edit);list.append(row);}
-    if(!plans.length)list.append(node('p',search.value?'Nenhum repertório corresponde à busca.':'Crie o primeiro repertório e escolha a sequência das músicas.','churchEmpty'));
+    for(const plan of plans){const row=node('article','','sharedPlanCard'),link=node('a');link.href='#cultos/'+plan.id;link.append(node('small',dateText(plan.date)+' · '+plan.time),node('h2',plan.title),node('span',plan.items.length+' músicas · '+plan.type));const edit=node('button','Editar');edit.setAttribute('aria-label','Editar '+plan.title);edit.onclick=()=>openSharedPlanEditor(plan,data.songs);row.append(link);if(canEditShared())row.append(edit);list.append(row);}
+    if(!plans.length)list.append(node('p',search.value?'Nenhum repertório corresponde à busca.':canEditShared()?'Crie o primeiro repertório e escolha a sequência das músicas.':'Ainda não há repertórios compartilhados. Peça ao responsável para preparar o próximo encontro.','churchEmpty'));
    }
    search.oninput=draw;draw();
   }
@@ -69,6 +69,7 @@ function mountPlanMaterials(body,plan,refresh){
 }
 
 function openSharedPlanEditor(plan,songs){
+ if(!requestSharedEditor())return;
  let saving=false;
  const items=(plan?.items||[]).map(i=>({id:i.id,songId:i.songId})),lookup=new Map(songs.map(s=>[s.id,s]));
  const options=songs.slice().sort((a,b)=>a.title.localeCompare(b.title,'pt-BR')).map(s=>opt(s.id,s.title+(s.artist?' · '+s.artist:''),'')).join('');
@@ -80,7 +81,7 @@ function openSharedPlanEditor(plan,songs){
  async function save(values,copy){
   if(saving)return;saving=true;
   try{const response=await cultPlanSync.queue(copy?null:plan,{...values,items:items.map(i=>({...i,title:lookup.get(i.songId)?.title||i.songId}))},songs);
-   if(!el.isConnected||!dialog.open)return;dialog.close();location.hash='cultos/'+response.id;render();notice('Repertório salvo no aparelho. Acompanhe a sincronização no botão de ajustes.');
+   if(!el.isConnected||!dialog.open)return;invalidateSharedLists();dialog.close();location.hash='cultos/'+response.id;render();notice('Repertório salvo no aparelho. Acompanhe a sincronização no botão de ajustes.');
   }finally{saving=false;}
  }
  if(plan)el.querySelector('#sharedPlanSaveCopy').onclick=async()=>{if(!el.reportValidity())return;try{await save(Object.fromEntries(new FormData(el)),true)}catch(error){el.querySelector('#formError').textContent=error.message;}};
@@ -104,7 +105,8 @@ function openSharedPlanEditor(plan,songs){
   }
   if(!items.length)list.append(node('li','Adicione uma música para começar.','sharedPlanDraftEmpty'));
  }
- el.querySelector('#sharedPlanAdd').onclick=()=>{const songId=el.querySelector('#sharedPlanPicker').value;if(!songId)return;if(items.length>=200){notice('Use até 200 músicas por repertório.');return;}items.push({id:uid(),songId});draw()};draw();
+ const add=el.querySelector('#sharedPlanAdd');add.onclick=()=>{const songId=el.querySelector('#sharedPlanPicker').value;if(!songId)return;if(items.length>=200){notice('Use até 200 músicas por repertório.');return;}items.push({id:uid(),songId});draw()};
+ mountSongSearch(el.querySelector('#sharedPlanPicker'),songs,{button:add});draw();
 }
 
 window.addEventListener('louvor-plan-synced',event=>{const [page,id,item]=query();if(page==='cultos'&&id===event.detail.id&&!item&&!dialog.open&&!document.activeElement?.matches('input,textarea,select'))render();});

@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
-import {createBandHandler} from './band-server.js';
+import {createEditorHandler as createBandHandler} from './test-editor-helper.js';
 
-test('anonymous shared mixes persist by song and track, survive reopening, and reject stale or invalid changes',async()=>{
+test('authorized shared mixes persist by song and track, survive reopening, and reject stale or invalid changes',async()=>{
  const song={id:'song',title:'Ensaio',artist:'Equipe',path:'',tag:'',version:'main',target:'G',capo:2,versions:{main:{key:'C',pre:'<b>C</b>\nEnsaio'}}};
  let database={format:1,users:[],churchHomeBandId:'church',bands:[{id:'church',revision:1,state:{format:3,songs:[song],plans:[],people:[]}}],media:[{id:'piano',songId:'song',bandId:'church',approved:true,file:'private/piano.audio',owner:'private-user',name:'Piano.wav'},{id:'foreign',songId:'song',bandId:'another',approved:true},{id:'pending',songId:'song',bandId:'church',approved:true,pending:true}]};
  const storage={load:async()=>structuredClone(database),transaction:async change=>{const next=structuredClone(database),value=await change(next);database=next;return {database:next,value}}};
@@ -25,7 +25,7 @@ test('anonymous shared mixes persist by song and track, survive reopening, and r
  assert.deepEqual(restored.data.records[0].sharedMix,{...mix,volume:.7,solo:true,mute:false});assert.equal(restored.data.records[0].mixRevision,2);
  assert.equal(restored.data.song.studio.mixOutput,'split');assert.equal(restored.data.song.studio.outputRevision,1);
  assert.equal(restored.data.song.target,'G');assert.equal(restored.data.song.capo,2);assert.deepEqual(restored.data.song.versions,song.versions);
- assert.equal(restored.data.records[0].file,undefined);assert.equal(restored.data.records[0].owner,undefined);assert.equal(database.users.length,0);
+ assert.equal(restored.data.records[0].file,undefined);assert.equal(restored.data.records[0].owner,undefined);assert.equal(database.users.length,1);
 });
 
 test('consecutive slider and button saves use the latest acknowledged revision in order',async()=>{

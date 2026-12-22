@@ -51,7 +51,7 @@ const cultPlanSync={
    if(prior&&prior.opId!==plan?.localEditToken)throw Error('Este repertório foi editado em outra aba. Seus campos continuam aqui; use Salvar como novo para preservar esta versão.');
    if(!prior&&plan?.localEditToken&&head?.opId&&head.opId!==plan.localEditToken)throw Error('Outra edição foi sincronizada. Use Salvar como novo para preservar sua versão.');
    const baseRevision=prior?prior.baseRevision:plan?.localEditToken&&head?.opId===plan.localEditToken?head.revision:plan?.revision||cached?.plan.revision||null;
-   const entry={id:key,songId:id,kind:'plan',title:value.title,base:prior?prior.base:plan?cultPlanValue(plan):null,baseRevision,value,opId:crypto.randomUUID(),updatedAt:Date.now(),state:'pending'};
+   const entry={id:key,songId:id,kind:'plan',title:value.title,base:prior?prior.base:plan?cultPlanValue(plan):null,baseRevision,value,opId:crypto.randomUUID(),editorId:typeof bandSession!=='undefined'?bandSession?.user.id:null,updatedAt:Date.now(),state:'pending'};
    stores.changes.put(entry);stores.drafts.put({id,plan:this.project(value,songs,baseRevision,entry.opId),savedAt:entry.updatedAt});
    stores.catalog.put({id:'songs',songs,savedAt:Date.now()});return {id};
   });cultSync.changed();void cultSync.sync();return result;

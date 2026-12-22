@@ -64,7 +64,7 @@ const cultSongSync={
   const reader=full?.reader||record?.reader||(record?.editor?this.reader(record.editor):null);return reader?{data:reader,savedAt:record?.savedAt||Date.now()}:null;
  },
  async queue(existing,values){
-  const id=existing?.id||crypto.randomUUID(),value=existing?cultSongValue(existing):{id,title:values.title,artist:values.artist||'',capo:Number(values.capo),version:values.version,target:values.target??values.key,versions:structuredClone(values.copyVersions||{})};
+  const id=existing?.id||crypto.randomUUID(),value=existing?cultSongValue(existing):{id,title:values.title,artist:values.artist||'',capo:Number(values.capo),version:values.version,target:values.target??soundingSongKey(values.key,values.capo),versions:structuredClone(values.copyVersions||{})};
   if(values.applyVersions)Object.assign(value.versions,structuredClone(values.applyVersions));
   Object.assign(value,{id,title:values.title,artist:values.artist||'',capo:Number(values.capo)});value.versions[values.version]={key:values.key,chart:values.chart};
   const result=await cultSync.tx((data,stores)=>{
@@ -74,11 +74,11 @@ const cultSongSync={
    const baseRevision=prior?prior.baseRevision:existing?.localEditToken&&head?.opId===existing.localEditToken?head.revision:existing?.revision||null;
    const changedFields=[...new Set([...(prior?.changedFields||[]),...['title','artist','capo'].filter(k=>!existing||value[k]!==existing[k])])],changedVersions=[...new Set([...(prior?.changedVersions||[]),...Object.keys(values.copyVersions||values.applyVersions||{[values.version]:value.versions[values.version]}).filter(version=>!existing||JSON.stringify(existing.versions[version])!==JSON.stringify(value.versions[version]))])];
    if(existing&&baseRevision!==null&&changedFields.includes('capo')){
-    const capKey=id+'/capo/',cap=data.changes.find(c=>c.id===capKey);stores.changes.put({id:capKey,songId:id,kind:'capo',title:value.title,base:cap?cap.base:existing.capo||0,value:value.capo,opId:crypto.randomUUID(),updatedAt:Date.now(),state:'pending'});changedFields.splice(changedFields.indexOf('capo'),1);
+    const capKey=id+'/capo/',cap=data.changes.find(c=>c.id===capKey);stores.changes.put({id:capKey,songId:id,kind:'capo',title:value.title,base:cap?cap.base:existing.capo||0,value:value.capo,opId:crypto.randomUUID(),editorId:typeof bandSession!=='undefined'?bandSession?.user.id:null,updatedAt:Date.now(),state:'pending'});changedFields.splice(changedFields.indexOf('capo'),1);
    }
    const record=cached||{id,editor:existing?cultSongValue(existing):value};if(!cached&&existing)record.editor.revision=existing.revision;
    record.savedAt=Date.now();stores.songDrafts.put(record);
-   if(changedFields.length||changedVersions.length||!existing)stores.changes.put({id:key,songId:id,kind:'song',title:value.title,base:prior?prior.base:existing?cultSongValue(existing):null,baseRevision,value,changedFields,changedVersions,opId:crypto.randomUUID(),updatedAt:Date.now(),state:'pending'});
+   if(changedFields.length||changedVersions.length||!existing)stores.changes.put({id:key,songId:id,kind:'song',title:value.title,base:prior?prior.base:existing?cultSongValue(existing):null,baseRevision,value,changedFields,changedVersions,opId:crypto.randomUUID(),editorId:typeof bandSession!=='undefined'?bandSession?.user.id:null,updatedAt:Date.now(),state:'pending'});
    return {id};
   });cultSync.changed();void cultSync.sync();return result;
  },

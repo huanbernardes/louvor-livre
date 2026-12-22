@@ -54,7 +54,11 @@
  dialog:has(.sharedPlanEditor){width:min(840px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:26px}
  .sharedPlanEditor label{display:grid;gap:7px;margin-bottom:16px;font-size:12px;font-weight:650}
  .sharedPlanEditor :is(input,select){width:100%;min-width:0;min-height:44px;border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-soft);color:var(--ui-ink);font-size:14px}
- .sharedPlanAdd{display:flex;align-items:end;gap:12px;padding-top:16px;border-top:1px solid var(--ui-line);margin-top:8px}
+ .sharedPlanAdd{display:flex;align-items:end;gap:12px;padding-top:16px;border-top:1px solid var(--ui-line);margin-top:8px;flex-wrap:wrap}
+ .sharedPlanAdd .songSearchLabel{flex:1 1 100%;margin-bottom:0}
+ .sharedPlanAdd .songSearchStatus{flex:1 1 100%;margin:0;font-size:12px;color:var(--ui-muted);order:2}
+ .sharedPlanAdd button{order:1}
+ .songSearchStatus{font-size:12px;color:var(--ui-muted);margin:4px 0 14px}
  .sharedPlanAdd label{flex:1;min-width:0;margin:0}.sharedPlanAdd button{min-height:44px;white-space:nowrap;font-size:12px}
  #sharedPlanDraftCount{font-size:12px;color:var(--ui-muted);margin:20px 0 12px}
  .sharedPlanDraft li:not(.sharedPlanDraftEmpty){display:flex;align-items:center;gap:8px;padding:12px;background:var(--ui-soft);border:1px solid var(--ui-line);border-radius:12px}

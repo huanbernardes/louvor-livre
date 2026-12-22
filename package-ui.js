@@ -10,6 +10,7 @@ function packageAudioDuration(blob,signal){
  });
 }
 async function openPackageImport(){
+ if(location.protocol!=='file:'&&!bandSession){requestSharedEditor();return}
  if(packageImportBusy){notice('Aguarde a importação atual.');return}
  if(!bandSession&&!churchUploadsAvailable&&location.protocol!=='file:'){
   try{const response=await fetch('/api/band/church/home',{cache:'no-store',credentials:'omit'}),collection=await response.json();if(response.ok&&collection.uploads===true)churchUploadsAvailable=true}catch{}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {IDBFactory} from 'fake-indexeddb';
-import {createBandHandler} from './band-server.js';
+import {createEditorHandler as createBandHandler} from './test-editor-helper.js';
 const source=['cult-offline.js','cult-sync.js'].map(name=>readFileSync(new URL(name,import.meta.url),'utf8')).join('\n');
 async function fixture(){
  const song={id:'s',title:'Canção de teste',artist:'Equipe',tag:'',path:'',version:'main',target:'C',capo:0,versions:{main:{key:'C',pre:'<b>C</b>\nCifra preservada',bandNotes:[]}},studio:{sections:[],mixOutput:'stereo'}};
@@ -23,14 +23,14 @@ async function fixture(){
 }
 const tone=value=>({songId:'s',title:'Canção',kind:'tone',base:'C',value});
 const mix={volume:.35,pan:-.4,mute:true,solo:false,monitorOnly:true};
-test('offline edits survive reload, overlay prepared screens and sync every setting without login',async()=>{
+test('offline edits survive reload, overlay prepared screens and sync every setting as the responsible editor',async()=>{
  const f=await fixture();await f.cultSync.queue(tone('D'));await f.cultSync.queue({songId:'s',kind:'capo',base:0,value:3});
  await f.cultSync.queue({songId:'s',kind:'track',trackId:'t',base:{volume:.8,pan:0,mute:false,solo:false,monitorOnly:false},value:mix,baseRevision:0});await f.cultSync.queue({songId:'s',kind:'output',base:'stereo',value:'split',baseRevision:0});
  const reloaded=f.make();assert.equal((await reloaded.cultSync.list()).length,4);
  const reader=(await reloaded.cultOffline.lookup('/church/home/song/s','p')).data;assert.equal(reader.target,'D');assert.equal(reader.capo,3);
  const studio=(await reloaded.cultOffline.lookup('/church/home/studio/s','p')).data;assert.equal(studio.records[0].sharedMix.volume,.35);assert.equal(studio.song.studio.mixOutput,'split');
  reloaded.env.navigator.onLine=true;await reloaded.cultSync.sync();assert.equal((await reloaded.cultSync.list()).length,0);
- const saved=f.db.bands[0].state.songs[0];assert.equal(saved.target,'D');assert.equal(saved.capo,3);assert.equal(saved.studio.mixOutput,'split');assert.equal(f.db.media[0].sharedMix.pan,-.4);assert.equal(f.db.users.length,0);assert.equal(saved.versions.main.pre,'<b>C</b>\nCifra preservada');
+ const saved=f.db.bands[0].state.songs[0];assert.equal(saved.target,'D');assert.equal(saved.capo,3);assert.equal(saved.studio.mixOutput,'split');assert.equal(f.db.media[0].sharedMix.pan,-.4);assert.equal(f.db.users.length,1);assert.equal(saved.versions.main.pre,'<b>C</b>\nCifra preservada');
  assert.equal((await reloaded.cultOffline.lookup('/church/home/song/s','p')).data.target,'D');
  assert.equal((await reloaded.cultOffline.lookup('/church/home/studio/s','p')).data.records[0].mixRevision,1);
 });

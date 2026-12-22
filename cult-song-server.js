@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {parseFragment} from 'parse5';
 import {validate,encodeChart} from './dist/server/validate.js';
 import {recordRecovery,chartSnapshot} from './recovery-history.js';
+import {assertUniqueSong,soundingSongKey} from './song-identity.js';
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
 const plain=html=>{const walk=n=>n.nodeName==='#text'?n.value:(n.childNodes||[]).map(walk).join('');return walk(parseFragment(html||''))};
 const canonical=value=>({title:value.title,artist:value.artist,version:value.version,versions:Object.fromEntries(Object.keys(value.versions).sort().map(id=>[id,{key:value.versions[id].key,chart:value.versions[id].chart}]))});
@@ -27,9 +28,10 @@ export async function cultSongRequest({route,method,body,database,transaction,js
   const identical=current&&changedFields.every(k=>current[k]===value[k])&&changedVersions.every(k=>JSON.stringify(current.versions[k])===JSON.stringify(value.versions[k]));
   if(current&&!identical&&(current.revision!==baseRevision||changedFields.includes('capo')&&current.capo!==data.base?.capo&&current.capo!==value.capo))return {status:'conflict',remote:current,revision:current.revision,serverRevision:b.revision};
   if(!song&&b.state.songs.length>=1000)fail(409,'Limite de músicas atingido. Sua cifra continua no aparelho.');
-  const edited=song?structuredClone(song):{id,title:value.title.trim(),artist:value.artist.trim(),tag:'',path:'',version:value.version,target:value.target||value.versions[value.version].key,capo:value.capo,versions:{}};
+  const edited=song?structuredClone(song):{id,title:value.title.trim(),artist:value.artist.trim(),tag:'',path:'',version:value.version,target:value.target||soundingSongKey(value.versions[value.version].key,value.capo),capo:value.capo,versions:{}};
   for(const key of changedFields)edited[key]=key==='capo'?value[key]:value[key].trim();
   for(const key of changedVersions)edited.versions[key]={...edited.versions[key],key:value.versions[key].key,pre:encodeChart(value.versions[key].chart)};
+  if(!song||edited.title!==song.title||edited.artist!==song.artist)assertUniqueSong(b.state.songs,edited);
   try{validate({format:3,songs:[edited],plans:[],people:[]})}catch(error){fail(400,error.message)}
   if(!identical){if(song){recordRecovery(b,'songs',id,chartSnapshot(song),'Antes de sincronizar música e cifra offline');b.state.songs[b.state.songs.findIndex(s=>s.id===id)]=edited;}else b.state.songs.push(edited);b.revision++;}
   const accepted=sharedSongEditor(song&&identical?song:edited),result={status:'applied',value:accepted,revision:accepted.revision,serverRevision:b.revision};
