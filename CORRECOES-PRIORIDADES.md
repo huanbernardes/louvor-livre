@@ -36,3 +36,12 @@ Busca por título, artista e letra no acervo, com histórico público de música
 Cifras salvas em setlists passam a ter cópias independentes. Ao editar, escolha as pastas que receberão a alteração. Cópias antigas sem snapshot são preservadas antes de uma edição do acervo neste navegador, ou materializadas quando abertas. Edições passadas que não tenham sido copiadas não podem ser reconstruídas retroativamente. Exportação/importação conserva os snapshots.
 
 Validação: 270 testes; duas sessões isoladas confirmaram histórico compartilhado; conta comum sem permissão de administração e conta responsável com liderança preservada; duas pastas com edição aplicada só à selecionada e fonte inalterada. SDK Supabase testado no projeto real usando usuário temporário, removido ao final; migração por senha atual, confirmação de conta e recuperação de senha verificadas sem envio de e-mail de teste. Layout conferido em 320/393/1024 px. Configuração de URLs concluída pelo responsável e verificada no provedor.
+
+
+## Setlists da conta em vários aparelhos
+
+Setlists autenticadas agora são salvas no Supabase, com pastas/subpastas, ordem e cópias das cifras. O navegador importa suas pastas anteriores para a conta preservando os registros originais. Cache e rascunhos ficam separados por usuário; visitantes continuam podendo guardar pastas locais e transferi-las ao entrar.
+
+A conta comum e o administrador têm o mesmo direito às próprias pastas. Outra conta não consegue ler ou modificar essas setlists. Edições concorrentes geram aviso e podem ser guardadas em uma nova pasta; nenhuma versão é silenciosamente substituída. Alterações offline retomam ao reconectar, inclusive após restauração de sessão offline.
+
+Validação: 278 testes. Sincronização entre duas sessões isoladas do navegador, edição de cifra no tablet recebida no celular, migração de pasta local com hidratação da cifra, tratamento de IDs em conflito e preservação da hierarquia; reconexão, resposta perdida, alteração durante envio e troca de conta. Supabase real confirmou persistência entre duas sessões da mesma conta e negou acesso a outra conta. Dados temporários removidos ao final.

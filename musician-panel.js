@@ -72,33 +72,23 @@ async function musicianPanel(onlyFavorites){
 }
 window.addEventListener('storage',e=>{if(e.key?.startsWith(favoritePrefix)&&['','inicio','favoritos'].includes(query()[0]))render();});
 const playlistPrefix='louvor.repertorio.publico.v1.';
-function readPlaylist(id){
- try{const raw=localStorage.getItem(playlistPrefix+id);if(!raw)return null;const plan=JSON.parse(raw);return plan?.id===id&&typeof plan.title==='string'&&Array.isArray(plan.songs)?plan:null;}catch{return null;}
-}
-function personalPlaylists(){
- const plans=[];
- for(let i=0;i<localStorage.length;i++){
-  const key=localStorage.key(i);if(!key?.startsWith(playlistPrefix))continue;
-  const plan=readPlaylist(key.slice(playlistPrefix.length));if(plan)plans.push(plan);
- }
- return plans.sort((a,b)=>a.title.localeCompare(b.title,'pt-BR'));
-}
-async function changePlaylist(id,change){
- const write=()=>{const plan=readPlaylist(id);if(!plan)throw Error('Repertório indisponível.');change(plan);localStorage.setItem(playlistPrefix+id,JSON.stringify(plan));};
- if(navigator.locks)await navigator.locks.request(playlistPrefix+id,write);else write();
-}
+function readPlaylist(id){return setlistStore.read(id)}
+function personalPlaylists(){return setlistStore.list()}
+async function changePlaylist(id,change){return setlistStore.change(id,change)}
+async function savePlaylist(folder){return setlistStore.save(folder)}
+async function savePlaylistBatch(folders){return setlistStore.saveMany(folders)}
 function addPublicToPlaylist(song){
  const choices=personalPlaylists();
  const picker=choices.length?'<label>Repertório<select name="playlist"><option value="">Criar novo</option>'+choices.map(p=>opt(p.id,p.title,'')).join('')+'</select></label>':'';
  const el=form('Adicionar ao repertório',picker+field('Nome do novo repertório','title','','maxlength="150"'),async f=>{
-  const entry={id:song.id,title:song.title,artist:song.artist};
+  const entry={id:song.id,title:song.title,artist:song.artist,snapshot:setlistSnapshot(song),route:'publicada/'+song.id};
   if(f.playlist){
    await changePlaylist(f.playlist,p=>{if(p.songs.some(s=>s.id===song.id))throw Error('Esta música já está no repertório.');p.songs.push(entry);});
   }else{
    const title=requiredText(f.title,'o nome do repertório'),id=uid();
-   localStorage.setItem(playlistPrefix+id,JSON.stringify({id,title,songs:[entry]}));
+   await savePlaylist({id,title,songs:[entry]});
   }
-  dialog.close();notice('Música adicionada ao repertório deste aparelho.');
+  dialog.close();notice('Música adicionada à setlist.');
  },'Adicionar');
  if(el.elements.playlist)el.elements.playlist.onchange=()=>el.elements.title.closest('label').hidden=Boolean(el.elements.playlist.value);
 }

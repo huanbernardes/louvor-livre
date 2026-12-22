@@ -4,11 +4,7 @@ function setlistSnapshot(song){
  return {id:song.id,title:song.title,artist:song.artist||'',key:version?.key??song.key??'',chart:version?plain(version):song.chart||'',target:song.target||version?.key||song.key||'',capo:song.capo||0,versionName:song.version==='simple'?'Simplificada':song.versionName||'Principal',...(other?{alternative:{name:other[0]==='simple'?'Simplificada':'Principal',key:other[1].key,chart:plain(other[1])}}:song.alternative?{alternative:structuredClone(song.alternative)}:{}),tracks:structuredClone(song.tracks||[]),video:song.video||youtubeId(song.youtube||''),...(song.bpm?{bpm:song.bpm}:{})};
 }
 function setlistCopyFolders(songId){return personalPlaylists().filter(folder=>folder.songs.some(song=>song.id===songId))}
-function validateSetlistSnapshot(snapshot,id){
- const text=(value,max)=>typeof value==='string'&&value.length<=max,key=value=>typeof value==='string'&&/^(?:[A-G][#b]?m?)?$/.test(value);
- if(!snapshot||snapshot.id!==id||!text(snapshot.title,300)||!text(snapshot.artist,300)||!text(snapshot.chart,680000)||!key(snapshot.key)||!key(snapshot.target)||!Number.isInteger(snapshot.capo)||snapshot.capo<0||snapshot.capo>11||snapshot.alternative&&(!text(snapshot.alternative.chart,680000)||!key(snapshot.alternative.key))||snapshot.video&&!/^[\w-]{11}$/.test(snapshot.video)||!Array.isArray(snapshot.tracks)||snapshot.tracks.length>100||snapshot.tracks.some(track=>!text(track.name,300)||typeof track.hash!=='string'||!/^[\w-]{1,150}$/.test(track.hash)))throw Error('Cópia da cifra inválida na setlist.');
- return snapshot;
-}
+function validateSetlistSnapshot(snapshot,id){return validateAccountSnapshot(snapshot,id)}
 function mountSetlistCopyChoices(el,songId,{currentId}={}){
  const folders=setlistCopyFolders(songId);if(!folders.length)return ()=>[];
  const section=node('section','','setlistCopyChoices');section.append(node('h3','Atualizar cópias nas setlists?'),node('p',currentId?'Selecione as pastas que receberão esta edição.':'A cifra do acervo será salva. Escolha também quais pastas recebem a atualização; as demais mantêm a cópia atual.'));
@@ -25,6 +21,7 @@ async function loadSetlistSnapshot(entry){
  return setlistSnapshot((await cultRead('/church/home/song/'+encodeURIComponent(entry.id))).data);
 }
 async function openSetlistSong(folderId,songId){
+ if(bandSession&&!readPlaylist(folderId))await setlistStore.connect();
  const folder=readPlaylist(folderId),entry=folder?.songs.find(song=>song.id===songId);if(!entry){main.replaceChildren(node('p','Esta música não está nesta setlist.'));return}
  try{const snapshot=await loadSetlistSnapshot(entry);if(!entry.snapshot)await changePlaylist(folderId,next=>{const item=next.songs.find(song=>song.id===songId);if(item&&!item.snapshot)item.snapshot=structuredClone(snapshot)});
   mountSongScreen(snapshot,true,{scope:'setlist-'+folderId,back:{href:'#sequencia/'+folderId,label:'Voltar à setlist'},audioBase:'/api/band/church/home/audio/',editChart:displayed=>editSetlistSong(folderId,snapshot,displayed)});

@@ -52,7 +52,7 @@ function mountSongScreen(original, published = false, context = {}) {
   mountChord:mountReaderChord,
   mountAudio(element){const cleanup=mountReaderAudio(element,original,{scope,video,autoplay:true,tracks:published?original.tracks:[],audioBase:context.audioBase||catalogBase+'/audio/'});if(!published||context.churchToken==='home'&&original.tracks?.length)makeLink(element,'Abrir estúdio multitrack','#estudio/'+original.id);return cleanup},
   mountPractice(element){const anchor=node('div');element.append(anchor);mountPracticeTools(anchor,()=>displayed,original.bpm);return ()=>stopMusicPractice()},
-  addToSetlist(){addReaderToPlaylist(displayed,published,context)},
+  addToSetlist(){void addReaderToPlaylist(displayed,published,context).catch(error=>notice(error.message))},
   editChart:context.editChart?()=>context.editChart(displayed):context.churchToken==='home'?(canEditShared()?()=>openChurchEditor(original.id):null):!published&&(!bandSession||bandSession.role==='leader')?()=>editSong(music(original.id),displayed.version):null,
   pitch:idx,
   chromaticKeys:base=>sharp.map(key=>key+(base.endsWith('m')?'m':'')),

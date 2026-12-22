@@ -8,6 +8,8 @@ scripts.push(await readFile('cifralize-ui.js','utf8'));
 scripts.push(await readFile('reader-theory.js','utf8'),await readFile('reader-tools.js','utf8'),await readFile('playlist-folders.js','utf8'),await readFile('reader-zoom.js','utf8'),await readFile('reader-scroll.js','utf8'));
 scripts.push(await readFile('song-search.js','utf8'));
 scripts.push(await readFile('song-order.js','utf8'));
+scripts.push((await readFile('setlist-model.js','utf8')).replace(/\bexport /g,''));
+scripts.push(await readFile('setlist-store.js','utf8'));
 scripts.push(await readFile('search-page.js','utf8'),await readFile('account-page.js','utf8'),await readFile('setlist-copies.js','utf8'));
 scripts.push(await readFile('church-access.js','utf8'));
 scripts.push((await readFile('song-identity.js','utf8')).replace(/\bexport /g,''));

@@ -156,4 +156,17 @@ O adaptador `supabase-auth.js` usa `@supabase/supabase-js` no servidor, com sess
 
 A conta responsável existente é vinculada ao Auth no primeiro login com a senha atual, mantendo o ID, a banda e a liderança. O cadastro novo não pode reutilizar esse e-mail reservado. Contas novas recebem perfil de músico, isolado da administração; metadados enviados pelo usuário não concedem liderança. O servidor troca uma identidade verificada por seu cookie HttpOnly existente. Tokens de retorno são removidos da URL antes do processamento. A troca de senha revoga as sessões do app dessa conta.
 
-`GET /api/band/search-history` mostra as 30 músicas recentes abertas pela busca, sem identificadores de usuário. `POST` aceita somente IDs de músicas do acervo, com limite de frequência. O histórico é compartilhado no documento do Supabase. Setlists continuam neste navegador; cópias novas contêm a cifra e a afinação. Editar uma cópia permite selecionar as pastas afetadas; as demais preservam seu conteúdo. Exportar/importar setlists também leva essas cópias.
+`GET /api/band/search-history` mostra as 30 músicas recentes abertas pela busca, sem identificadores de usuário. `POST` aceita somente IDs de músicas do acervo, com limite de frequência. O histórico é compartilhado no documento do Supabase. Setlists autenticadas são sincronizadas por conta no Supabase; o navegador mantém uma cópia e uma fila de alterações para reconexão. Cópias novas contêm a cifra e a afinação. Editar uma cópia permite selecionar as pastas afetadas; as demais preservam seu conteúdo. Exportar/importar setlists também leva essas cópias.
+
+
+## Setlists sincronizadas por conta
+
+`GET /api/band/setlists` e `GET/PUT /api/band/setlists/:id` exigem a sessão da conta. Os registros ficam em `accountSetlists[user.id]` no documento privado já existente do Supabase, protegido pela mesma RLS que restringe o documento ao servidor. Nenhuma tabela, permissão pública ou nova chave é necessária. O servidor ignora qualquer pretensão de acessar outro proprietário e verifica o `accountId` esperado para evitar envio após troca de conta/cookie.
+
+Pastas, subpastas, ordem das músicas e snapshots de cifras (incluindo versões, tom e capo salvos) são preservados. A revisão por pasta impede sobrescrita silenciosa entre aparelhos. Um identificador de escrita permite retomar envio após perda da resposta sem duplicar a pasta. Conflitos preservam o rascunho local e oferecem guardá-lo como nova pasta, mantendo a versão da conta.
+
+O cache local é separado por conta. Pastas antigas deste navegador são copiadas para a primeira conta conectada que as importar automaticamente; os registros originais ficam preservados. Se o mesmo ID já existir na conta com outro conteúdo, a versão local recebe um novo ID e seus vínculos de subpastas são remapeados. Esses registros não são importados automaticamente para uma segunda conta no mesmo navegador.
+
+A atualização acontece no login, ao abrir Setlists, ao retornar à janela, ao reconectar e a cada 30 segundos nas telas de setlist visíveis. O botão Atualizar força a conferência imediata. O estado indica sincronização, pendência, falha ou conflito; alterações sem conexão permanecem no aparelho até o servidor confirmar. Limites por conta: 200 pastas, 2.000 referências de músicas e 10 MB. Arquivos de áudio locais não são enviados por esta sincronização; as cifras levam as referências de multitrack já compartilhadas no acervo.
+
+QA: instâncias isoladas do navegador, oito testes novos de sincronização com servidor real em memória e gravação/leitura no Supabase dedicado com duas contas temporárias, removidas ao final. Nenhuma cifra, repertório ou anotação real foi alterada nesses testes.

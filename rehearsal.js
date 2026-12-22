@@ -72,6 +72,7 @@ document.addEventListener('keydown', event => {
 storageReady.then(async()=>{
  await consumeAccountRedirect();
  await initializeBand();
+ void setlistStore.connect();
  globalThis.LouvorSongUI.initializeNavigation();
  render();
  if(storageWriteError)notice(storageWriteError);

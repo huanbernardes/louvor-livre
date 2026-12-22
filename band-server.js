@@ -14,6 +14,7 @@ import {recoveryRequest} from './recovery-history.js';
 import {createCifralizeImporter,cifralizeRequest} from './cifralize-server.js';
 import {assertUniqueSong} from './song-identity.js';
 import {searchHistoryRequest} from './search-history-server.js';
+import {accountSetlistRequest} from './setlist-server.js';
 import path from 'node:path';
 import {validate,validateAudioEdits} from './dist/server/validate.js';
 const scrypt=promisify(scryptCallback),token=()=>randomBytes(24).toString('hex');
@@ -92,6 +93,7 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
     if(!user||!timingSafeEqual(hash,Buffer.from(user.hash,'hex')))throw fail(401,'E-mail ou senha incorretos.');const sid=token();await saveSession(sid,user.id);return json(view(user,database.bands.find(b=>b.id===user.bandId)),200,{'set-cookie':cookie(sid,request)});
    }
    const {user,band,sid}=authenticate(request);
+   if(route==='/setlists'||route.startsWith('/setlists/'))return await accountSetlistRequest({route,method,body,database,transaction,json,user,url});
    if(route==='/session'&&method==='GET')return json(view(user,band));
    if(route==='/church-link'&&method==='POST'){
     leader(user,band);const data=await body();
