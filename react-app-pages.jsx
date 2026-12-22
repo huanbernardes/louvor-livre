@@ -59,6 +59,9 @@ function RequestCard({item,model}) {
  </article>;
 }
 function Home({model}) {
+ const [upcoming,setUpcoming]=useState(model.session?model.upcoming:[]);
+ const [loading,setLoading]=useState(!model.session),[error,setError]=useState(''),[retry,setRetry]=useState(0);
+ useEffect(()=>{if(model.session)return;let active=true;setLoading(true);setError('');model.loadUpcoming().then(plans=>{if(active)setUpcoming(plans)}).catch(error=>{if(active)setError(error.message)}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[retry]);
  const attention=model.needs.filter(item=>item.kind==='swap'||item.status==='pending');
  const tools=[['tuner','Afinador'],['tempo','Metrônomo'],['pad','Pad'],['microphone','Achar o tom']];
  return <>
@@ -74,15 +77,15 @@ function Home({model}) {
   </section>}
   {model.session?.online&&model.messages.length>0&&<a className="appConversationLink" href="#equipe"><Icon name="message"/><span><strong>Conversa da banda</strong><small>Abra as mensagens do ministério</small></span><Icon name="arrow"/></a>}
   <section className="appSection">
-   <div className="appSectionHead"><h2>Sua agenda</h2><div>{model.canEdit&&<button type="button" onClick={model.createPlan}><Icon name="plus"/>Marcar</button>}<a href="#cultos">Ver tudo</a></div></div>
-   <div className="appList">{model.upcoming.length?model.upcoming.slice(0,4).map(plan=><AgendaRow key={plan.id} plan={plan}/>):<Empty title="Sua próxima programação começa aqui" detail="Monte o repertório do próximo culto ou ensaio.">{model.canEdit&&<button type="button" className="appPrimary primary" onClick={model.createPlan}>Criar programação</button>}</Empty>}</div>
+   <div className="appSectionHead"><h2>{model.session?'Sua agenda':'Próximos encontros'}</h2><div>{model.session&&model.canEdit&&<button type="button" onClick={model.createPlan}><Icon name="plus"/>Marcar</button>}<a href="#cultos">Ver tudo</a></div></div>
+   {loading?<p role="status">Carregando os repertórios da igreja…</p>:error?<div className="appLoadError" role="alert"><p>{error}</p><button type="button" onClick={()=>setRetry(n=>n+1)}>Tentar novamente</button></div>:<div className="appList">{upcoming.length?upcoming.slice(0,4).map(plan=><AgendaRow key={plan.id} plan={plan}/>):<Empty title="Sua próxima programação começa aqui" detail="Monte o repertório do próximo culto ou ensaio.">{model.canEdit&&<button type="button" className="appPrimary primary" onClick={model.createPlan}>Criar programação</button>}</Empty>}</div>}
   </section>
   <section className="appSection">
    <div className="appSectionHead"><h2>Seus louvores</h2><a href="#louvores">Ver todos</a></div>
    <div className="appQuickLinks">
     <a href="#favoritos"><Icon name="heart"/><span><strong>Favoritos</strong><small>Músicas salvas neste aparelho</small></span><Icon name="arrow"/></a>
     <a href="#cultos"><Icon name="layers"/><span><strong>Repertórios e medleys</strong><small>Prepare a sequência do culto</small></span><Icon name="arrow"/></a>
-    <a href="#musicas"><Icon name="folder"/><span><strong>Minha biblioteca</strong><small>Cifras e áudios importados</small></span><Icon name="arrow"/></a>
+    <a href={model.session?'#musicas':'#setlists'}><Icon name="folder"/><span><strong>{model.session?'Minha biblioteca':'Minhas setlists'}</strong><small>{model.session?'Cifras e áudios importados':'Pastas e sequência das músicas'}</small></span><Icon name="arrow"/></a>
    </div>
   </section>
  </>;

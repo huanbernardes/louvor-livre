@@ -16,7 +16,7 @@ const songIcons = {
   back:'m14 5-7 7 7 7'
   ,erase:'m4 14 8-10 8 6-8 10H8Zm4-5 8 6M13 20h8', guitar:'m14 4 6 6m-4-8 6 6m-7-1-5 5c-5-2-9 4-6 7s9-1 7-6l5-5',
   pencil:'m4 16 11-11 4 4L8 20H4Zm9-9 4 4', degrees:'M17 6a8 8 0 1 0 0 12', folder:'M3 6h7l2 3h9v11H3Z',
-  connect:'M3 4h12v10H3Zm6 14h12V8m-9 13h6', moon:'M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10'
+  moon:'M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10'
 };
 function SongIcon({name}) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={songIcons[name]||songIcons.more}/></svg>;
@@ -48,7 +48,7 @@ function SongScreen({model}) {
   const [color,setColor]=useState(model.readerPreferences.color);
   const [instrument,setInstrument]=useState(model.readerPreferences.instrument||'keyboard');
   const [audioOpen,setAudioOpen]=useState(false);
-  const [stageOpen,setStageOpen]=useState(()=>new URL(location.href).searchParams.has('sala'));
+  const [scrollControls,setScrollControls]=useState(false);
   const [selectedChord,setSelectedChord]=useState('');
   const [scrolling,setScrolling]=useState(false);
   const [speed,setSpeed]=useState(model.readerPreferences.speed);
@@ -75,13 +75,7 @@ function SongScreen({model}) {
   useEffect(()=>{if(canRead&&score.current)return model.mountZoom(score.current,{getSize:()=>fontSizeRef.current,onStart:()=>setScrolling(false),onCommit:setFontSize})},[canRead]);
   useEffect(()=>{
     if(!scrolling||!canRead)return;
-    const timer=setInterval(()=>{
-      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2)setScrolling(false);
-      else window.scrollBy(0,speed);
-    },45);
-    const pause=()=>{if(document.hidden)setScrolling(false)};
-    document.addEventListener('visibilitychange',pause);
-    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',pause)};
+    return model.startScroll(speed,()=>setScrolling(false));
   },[scrolling,speed,canRead]);
   useEffect(()=>()=>{
     model.stopAudio();
@@ -142,11 +136,10 @@ function SongScreen({model}) {
         <button type="button" title="Escolher instrumento" aria-label="Escolher instrumento" onClick={()=>setPanel('instrument')}><SongIcon name="guitar"/></button>
         <button type="button" title="Metrônomo" aria-label="Metrônomo" onClick={()=>setPanel('practice')}><SongIcon name="click"/></button>
         <button type="button" title="Texto e cores" aria-label="Texto e cores" onClick={()=>setPanel('display')}><SongIcon name="display"/></button>
-        <button type="button" title={scrolling?'Pausar rolagem':'Rolagem automática'} aria-label={scrolling?'Pausar rolagem':'Rolagem automática'} aria-pressed={scrolling} disabled={!canRead} onClick={()=>setScrolling(value=>!value)}><SongIcon name={scrolling?'pause':'scroll'}/></button>
+        <button type="button" title={scrolling?'Pausar rolagem':'Rolagem automática'} aria-label={scrolling?'Pausar rolagem':'Rolagem automática'} aria-pressed={scrolling} disabled={!canRead} onClick={()=>{setScrollControls(true);setScrolling(value=>!value)}}><SongIcon name={scrolling?'pause':'scroll'}/></button>
         <button type="button" title="Tema claro ou escuro" aria-label="Tema claro ou escuro" onClick={model.toggleTheme}><SongIcon name="moon"/></button>
         <button type="button" title="Mais opções" aria-label="Mais opções" onClick={()=>setPanel('more')}><SongIcon name="more"/></button>
         <button type="button" className="readerPrimaryTool primary" title="Ouvir música" aria-label="Ouvir música" aria-pressed={audioOpen} disabled={model.performance} onClick={()=>setAudioOpen(value=>!value)}><SongIcon name="play"/></button>
-        <button type="button" title="Conectar músicos" aria-label="Conectar músicos" aria-pressed={stageOpen} onClick={()=>{if(stageOpen){const url=new URL(location.href);url.searchParams.delete('sala');history.replaceState(null,'',url.href)}setStageOpen(value=>!value)}}><SongIcon name="connect"/></button>
         <button type="button" title={favorite?'Remover dos favoritos':'Favoritar música'} aria-label={favorite?'Remover dos favoritos':'Favoritar música'} aria-pressed={favorite} onClick={()=>{const value=model.toggleFavorite();if(value!==null)setFavorite(value)}}><SongIcon name="heart"/></button>
         <button type="button" title="Editar cifra" aria-label="Editar cifra" disabled={!model.editChart} onClick={()=>{setScrolling(false);model.editChart()}}><SongIcon name="pencil"/></button>
         <button type="button" title="Exibir em graus" aria-label="Exibir em graus" disabled={!base} aria-pressed={degrees} onClick={()=>setDegrees(value=>!value)}><SongIcon name="degrees"/></button>
@@ -156,8 +149,12 @@ function SongScreen({model}) {
     </header>
     <Slot mount={model.mountNavigation}/>
     {model.rehearsalNote&&<p className="songReferenceMeta">{model.rehearsalNote}</p>}
+    {scrollControls&&<div className="readerScrollControls" role="group" aria-label="Controles de rolagem automática">
+      <label>Velocidade<select aria-label="Velocidade de rolagem" value={speed} onChange={event=>setSpeed(Number(event.target.value))}>{model.scrollSpeeds.map(value=><option key={value} value={value}>{value.toLocaleString('pt-BR')}x</option>)}</select></label>
+      <button type="button" aria-pressed={scrolling} onClick={()=>setScrolling(value=>!value)}>{scrolling?'Pausar':'Continuar'}</button>
+      <button type="button" aria-label="Fechar controles de rolagem" onClick={()=>{setScrolling(false);setScrollControls(false)}}>×</button>
+    </div>}
     {audioOpen&&<Slot className="readerAudioPanel" mount={model.mountAudio}/>}
-    {stageOpen&&<Slot className="readerStagePanel" mount={model.mountStage}/>}
     <section className="songReferenceReading" aria-label="Leitura da música">
       {canRead?<div id="score" className="songScore paper" ref={score} role="tabpanel"
         aria-label={lyrics?'Letra da música':'Cifra da música'} style={{'--chart-size':fontSize+'px'}}/>:
@@ -169,10 +166,9 @@ function SongScreen({model}) {
     <p className="songFeedback" role="status">{message}</p>
 
     {selectedChord&&<SongDialog key={selectedChord} className="readerChordModal" title={selectedChord} close={()=>setSelectedChord('')}><Slot key={selectedChord} mount={element=>model.mountChord(element,selectedChord,chart,{instrument,onInstrumentChange:setInstrument,onChooseChord:setSelectedChord,onChooseTone:()=>{setSelectedChord('');setPanel('tone')}})}/></SongDialog>}
-    {panel&&<SongDialog title={{tone:model.sharedTone?'Tom da equipe':'Escolher meu tom',capo:'Capotraste',display:'Exibir cifra',play:'Ouvir a música',practice:'Ferramentas de ensaio',stage:'Conectar banda',medley:'Adicionar ao medley',more:'Mais opções',instrument:'Instrumento dos acordes'}[panel]} close={()=>setPanel(null)}>
+    {panel&&<SongDialog title={{tone:model.sharedTone?'Tom da equipe':'Escolher meu tom',capo:'Capotraste',display:'Exibir cifra',play:'Ouvir a música',practice:'Ferramentas de ensaio',medley:'Adicionar ao medley',more:'Mais opções',instrument:'Instrumento dos acordes'}[panel]} close={()=>setPanel(null)}>
       {panel==='instrument'&&<div className="readerInstrumentChoices">{[['keyboard','Teclado'],['guitar','Violão / guitarra'],['cavaco','Cavaquinho']].map(([id,label])=><button key={id} type="button" aria-pressed={instrument===id} onClick={()=>{setInstrument(id);setPanel(null)}}>{label}</button>)}</div>}
       {panel==='practice' &&<Slot mount={model.mountPractice}/>}
-      {panel==='stage'&&<Slot mount={model.mountStage}/>}
       {panel==='tone'&&<>
         <div className="readerRememberedTone"><span>{model.sharedTone?'Tom da equipe':'Meu tom'}</span><strong>{currentTone!==original?currentTone:remembered||'Escolher tom'}</strong></div>
         <button type="button" disabled={!original||busy} onClick={()=>chooseTone(original)}>Restaurar tom original · {original||'a definir'}</button>
@@ -209,7 +205,7 @@ function SongScreen({model}) {
           <option value="blue">Azul</option><option value="green">Verde</option><option value="violet">Violeta</option><option value="amber">Âmbar</option>
         </select></label>
         <label>Velocidade de rolagem<select aria-label="Velocidade" value={speed} onChange={event=>setSpeed(Number(event.target.value))}>
-          <option value="1">Lenta</option><option value="2">Média</option><option value="3">Rápida</option>
+          {model.scrollSpeeds.map(value=><option key={value} value={value}>{value.toLocaleString('pt-BR')}x</option>)}
         </select></label>
         {sections.length>0&&<label>Ir para a parte<select value="" aria-label="Escolher parte da música" onChange={event=>{
           if(event.target.value==='')return;const index=Number(event.target.value);

@@ -2,11 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-import {readerStageRequest} from './reader-stage-server.js';
 import {createBandHandler} from './band-server.js';
-import {mkdtemp,rm} from 'node:fs/promises';
-import os from 'node:os';
-import path from 'node:path';
 const source=name=>readFileSync(new URL(name,import.meta.url),'utf8');
 const theory=vm.runInNewContext(source('chart.js')+source('reader-theory.js')+'\n({readerChord,readerDegree,readerHarmony,readerFingering,readerChordFormation,readerChordDescription,readerSubstitutions})');
 const plain=value=>JSON.parse(JSON.stringify(value));
@@ -51,22 +47,11 @@ test('setlist export/import preserves hierarchy and order, creates new IDs, and 
  assert.throws(()=>api.validatePlaylistPackage({format:'louvor-setlists-1',folders:[{id:'a',parentId:'b',title:'A',songs:[]},{id:'b',parentId:'a',title:'B',songs:[]}]}),/Hierarquia/);
  assert.throws(()=>api.validatePlaylistPackage({format:'louvor-setlists-1',folders:[{id:'a',title:'A',songs:[{id:'x',title:'X',route:'https://outside.test'}]}]}),/Referência/);
 });
-test('stage rooms give followers position without conductor access, persist cues and expire',async()=>{
- let database={readerRooms:[]};const now=1000;
- const call=async(route,method='GET',data,control)=>readerStageRequest({route,method,now,request:new Request('https://louvor.test/api/band'+route,{headers:control?{'x-reader-control':control}:{}}),body:async()=>data,database,transaction:async fn=>{const next=structuredClone(database),result=await fn(next);database=next;return result},json:(value,status=200)=>({value,status}),rateLimit:async()=>{}});
- const created=await call('/reader-stage','POST',{route:'musicas/test'});assert.equal(created.status,201);const room=created.value;
- const follower=await call('/reader-stage/'+room.id);assert.equal(follower.value.control,undefined);
- await assert.rejects(call('/reader-stage/'+room.id,'PATCH',{line:4}),e=>e.status===403);
- await call('/reader-stage/'+room.id,'PATCH',{line:4},room.control);assert.equal((await call('/reader-stage/'+room.id)).value.line,4);
- await assert.rejects(call('/reader-stage/'+room.id,'PATCH',{line:-1},room.control),e=>e.status===400);
- database.readerRooms[0].expires=999;await assert.rejects(call('/reader-stage/'+room.id),e=>e.status===404);
- await assert.rejects(call('/reader-stage','POST',{route:'https://outside.test'}),e=>e.status===400);
-});
-test('stage HTTP integration enforces same origin and retains positions after server restart',async t=>{
- const directory=await mkdtemp(path.join(os.tmpdir(),'louvor-stage-test-'));t.after(()=>rm(directory,{recursive:true,force:true}));let handler=await createBandHandler({directory});
- const call=(route,method='GET',body,control,origin='https://louvor.test')=>handler(new Request('https://louvor.test/api/band'+route,{method,headers:{origin,'content-type':'application/json',...(control?{'x-reader-control':control}:{})},body:body?JSON.stringify(body):undefined}));
- assert.equal((await call('/reader-stage','POST',{route:'musicas/test'},null,'https://other.test')).status,403);
- const created=await call('/reader-stage','POST',{route:'musicas/test'});assert.equal(created.status,201);const room=await created.json();
- assert.equal((await call('/reader-stage/'+room.id,'PATCH',{line:9},room.control)).status,200);
- handler=await createBandHandler({directory});const cue=await (await call('/reader-stage/'+room.id)).json();assert.equal(cue.line,9);assert.equal(cue.control,undefined);
+test('removed scroll rooms reject old links and writes without changing saved data',async()=>{
+ const database={format:1,users:[],bands:[],media:[],readerRooms:[{id:'a'.repeat(24),line:3}]},before=structuredClone(database);let writes=0;
+ const handler=await createBandHandler({storage:{load:async()=>database,transaction:async()=>{writes++;throw Error('unexpected write')}}});
+ for(const [route,method] of [['/reader-stage','POST'],['/reader-stage/'+'a'.repeat(24),'GET'],['/reader-stage/'+'a'.repeat(24),'PATCH']]){
+  const response=await handler(new Request('https://louvor.test/api/band'+route,{method,headers:{origin:'https://louvor.test'}}));assert.equal(response.status,410);
+ }
+ assert.equal(writes,0);assert.deepEqual(database,before);
 });

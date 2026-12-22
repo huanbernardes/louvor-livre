@@ -2,6 +2,12 @@
 
 Implementação baseada no pedido e nas imagens de 21/12/2026. O texto irônico foi interpretado como funcionalidades desejadas. A revisão após o primeiro deploy dá prioridade à organização visual e aos fluxos mostrados nos prints.
 
+## Navegação e rolagem
+
+- Início tem ferramentas de ensaio, próximos encontros compartilhados da igreja e atalhos. Louvores mantém a coleção de músicas. A agenda anônima consulta os repertórios compartilhados, sem substituir a biblioteca local.
+- A conexão de músicos para rolagem foi removida do leitor e do medley. Links antigos de sala retornam 410; dados salvos não são apagados.
+- Ao iniciar a rolagem automática aparece um controle fixo à vista com 0,5x, 1x, 1,5x, 2x, 2,5x, 3x, 3,5x, 4x, 4,5x e 5x. É possível trocar a velocidade, pausar, continuar ou fechar. A preferência fica salva neste aparelho.
+
 ## Revisão conforme os prints
 
 - No celular, ferramentas ficam ao lado do título, em quatro colunas; no tablet/PC, mantêm duas fileiras. A pinça com dois dedos sobre a cifra ajusta letra e acordes de 12 a 40 px, guarda o tamanho ao soltar e mantém a região tocada como referência. Um dedo continua rolando; a interface e o zoom geral do navegador ficam separados desse ajuste.
@@ -21,21 +27,20 @@ Implementação baseada no pedido e nas imagens de 21/12/2026. O texto irônico 
 - Transposição, capo, simplificação, favoritos, edição, velocidade de rolagem e ferramentas de ensaio existentes acessíveis pelo leitor. Tom original continua no painel aberto ao tocar no tom.
 - Player junto da cifra, referência do YouTube por música e arquivo de áudio local de até 150 MB guardado em IndexedDB. O estúdio continua disponível para multitracks e compartilhamento de áudio.
 - Minhas setlists em Repertórios: pastas, subpastas, busca, ordem das músicas e compartilhamento/importação de arquivo JSON, sem substituir pastas existentes.
-- Conectar banda: sala com link de acompanhamento, duração de 24 horas e posição persistida no servidor. O criador conduz; seguidores recebem a linha da mesma cifra, adaptada ao tamanho da tela.
 
 ## Como conferir
 
 1. Execute `npm start` em `site` e abra uma cifra. Confira os botões −/+, o tom, capo, Simplificada e Graus.
 2. Toque em um acorde e escolha Teclado, Violão/guitarra ou Cavaquinho. Confira o contexto abaixo do diagrama.
 3. Abra Exibir, altere cor/tamanho e recarregue. Abra Ouvir para anexar áudio; o arquivo local deve reaparecer ao reabrir o painel.
-4. Use + Setlist para adicionar músicas. Em Repertórios → Minhas pastas/setlists, crie subpastas, ordene e compartilhe o arquivo. Importe em outro navegador.
-5. Em Conectar banda, escolha Conduzir rolagem e passe o link aos demais músicos. Abra-o em outra aba ou aparelho com a mesma cifra disponível. Role a página do líder.
+4. Use o ícone de pasta para adicionar músicas a setlists. Em Repertórios → Minhas pastas/setlists, crie subpastas, ordene e compartilhe o arquivo. Importe em outro navegador.
+5. Ative Rolagem automática e escolha a velocidade no painel. Pause, continue e recarregue para conferir a preferência salva.
 
 ## Validação realizada
 
-- `npm test`: 254 testes aprovados, cobrindo também formação por intervalos, distinção entre grau e função, sugestões, separação das seções e pinça (rolagem com um dedo, limites, atualização durante o gesto, gravação ao soltar, cancelamento e bloqueio de toque acidental em acordes).
+- `npm test`: 258 testes aprovados, incluindo rotas distintas para Início/Louvores, agenda compartilhada sem substituir dados locais, velocidades fracionárias de rolagem, pausa, fim da leitura e remoção das salas sem escrita no banco. Formação de acordes, graus, sugestões, seções e pinça continuam cobertos.
 - Build aprovado e `git diff --check` sem erros de espaços.
-- Chrome com dados descartáveis e servidor separado em diretório temporário: posições e campo harmônico, graus, transposição C → C#, capo 2 com forma em B, criação de pastas/subpastas, preferências após recarga, arquivo WAV reproduzível e persistido, metrônomo encerrado ao fechar painel e sincronização entre duas abas.
+- Chrome com dados descartáveis e servidor separado em diretório temporário: posições e campo harmônico, graus, transposição C → C#, capo 2 com forma em B, pastas/subpastas, preferências após recarga, áudio reproduzível e persistido, metrônomo encerrado ao fechar painel, Início/Louvores distintos e velocidades de rolagem em controle visível durante a leitura.
 - Viewports de 320 e 393 px sem transbordamento lateral da página; cifra mantém sua área interna de rolagem. Temas claro e escuro inspecionados.
 - Cabeçalho lateral conferido em 320/393 px. Eventos de dois toques simulados no Chrome confirmaram 17 → 25,5 px, tamanho salvo e escala geral da página em 1. O gesto real no Safari/iPhone ainda requer teste físico.
 
@@ -45,8 +50,6 @@ Implementação baseada no pedido e nas imagens de 21/12/2026. O texto irônico 
 - A reprodução do YouTube mantém o player visível e pode conter anúncios do próprio YouTube. Arquivos de áudio permitem ouvir sem vídeo.
 - As pastas compartilhadas contêm referências, ordem e hierarquia. Cifras e áudios precisam estar disponíveis no acervo do destinatário; o JSON não distribui esses conteúdos nem sincroniza futuras edições das pastas.
 - Áudio anexado ao leitor fica neste navegador. Para distribuir à banda, use o estúdio existente.
-- Salas exigem servidor atualizado e internet. O link permite acompanhar; somente o criador possui a credencial de condução. A sala acompanha a cifra aberta, sem trocar automaticamente de música.
-- A sala transmite índices de linha: use o mesmo arranjo para todos os músicos. Edições diferentes da cifra podem produzir posições diferentes.
 - iPhone, iPad, Android e equipamentos de palco físicos ainda precisam de teste. Não foi acrescentado sistema de cobrança ou licença; permanece o modelo aberto do projeto.
 
-Arquivos principais: `react-song.jsx`, `song-screen.js`, `chart.js`, `reader-theory.js`, `reader-tools.js`, `reader-workbench.css`, `playlist-folders.js`, `reader-stage.js`, `reader-stage-server.js` e `reader-workbench.test.js`. A integração inclui `build.js`, `band-server.js`, `app.js`, `react-app-pages.jsx` e `shared-plans-ui.js`.
+Arquivos principais: `react-song.jsx`, `song-screen.js`, `chart.js`, `reader-theory.js`, `reader-tools.js`, `reader-workbench.css`, `playlist-folders.js`, `reader-scroll.js`, `reader-zoom.js`, `reader-workbench.test.js`, `reader-scroll.test.js` e `home-routes.test.js`. A integração inclui `build.js`, `band-server.js`, `app.js`, `react-app-pages.jsx` e `shared-plans-ui.js`.

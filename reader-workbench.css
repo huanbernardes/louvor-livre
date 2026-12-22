@@ -59,6 +59,11 @@
  html .songModal>header>button{min-width:36px;min-height:36px;padding:4px;border:0;background:transparent;box-shadow:none;font-size:25px;line-height:1}
  .songModal::backdrop{background:#14213a3d;backdrop-filter:blur(2px)}
  .readerInstrumentChoices{display:grid;gap:10px}
+ .readerScrollControls{position:sticky;top:8px;z-index:25;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 12px;margin:0 0 14px;max-width:420px;margin-inline:auto;background:var(--song-paper);border:1px solid var(--song-rule);border-radius:10px;box-shadow:0 3px 15px #091b3b15}
+ .readerScrollControls label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--song-muted)}
+ .readerScrollControls select{min-height:40px;min-width:76px;font-size:16px;border:1px solid var(--song-rule);border-radius:6px;background:var(--song-paper);color:var(--song-ink);padding:4px 8px}
+ html .songScreen .readerScrollControls button{min-height:40px;padding:6px 10px;font-size:12px;box-shadow:none}
+ html .songScreen .readerScrollControls button:last-child{padding:4px;min-width:32px;font-size:22px}
  .readerCapoChoices{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
  html .songModal .readerCapoChoices button{padding:6px;min-height:44px;font-size:13px}
  html .songModal .readerCapoChoices button[aria-pressed=true]{background:#174ff0;color:#fff;border-color:#174ff0}
@@ -112,12 +117,12 @@
  .readerHarmonyTip strong{display:block;font-size:11px;text-transform:uppercase;color:var(--song-accent);margin-bottom:6px}.readerHarmonyTip p{font-size:12px}
  .readerSubstitutions>div{display:flex;gap:8px;flex-wrap:wrap}.readerSubstitutions>p{font-size:11px;line-height:1.6;margin-top:10px}
  html .readerSubstitutions button{display:grid;gap:4px;padding:10px 16px;min-height:52px;box-shadow:none}.readerSubstitutions button small{font-size:10px;color:var(--song-muted)}
- .readerAudioPanel,.readerStagePanel{padding:16px;border:1px solid var(--song-rule);border-radius:12px;background:var(--song-paper);margin:0 0 16px;display:grid;gap:12px;min-width:0}
- .readerAudioPanel h3,.readerStagePanel h3{margin:0;font-size:15px}
- .readerAudioPanel label,.readerStagePanel label{display:grid;gap:6px;font-size:12px}
- .readerAudioPanel input,.readerStagePanel input{box-sizing:border-box;max-width:100%;width:100%;min-height:44px;font:inherit}
+ .readerAudioPanel{padding:16px;border:1px solid var(--song-rule);border-radius:12px;background:var(--song-paper);margin:0 0 16px;display:grid;gap:12px;min-width:0}
+ .readerAudioPanel h3 h3{margin:0;font-size:15px}
+ .readerAudioPanel label label{display:grid;gap:6px;font-size:12px}
+ .readerAudioPanel input input{box-sizing:border-box;max-width:100%;width:100%;min-height:44px;font:inherit}
  .readerAudioPanel audio{width:100%}
- .readerAudioPanel p,.readerStagePanel p{margin:0;font-size:12px}
+ .readerAudioPanel p p{margin:0;font-size:12px}
  .readerAudioBody{display:grid;gap:10px}.readerAudioBody:empty{display:none}
  .readerAudioSettings>summary{cursor:pointer;min-height:36px;font-size:12px;color:var(--song-accent)}
  .readerAudioSettings[open]{display:grid;gap:12px}.readerAudioSettings label{margin:8px 0}

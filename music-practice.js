@@ -204,39 +204,12 @@ function medleyPage(plan){
  function visibleRows(container){
   return [...container.querySelectorAll('.block:not([hidden]) .phrase')].filter(row=>!row.querySelector('.phrase')&&row.textContent.trim()&&row.getClientRects().length);
  }
- let follow=false,broadcast=false,pending=Promise.resolve(),lastCue='';
- function highlight(line,send=true){
+ function highlight(line){
   const rows=visibleRows(list);if(!rows.length)return;
   cursor=Math.max(0,Math.min(rows.length-1,line));const row=rows[cursor];
   list.querySelector('.liveLine')?.classList.remove('liveLine');row.classList.add('liveLine');row.scrollIntoView({block:'center'});
-  if(send&&broadcast){
-   const article=row.closest('article'),body={planId:plan.id,itemId:article.dataset.item,line:Number(row.dataset.line)};
-   pending=pending.then(()=>list.isConnected&&bandApi('/stage',{method:'POST',body})).catch(e=>notice(e.message));
-  }
  }
  prev.onclick=()=>highlight(cursor-1);next.onclick=()=>highlight(cursor+1);
- if(bandSession&&!bandSession.offline&&(bandSession.role==='leader'||plan.team.includes(bandSession.user.id))){
-  const leader=bandSession.role==='leader',live=node('button',leader?'Conduzir banda':'Acompanhar líder');tools.append(live);
-  live.setAttribute('aria-pressed','false');
-  live.onclick=()=>{
-   if(leader){broadcast=!broadcast;live.setAttribute('aria-pressed',String(broadcast));if(broadcast)highlight(Math.max(0,cursor));return}
-   follow=!follow;lastCue='';live.setAttribute('aria-pressed',String(follow));clearTimeout(bandTimer);
-   async function poll(){
-    if(!follow||!list.isConnected)return;
-    try{
-     const cue=await bandApi('/stage?planId='+encodeURIComponent(plan.id));
-     if(!follow||!list.isConnected)return;
-     if(cue&&lastCue!==JSON.stringify(cue)){
-      const article=[...list.children].find(a=>a.dataset.item===cue.itemId);
-      const rows=visibleRows(article||list),row=rows.find(r=>Number(r.dataset.line)>=cue.line)||rows.at(-1);
-      if(article&&row){highlight(visibleRows(list).indexOf(row),false);lastCue=JSON.stringify(cue)}
-     }
-    }catch(e){follow=false;live.setAttribute('aria-pressed','false');notice(e.message)}
-    if(follow&&list.isConnected)bandTimer=setTimeout(poll,1500);
-   }
-   if(follow)poll();
-  };
- }
  function drawSongs(){
  list.replaceChildren();cursor=-1;
 

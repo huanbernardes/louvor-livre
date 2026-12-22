@@ -5,7 +5,7 @@ function createAppPageModel(page, selectedPlan) {
  const snapshot = bandSnapshot;
  const today = nowDate();
  const clock = new Date().toTimeString().slice(0, 5);
- const upcoming = sortedPlans().filter(plan => plan.date + plan.time >= today + clock);
+ const upcoming = sortedPlans().filter(plan => plan.date + plan.time >= today + clock).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
  const mapped = {inicio:'home',visao:'home',louvores:'catalog',musicas:'library',favoritos:'favorites',cultos:selectedPlan?'plan':'plans',equipe:'team',ajustes:'settings'};
  const currentPage = mapped[page] || page;
  const scope = musicScope();
@@ -68,6 +68,11 @@ function createAppPageModel(page, selectedPlan) {
   messages:(snapshot?.messages||[]).filter(message=>message.scope===(selectedPlan?.id||'band')).slice(-30),
   filter:appPageFilters.get(currentPage)||{query:'',kind:'all'},
   saveFilter(value){appPageFilters.set(currentPage,value)},
+  async loadUpcoming(){
+   if(session)return model.upcoming;
+   const {data}=await cultRead('/open-plans');
+   return data.plans.filter(plan=>plan.date+plan.time>=today+clock).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(plan=>({...plan,dateLabel:date(plan)}));
+  },
   async loadCatalog() {
    const published = await catalogApi('');
    const ids = new Set(published.map(song=>song.id));
@@ -110,7 +115,7 @@ function createAppPageModel(page, selectedPlan) {
    const close=()=>{stopMusicPractice();dialog.removeEventListener('close',close)};
    dialog.addEventListener('close',close);
   },
-  createPlan(){editPlan()},
+  async createPlan(){if(session){editPlan();return}try{const {data}=await cultRead('/open-plans');openSharedPlanEditor(null,data.songs)}catch(error){notice(error.message)}},
   createMedley(){
    form('Criar medley',field('Nome do medley','title','','required maxlength="150"')+
     field('Data do encontro','date',today,'type="date" required')+
