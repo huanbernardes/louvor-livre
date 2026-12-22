@@ -168,9 +168,9 @@ function Plan({model}) {
   <section className="appSection">
    <div className="appSectionHead"><h2>Ordem das músicas</h2><span>{plan.songs.length}</span></div>
    <ol className="appPlanSongs">{plan.songs.map((item,index)=><li key={item.id}>
-    <span className="appOrder">{index+1}</span><div className="appPlanSongContent"><a href={item.href}><strong>{item.title}</strong></a><p>{item.note||item.artist||'Artista não informado'}</p><small>Tom {item.key||'a definir'}</small>
+    {model.canEdit&&<Slot className="songOrderSlot" mount={host=>model.mountOrderHandle(host,index,item.title)}/>}<span className="appOrder">{index+1}</span><div className="appPlanSongContent"><a href={item.href}><strong>{item.title}</strong></a><p>{item.note||item.artist||'Artista não informado'}</p><small>Tom {item.key||'a definir'}</small>
      <div className="appPlanSongActions"><a href={item.audioHref}>Multitrack</a><AsyncAction run={()=>model.markRehearsed(item)} aria-pressed={item.rehearsed} disabled={!plan.preparation.canMark}>{item.rehearsed?'Ensaiei':'Marcar como ensaiada'}</AsyncAction>
-      {model.canEdit&&<><button type="button" data-act={'item/'+item.id}>Ajustar</button>{index>0&&<button type="button" data-act={'up/'+item.id} aria-label={'Subir '+item.title}>Subir</button>}{index<plan.songs.length-1&&<button type="button" data-act={'down/'+item.id} aria-label={'Descer '+item.title}>Descer</button>}</>}
+      {model.canEdit&&<><button type="button" data-act={'item/'+item.id}>Ajustar</button></>}
      </div>
     </div>
    </li>)}</ol>

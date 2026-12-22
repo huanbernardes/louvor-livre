@@ -68,6 +68,7 @@ function createAppPageModel(page, selectedPlan) {
   messages:(snapshot?.messages||[]).filter(message=>message.scope===(selectedPlan?.id||'band')).slice(-30),
   filter:appPageFilters.get(currentPage)||{query:'',kind:'all'},
   saveFilter(value){appPageFilters.set(currentPage,value)},
+  mountOrderHandle(host,index,title){if(!model.canEdit||!selectedPlan)return;const row=host.closest('li'),list=row.parentElement,handle=songOrderHandle(list,row,index,title,async(from,to)=>{await finish(next=>{const plan=next.plans.find(p=>p.id===selectedPlan.id);if(!plan)throw Error('Repertório indisponível.');moveSongEntry(plan.items,from,to)})});host.append(handle);return()=>handle.remove()},
   async loadUpcoming(){
    if(session)return model.upcoming;
    const {data}=await cultRead('/open-plans');

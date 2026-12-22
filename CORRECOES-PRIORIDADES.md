@@ -15,3 +15,13 @@ Escopo aprovado: P0–P2 da lista de 21/12/2026, mais busca ao adicionar e edita
 Validação: suíte automatizada completa; navegador isolado com 1.000 músicas descartáveis; pesquisa por artista, título sem acentos e letra; seleção e ordem de repertório; favoritas; tom/forma/capo ao reabrir; última linha acima da navegação em 393 e 1440 px. Dados reais não foram alterados pelos testes.
 
 Teste físico de pinça no iPhone/iPad e áudio no palco continuam dependentes do aparelho. As funções P3 não foram incluídas.
+
+## Ajustes dos prints de 22/12
+
+Player de repertório reduzido a uma faixa de 64 px (antes ~202 px em 393 px), com tocar/pausar, anterior/próxima, tempo, progresso, mixagem e recolher/reabrir. Conferência de materiais recolhida por padrão e linhas de música mais simples.
+
+Alças com seis pontos para arrastar a ordem, com alternativa de teclado pelas setas, em repertórios, no editor compartilhado e em setlists locais. As ocorrências repetidas mantêm IDs, tom e anotações.
+
+Adicionar música oferece pesquisa por título/artista e botões por resultado consultando o acervo existente, nos repertórios e nas pastas pessoais. O botão também aparece na consulta pública e solicita a conta responsável para modificar um repertório compartilhado.
+
+Validação: 266 testes; testes de navegador com dados descartáveis para adicionar e salvar, buscar sem acentos/por artista, reordenar por arraste e teclado, reabrir a ordem e recolher o player. Layout conferido em 320, 393 e 1440 px; a última linha da cifra permanece acima do player.
