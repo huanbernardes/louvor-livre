@@ -25,3 +25,14 @@ Alças com seis pontos para arrastar a ordem, com alternativa de teclado pelas s
 Adicionar música oferece pesquisa por título/artista e botões por resultado consultando o acervo existente, nos repertórios e nas pastas pessoais. O botão também aparece na consulta pública e solicita a conta responsável para modificar um repertório compartilhado.
 
 Validação: 266 testes; testes de navegador com dados descartáveis para adicionar e salvar, buscar sem acentos/por artista, reordenar por arraste e teclado, reabrir a ordem e recolher o player. Layout conferido em 320, 393 e 1440 px; a última linha da cifra permanece acima do player.
+
+
+## Navegação, busca, conta e cópias de cifras
+
+Barra aprovada com seis destinos: Início, Setlists, Buscar, Repertórios, Multitracks e Conta. Buscar recebe destaque; Louvores permanece como endereço antigo que abre a busca. Preferências continuam acessíveis pela Conta/menu. Painel de conferência de materiais removido.
+
+Busca por título, artista e letra no acervo, com histórico público de músicas abertas pela busca. Não inclui identificação de quem pesquisou. Conta permite login comum, login de administrador, cadastro com confirmação por e-mail e recuperação. O administrador é o responsável já cadastrado; cadastro público não promove ninguém.
+
+Cifras salvas em setlists passam a ter cópias independentes. Ao editar, escolha as pastas que receberão a alteração. Cópias antigas sem snapshot são preservadas antes de uma edição do acervo neste navegador, ou materializadas quando abertas. Edições passadas que não tenham sido copiadas não podem ser reconstruídas retroativamente. Exportação/importação conserva os snapshots.
+
+Validação: 270 testes; duas sessões isoladas confirmaram histórico compartilhado; conta comum sem permissão de administração e conta responsável com liderança preservada; duas pastas com edição aplicada só à selecionada e fonte inalterada. SDK Supabase testado no projeto real usando usuário temporário, removido ao final; migração por senha atual, confirmação de conta e recuperação de senha verificadas sem envio de e-mail de teste. Layout conferido em 320/393/1024 px. Configuração de URLs concluída pelo responsável e verificada no provedor.

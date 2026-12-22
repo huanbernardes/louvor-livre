@@ -1,5 +1,5 @@
 function mountSongScreen(original, published = false, context = {}) {
- const scope=context.churchToken?'igreja-'+context.churchToken:published?'publica':musicScope();
+ const scope=context.scope|| (context.churchToken?'igreja-'+context.churchToken:published?'publica':musicScope());
  const arrangements=published?{
   principal:{key:original.key||'',pre:encodeChart(original.chart||'')},
   ...(original.alternative?{alternativa:{key:original.alternative.key||'',pre:encodeChart(original.alternative.chart||'')}}:{})
@@ -52,8 +52,8 @@ function mountSongScreen(original, published = false, context = {}) {
   mountChord:mountReaderChord,
   mountAudio(element){const cleanup=mountReaderAudio(element,original,{scope,video,autoplay:true,tracks:published?original.tracks:[],audioBase:context.audioBase||catalogBase+'/audio/'});if(!published||context.churchToken==='home'&&original.tracks?.length)makeLink(element,'Abrir estúdio multitrack','#estudio/'+original.id);return cleanup},
   mountPractice(element){const anchor=node('div');element.append(anchor);mountPracticeTools(anchor,()=>displayed,original.bpm);return ()=>stopMusicPractice()},
-  addToSetlist(){addReaderToPlaylist(original,published,context)},
-  editChart:context.churchToken==='home'?(canEditShared()?()=>openChurchEditor(original.id):null):!published&&(!bandSession||bandSession.role==='leader')?()=>editSong(music(original.id),displayed.version):null,
+  addToSetlist(){addReaderToPlaylist(displayed,published,context)},
+  editChart:context.editChart?()=>context.editChart(displayed):context.churchToken==='home'?(canEditShared()?()=>openChurchEditor(original.id):null):!published&&(!bandSession||bandSession.role==='leader')?()=>editSong(music(original.id),displayed.version):null,
   pitch:idx,
   chromaticKeys:base=>sharp.map(key=>key+(base.endsWith('m')?'m':'')),
   noteName(key){const match=/^([A-G])([#b]?)(m?)$/.exec(key||'');if(!match)return '';const names={C:'Dó',D:'Ré',E:'Mi',F:'Fá',G:'Sol',A:'Lá',B:'Si'};return names[match[1]]+(match[2]==='#'?' sustenido':match[2]==='b'?' bemol':'')+(match[3]?' menor':'')},

@@ -3,7 +3,7 @@ Object.assign(paths,{heart:'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.
 function icon(k){return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]||paths.music}"/></svg>`}
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
 const main=$('content'),dialog=$('dialog'),body=$('dialogBody');
-const labels={inicio:'Início',louvores:'Louvores',ajustes:'Ajustes',favoritos:'Meus favoritos',visao:'Visão geral',musicas:'Músicas',cultos:'Repertório',estudio:'Estúdio',equipe:'Equipe',aprender:'Aprender',livros:'E-books',imprimir:'Imprimir',ajuda:'Ajuda'};
+const labels={buscar:'Buscar',conta:'Conta',inicio:'Início',louvores:'Louvores',ajustes:'Ajustes',favoritos:'Meus favoritos',visao:'Visão geral',musicas:'Músicas',cultos:'Repertório',estudio:'Estúdio',equipe:'Equipe',aprender:'Aprender',livros:'E-books',imprimir:'Imprimir',ajuda:'Ajuda'};
 const btn=(label,action,style='',ic='')=>`<button type="button" data-act="${esc(action)}" class="${style}">${ic?icon(ic):''}${esc(label)}</button>`;
 const link=(text,url,cls='')=>`<a class="${cls}" href="#${url}">${esc(text)}</a>`;
 const opt=(v,label,sel)=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(label)}</option>`;
@@ -116,9 +116,12 @@ function render(){
  document.body.classList.remove('stage');document.querySelectorAll('nav a').forEach(a=>{const on=a.hash==='#'+active;a.classList.toggle('active',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
  $('crumb').textContent=labels[active]+(typeof bandSession!=='undefined'&&bandSession?' · '+bandSession.band.name:'');document.title=(s?.title||p?.title||labels[active])+' · Louvor Livre';
  if(['','inicio','visao'].includes(page))reactAppPage(page||'inicio',p);
- else if(!bandSession&&['louvores','musicas'].includes(page))churchPage('home',page==='musicas'?id:undefined,{fallback:()=>s&&page==='musicas'?mountSongScreen(s):reactAppPage(page,p)});
- else if(page==='favoritos'&&!bandSession)churchPage('home',undefined,{favorites:true});
- else if(page==='cultos'&&!bandSession)sharedPlansPage(id,query()[2]==='musica'?query()[3]:undefined);
+ else if(page==='buscar'||page==='louvores')searchPage();
+ else if(page==='conta')accountPage();
+ else if(page==='setlist-song')openSetlistSong(id,index);
+ else if((!bandSession||bandSession.role==='member')&&['louvores','musicas'].includes(page))churchPage('home',page==='musicas'?id:undefined,{fallback:()=>s&&page==='musicas'?mountSongScreen(s):reactAppPage(page,p)});
+ else if(page==='favoritos'&&(!bandSession||bandSession.role==='member'))churchPage('home',undefined,{favorites:true});
+ else if(page==='cultos'&&(!bandSession||bandSession.role==='member'))sharedPlansPage(id,query()[2]==='musica'?query()[3]:undefined);
  else if(['medley','montar-medley'].includes(page))reactMedleyPage(p);
  else if(page==='medley-palco'&&p)legacyReactPage(()=>medleyPage(p));
  else if(page==='sequencia'||page==='setlists')legacyReactPage(()=>playlistFoldersPage(id));
@@ -127,8 +130,8 @@ function render(){
  else if(page==='palco'&&(s||p?.items.length))stagePage(s,p,Number(index)||0);
  else if(active==='musicas'&&s)mountSongScreen(s);
  else if(['inicio','visao','louvores','musicas','favoritos','cultos','equipe','ajustes'].includes(active))reactAppPage(active,p);
- else if(active==='estudio'&&!bandSession&&!id)churchPage('home',undefined,{filter:'audio',fallback:()=>legacyReactPage(()=>studioPage(db.songs[0]))});
- else if(active==='estudio'&&!bandSession&&id)sharedStudioPage(id,s,{planId:query()[2],itemId:query()[3]});
+ else if(active==='estudio'&&(!bandSession||bandSession.role==='member')&&!id)churchPage('home',undefined,{filter:'audio',fallback:()=>legacyReactPage(()=>studioPage(db.songs[0]))});
+ else if(active==='estudio'&&(!bandSession||bandSession.role==='member')&&id)sharedStudioPage(id,s,{planId:query()[2],itemId:query()[3]});
  else if(active==='estudio')legacyReactPage(()=>studioPage(s||db.songs[0]));
  else if(active==='imprimir')openPrintStudio();
  else if(active==='ajuda')legacyReactPage(()=>helpPage());

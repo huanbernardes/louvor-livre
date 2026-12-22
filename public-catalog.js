@@ -171,12 +171,15 @@ async function openChurchEditor(id,options={}){
     const catalog=await sharedList('/church/home'),duplicate=duplicateSong(catalog.data.songs,{id:copy?null:existing?.id,title:values.title,artist:values.artist},copy?null:existing?.id);
     if(duplicate){el.querySelector('.churchDuplicateChoice')?.remove();const choice=node('section','','churchDuplicateChoice'),open=node('button','Editar / mesclar com a existente');open.type='button';choice.append(node('p','Já existe: '+duplicate.title+' · '+duplicate.artist),node('small','Reúna as versões na música existente em vez de duplicar o cadastro.'),open);open.onclick=()=>openChurchEditor(duplicate.id,{mergeDraft:{...values}});el.querySelector('.formfoot').before(choice);throw Error('Música já cadastrada. Revise a existente ou diferencie o título / artista.');}
     const copyVersions=copy?{...existing.versions,[values.version]:{key:values.key,chart:values.chart}}:undefined;
+    if(existing)await preserveSetlistCopies(setlistSnapshot(cultSongSync.reader(existing)));const selectedCopies=copyChoices();
     const result=await cultSongSync.queue(copy?null:existing,{...values,capo:Number(values.capo),...(copy?{copyVersions,target:existing.target}:{} )});
+    if(existing&&!copy){const editor=structuredClone(existing);Object.assign(editor,{title:values.title,artist:values.artist,capo:Number(values.capo)});editor.versions[values.version]={key:values.key,chart:values.chart};await updateSetlistCopies(setlistSnapshot(cultSongSync.reader(editor)),selectedCopies);}
     if(!el.isConnected||!dialog.open)return;
     if(options.onSaved){dialog.close();await options.onSaved(result);return;}
     invalidateSharedLists();dialog.close();location.hash='musicas/'+result.id;render();notice('Música e cifra salvas no aparelho. Acompanhe a sincronização no botão de ajustes.');
    }finally{saving=false;}
   }
+  const copyChoices=mountSetlistCopyChoices(el,existing?.id);
   if(existing)el.querySelector('#saveSongCopy').onclick=async()=>{if(!el.reportValidity())return;try{await save(Object.fromEntries(new FormData(el)),true)}catch(error){el.querySelector('#formError').textContent=error.message;}};
   el.classList.add('churchEditor');el.elements.chart.wrap='off';el.elements.chart.spellcheck=false;el.elements.chart.setAttribute('autocapitalize','off');el.elements.chart.setAttribute('autocorrect','off');let editingVersion=version;
   if(options.mergeDraft){const note=node('section','','churchDuplicateChoice'),apply=node('button','Usar nova cifra na versão selecionada');apply.type='button';note.append(node('p','Mesclar na música existente'),node('small','Confira a versão antes de salvar. O texto anterior fica no histórico; as demais versões e áudios são preservados.'),apply);apply.onclick=()=>{el.elements.chart.value=options.mergeDraft.chart;el.elements.key.value=options.mergeDraft.key;el.elements.capo.value=options.mergeDraft.capo;notice('Cifra preparada. Confira e salve explicitamente para concluir a mesclagem.')};el.elements.chart.closest('label').before(note);}

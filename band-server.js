@@ -13,15 +13,17 @@ import {cultSyncRequest} from './cult-sync-server.js';
 import {recoveryRequest} from './recovery-history.js';
 import {createCifralizeImporter,cifralizeRequest} from './cifralize-server.js';
 import {assertUniqueSong} from './song-identity.js';
+import {searchHistoryRequest} from './search-history-server.js';
 import path from 'node:path';
 import {validate,validateAudioEdits} from './dist/server/validate.js';
 const scrypt=promisify(scryptCallback),token=()=>randomBytes(24).toString('hex');
 const fail=(status,message)=>Object.assign(Error(message),{status});
 function text(value,max,required=true){if(typeof value!=='string'||value.length>max||(required&&!value.trim()))throw fail(400,'Confira os campos informados.');return value.trim()}
+function passwordValue(value){text(value,200);return value}
 const empty=()=>({format:3,songs:[],plans:[],people:[]});
 function rehearsalSignature(state,planId,itemId){const plan=state.plans.find(p=>p.id===planId),item=plan?.items.find(i=>i.id===itemId),song=state.songs.find(s=>s.id===item?.songId);return song?createHash('sha256').update(JSON.stringify([item.songId,item.version,item.key,song.versions[item.version],song.studio])).digest('hex'):null}
 function currentRehearsals(band){return (band.rehearsals||[]).filter(r=>band.state.plans.find(p=>p.id===r.planId)?.team.includes(r.userId)&&r.signature===rehearsalSignature(band.state,r.planId,r.itemId)).map(({signature,...r})=>r)}
-export async function createBandHandler({directory=path.resolve('.data'),storage=null,ownerKey=process.env.LOUVOR_PUBLISH_KEY,allowLocalCifralize=false,cifralize=createCifralizeImporter()}={}){
+export async function createBandHandler({directory=path.resolve('.data'),storage=null,authProvider=null,ownerKey=process.env.LOUVOR_PUBLISH_KEY,allowLocalCifralize=false,cifralize=createCifralizeImporter()}={}){
  const filename=path.join(directory,'database.json');if(!storage)await mkdir(path.join(directory,'audio'),{recursive:true});
  let database;if(storage)database=await storage.load();else try{database=JSON.parse(await readFile(filename,'utf8'));if(database.format!==1||!Array.isArray(database.users)||!Array.isArray(database.bands)||!Array.isArray(database.media))throw Error('Banco inválido.')}catch(e){if(e.code!=='ENOENT')throw e;database={format:1,users:[],bands:[],media:[]}}
  const sessions=new Map(),attempts=new Map();let queue=Promise.resolve();
@@ -41,6 +43,22 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
    if(method!=='GET'&&request.headers.get('origin')!==url.origin)throw fail(403,'Origem não permitida.');
    if(['POST','PUT','PATCH'].includes(method)&&Number(request.headers.get('content-length')||0)>160*1024*1024)throw fail(413,'Arquivo grande demais.');
    const body=async()=>{const raw=await request.text();if(Buffer.byteLength(raw)>16000000)throw fail(413,'Dados grandes demais.');try{return JSON.parse(raw)}catch{throw fail(400,'JSON inválido.')}};
+   if(route==='/search-history')return await searchHistoryRequest({method,body,database,transaction,json,rateLimit,request});
+   if(route==='/account/provider'&&method==='GET')return json({supabase:Boolean(authProvider)});
+   async function providerSession(identity){
+    if(!identity?.id||!identity.email||!identity.email_confirmed_at)throw fail(401,'Confirme seu e-mail antes de entrar.');
+    const profile=await transaction(next=>{let user=next.users.find(u=>u.authUserId===identity.id);if(!user){const email=identity.email.toLowerCase();user=next.users.find(u=>u.email===email&&!u.authUserId);if(user)user.authUserId=identity.id;else{const id=randomUUID(),bandId=randomUUID(),name=String(identity.user_metadata?.name||email.split('@')[0]).slice(0,160);user={id,email,name,bandId,authUserId:identity.id};next.users.push(user);next.bands.push({id:bandId,name:'Minha conta',leader:null,invite:null,state:empty(),revision:0,messages:[],responses:[],availability:[]})}}return {userId:user.id,value:view(user,next.bands.find(b=>b.id===user.bandId))}});
+    const sid=token();await saveSession(sid,profile.userId);return json(profile.value,200,{'set-cookie':cookie(sid,request)});
+   }
+   if(route.startsWith('/account/')&&method==='POST'){
+    if(!authProvider)throw fail(503,'O acesso pelo Supabase ainda não está configurado.');
+    await rateLimit('account:'+request.headers.get('x-client-ip'));const data=await body();
+    if(route==='/account/signup'){const email=text(data.email,250).toLowerCase(),password=passwordValue(data.password),name=text(data.name,160);if(!/^\S+@\S+\.\S+$/.test(email)||password.length<10)throw fail(400,'Informe e-mail válido e senha com pelo menos 10 caracteres.');if(database.users.some(user=>user.email===email))throw fail(409,'Este e-mail já tem uma conta. Entre com sua senha atual.');const result=await authProvider.signup(email,password,name,url.origin);return result.session?await providerSession(result.user):json({confirmationRequired:true,message:'Confira seu e-mail para confirmar a conta. Depois, entre com sua senha.'},201)}
+    if(route==='/account/recover'){await authProvider.recover(text(data.email,250).toLowerCase(),url.origin);return json({message:'Se o e-mail estiver cadastrado, você receberá as instruções de recuperação.'})}
+    if(route==='/account/exchange')return await providerSession(await authProvider.user(text(data.accessToken,10000)));
+    if(route==='/account/password'){const password=passwordValue(data.password);if(password.length<10)throw fail(400,'Use pelo menos 10 caracteres.');const identity=await authProvider.password(text(data.accessToken,10000),password);await transaction(next=>{const user=next.users.find(u=>u.authUserId===identity.id);if(user)for(const [key,session] of Object.entries(next.sessions||{}))if(session.userId===user.id)delete next.sessions[key]});return json({message:'Senha atualizada. Entre com sua nova senha.'})}
+    throw fail(404,'Recurso indisponível.');
+   }
    const sharedWrite=!['GET','HEAD'].includes(method)&&/^\/(?:open-songs|open-plans|open-song-sync|open-plan-sync|open-sync|open-history|open-import)(?:\/|$)/.test(route);
    if(sharedWrite){const access=authenticate(request);if(access.band.id!==database.churchHomeBandId||access.band.leader!==access.user.id)throw fail(403,'Somente o responsável pelo acervo pode publicar alterações.');}
    if(route.startsWith('/church/'))return await churchRequest({route,request,database,storage,directory});
@@ -69,6 +87,7 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
     });const sid=token();await saveSession(sid,userId);return json(result,201,{'set-cookie':cookie(sid,request)});
    }
    if(route==='/login'&&method==='POST'){
+    if(authProvider){const data=await body(),email=text(data.email,250).toLowerCase(),password=passwordValue(data.password);await rateLimit('login:'+request.headers.get('x-client-ip'));const legacy=database.users.find(u=>u.email===email&&!u.authUserId&&u.hash&&u.salt),identity=await authProvider.login(email,password,legacy?async()=>timingSafeEqual(await scrypt(password,legacy.salt,64),Buffer.from(legacy.hash,'hex')):null);return await providerSession(identity)}
     const data=await body(),email=text(data.email,250).toLowerCase();await rateLimit('login:'+request.headers.get('x-client-ip'));const user=database.users.find(u=>u.email===email),hash=await scrypt(text(data.password,200),user?.salt||'missing-user-dummy-salt',64);
     if(!user||!timingSafeEqual(hash,Buffer.from(user.hash,'hex')))throw fail(401,'E-mail ou senha incorretos.');const sid=token();await saveSession(sid,user.id);return json(view(user,database.bands.find(b=>b.id===user.bandId)),200,{'set-cookie':cookie(sid,request)});
    }

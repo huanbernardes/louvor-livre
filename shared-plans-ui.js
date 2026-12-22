@@ -14,7 +14,7 @@ async function sharedPlansPage(id,itemId){
   if(access.offline){const info=node('p','Sem conexão agora. Exibindo a última versão guardada neste aparelho. Reconecte ao Wi-Fi para atualizar o repertório e carregar os áudios.','offlineBanner');info.setAttribute('role','status');owner.prepend(info);}
   if(selected){
    const actions=node('div','','sharedPlanMainActions'),addSong=node('button','+ Adicionar música','primary');addSong.type='button';addSong.onclick=()=>openSharedPlanEditor(selected,data.songs,{focusSearch:true});actions.append(addSong);body.append(actions);
-   const preparation=mountPlanMaterials(body,selected,()=>sharedPlansPage(id));
+
    const print=node('a','Preparar impressão','button sharedPlanStart');print.href='#imprimir/'+selected.id;if(!access.offline&&!selected.localEditToken)body.append(print);
    const history=node('button','Histórico e restaurar','sharedPlanStart');history.type='button';history.onclick=()=>openSharedHistory('plans',selected.id);history.hidden=!canEditShared();history.disabled=access.offline||Boolean(selected.localEditToken);body.append(history);
    const first=selected.items[0];
@@ -33,7 +33,7 @@ async function sharedPlansPage(id,itemId){
      action.href=link.href;
      entry.append(action);checks.append(entry);
     }
-    row.append(checks);list.append(row);songOrderHandle(list,row,index,item.title,async(from,to)=>{if(!requestSharedEditor())return;const items=selected.items.map(item=>({id:item.id,songId:item.songId}));if(!moveSongEntry(items,from,to))return;await cultPlanSync.queue(selected,{...selected,items},data.songs);invalidateSharedLists();await sharedPlansPage(id)});preparation.rows.push({row,complete:item.materials.complete});
+    row.append(checks);list.append(row);songOrderHandle(list,row,index,item.title,async(from,to)=>{if(!requestSharedEditor())return;const items=selected.items.map(item=>({id:item.id,songId:item.songId}));if(!moveSongEntry(items,from,to))return;await cultPlanSync.queue(selected,{...selected,items},data.songs);invalidateSharedLists();await sharedPlansPage(id)});
    }
    if(!selected.items.length)body.append(node('p',canEditShared()?'Este repertório está vazio. Toque em Editar repertório para escolher as músicas.':'Este repertório ainda não tem músicas. Peça ao responsável para organizar a sequência.','churchEmpty'));
   }else{
@@ -50,23 +50,6 @@ async function sharedPlansPage(id,itemId){
   }
   document.title=(selected?.title||'Repertórios')+' · Louvor Livre';
  }catch(error){if(owner.isConnected)owner.replaceChildren(node('h1','Repertórios'),node('p',error.message));}
-}
-
-function mountPlanMaterials(body,plan,refresh){
- const total=plan.items.length,complete=plan.items.filter(item=>item.materials.complete).length,panel=node('details','','planMaterials');
- const disclosure=node('summary','Materiais · '+complete+' de '+total+' completas');panel.append(disclosure);panel.setAttribute('aria-label','Conferir materiais do repertório');
- const header=node('div','','planMaterialsHeader'),identity=node('div');identity.append(node('span','ANTES DE TOCAR','churchEyebrow'));
- const title=node('h2','Materiais do repertório');title.id='planMaterialsTitle';identity.append(title,node('p',total?complete+' de '+total+' músicas com todos os materiais disponíveis.':'Adicione músicas para começar a conferência.'));
- const update=node('button','Atualizar conferência');update.type='button';update.onclick=()=>{update.disabled=true;update.textContent='Atualizando…';refresh()};header.append(identity,update);panel.append(header);
- const summary=node('ul','','planMaterialsSummary');summary.setAttribute('aria-label','Resumo dos materiais');
- for(const [kind,label] of [['chart','Cifras'],['key','Tons'],['capo','Capotraste'],['audio','Multitracks']]){
-  const count=plan.items.filter(item=>item.materials[kind].ready).length,entry=node('li');entry.append(node('strong',count+' / '+total),node('span',label));summary.append(entry);
- }
- panel.append(summary,node('p','Conferência dos dados salvos no site. Sem multitrack, a música pode ser tocada ao vivo. Abra a cifra para ajustar tom e capo; no estúdio, confira o som e a mixagem.','planMaterialsHint'));
- const filter=node('button','Mostrar só pendências'),status=node('span',total-complete+' música(s) para conferir','planMaterialsStatus'),rows=[];
- filter.type='button';filter.setAttribute('aria-pressed','false');filter.disabled=!total;status.setAttribute('role','status');
- filter.onclick=()=>{const only=filter.getAttribute('aria-pressed')!=='true';filter.setAttribute('aria-pressed',String(only));filter.textContent=only?'Mostrar todas as músicas':'Mostrar só pendências';for(const item of rows)item.row.hidden=only&&item.complete;status.textContent=only?(total===complete?'Nenhuma pendência de material. Teste o som antes do culto.':(total-complete)+' música(s) para conferir'):total+' música(s) na ordem do repertório';};
- const tools=node('div','','planMaterialsTools');tools.append(filter,status);panel.append(tools);body.append(panel);return {rows};
 }
 
 function openSharedPlanEditor(plan,songs,options={}){

@@ -5,7 +5,7 @@ function playlistPath(plan,plans=personalPlaylists()){
 function addReaderToPlaylist(song,published,context){
  const choices=personalPlaylists(),content='<p class="readerSetlistHint">Escolha uma ou mais setlists para <strong>'+esc(song.title)+'</strong>.</p><div class="readerSetlistSelectTools"><button type="button" data-new-setlist>Criar setlist +</button><label class="check"><input type="checkbox" data-select-all>Selecionar todas</label></div><div class="readerNewSetlist" '+(choices.length?'hidden':'')+'>'+field('Nome da nova setlist','title','','maxlength="150"')+'</div><div class="readerSetlistChoices">'+choices.map(p=>{const added=p.songs.some(s=>s.id===song.id);return '<label class="readerSetlistChoice"><input type="checkbox" name="playlist" value="'+esc(p.id)+'" '+(added?'checked disabled':'')+'><span><strong>'+esc(p.title)+'</strong><small>'+esc(p.parentId?playlistPath(p,choices):p.songs.length+' músicas')+(added?' · Já adicionada':'')+'</small></span></label>'}).join('')+'</div>';
  const el=form('Adicionar a outras setlists',content,async(f,formElement)=>{
-  const route=location.hash.slice(1),entry={id:song.id,title:song.title,artist:song.artist||'',route:/^(musicas|publicada|igreja|cultos|palco)\//.test(route)?route:(published?'publicada/':'musicas/')+song.id};
+  const route=location.hash.slice(1),entry={id:song.id,title:song.title,artist:song.artist||'',snapshot:setlistSnapshot(song),route:/^(musicas|publicada|igreja|cultos|palco)\//.test(route)?route:(published?'publicada/':'musicas/')+song.id};
   const selected=new FormData(formElement).getAll('playlist'),title=f.title.trim();if(!selected.length&&!title)throw Error('Selecione uma setlist ou crie uma nova.');
   for(const id of selected)await changePlaylist(id,p=>{if(!p.songs.some(s=>s.id===song.id))p.songs.push(entry)});
   if(title){const id=uid();localStorage.setItem(playlistPrefix+id,JSON.stringify({id,title,songs:[entry]}))}
@@ -20,7 +20,7 @@ function validatePlaylistPackage(data){
  if(data?.format!=='louvor-setlists-1'||!Array.isArray(data.folders)||!data.folders.length||data.folders.length>200)throw Error('Arquivo de setlists inválido.');
  const ids=new Set();let count=0;
  for(const f of data.folders){if(typeof f.id!=='string'||f.id.length>100||ids.has(f.id)||typeof f.title!=='string'||!f.title.trim()||f.title.length>150||!Array.isArray(f.songs))throw Error('Pasta inválida.');ids.add(f.id);count+=f.songs.length;
-  for(const s of f.songs)if(typeof s.id!=='string'||s.id.length>150||typeof s.title!=='string'||s.title.length>300||s.artist!=null&&(typeof s.artist!=='string'||s.artist.length>300)||s.route!=null&&(typeof s.route!=='string'||s.route.length>500||!/^(musicas|publicada|igreja|cultos|palco)\/[A-Za-z0-9_%./-]+$/.test(s.route)))throw Error('Referência de música inválida.');
+  for(const s of f.songs){if(s.snapshot)validateSetlistSnapshot(s.snapshot,s.id);if(typeof s.id!=='string'||s.id.length>150||typeof s.title!=='string'||s.title.length>300||s.artist!=null&&(typeof s.artist!=='string'||s.artist.length>300)||s.route!=null&&(typeof s.route!=='string'||s.route.length>500||!/^(musicas|publicada|igreja|cultos|palco)\/[A-Za-z0-9_%./-]+$/.test(s.route)))throw Error('Referência de música inválida.');}
  }
  if(count>2000)throw Error('A setlist excede 2.000 músicas.');
  for(const f of data.folders){const seen=new Set([f.id]);let parent=f.parentId;while(parent){if(!ids.has(parent)||seen.has(parent))throw Error('Hierarquia de pastas inválida.');seen.add(parent);parent=data.folders.find(p=>p.id===parent).parentId}}
@@ -34,9 +34,9 @@ function exportPlaylistTree(id,plans=personalPlaylists()){
  return validatePlaylistPackage({format:'louvor-setlists-1',folders});
 }
 async function importPlaylistFile(file){
- if(!file||file.size>1000000)throw Error('Escolha um arquivo de setlists de até 1 MB.');
+ if(!file||file.size>10000000)throw Error('Escolha um arquivo de setlists de até 10 MB.');
  const data=validatePlaylistPackage(JSON.parse(await file.text())),mapping=new Map(data.folders.map(p=>[p.id,uid()])),written=[];
- try{for(const p of data.folders){const id=mapping.get(p.id);localStorage.setItem(playlistPrefix+id,JSON.stringify({id,title:p.title,parentId:p.parentId?mapping.get(p.parentId):undefined,songs:p.songs.map(s=>({id:s.id,title:s.title,artist:s.artist||'',...(s.route?{route:s.route}:{})}))}));written.push(id)}}
+ try{for(const p of data.folders){const id=mapping.get(p.id);localStorage.setItem(playlistPrefix+id,JSON.stringify({id,title:p.title,parentId:p.parentId?mapping.get(p.parentId):undefined,songs:p.songs.map(s=>({id:s.id,title:s.title,artist:s.artist||'',...(s.route?{route:s.route}:{}),...(s.snapshot?{snapshot:setlistSnapshot(s.snapshot)}:{})}))}));written.push(id)}}
  catch(error){for(const id of written)localStorage.removeItem(playlistPrefix+id);throw error}return mapping.get(data.folders[0].id);
 }
 function playlistFoldersPage(id){
@@ -53,7 +53,7 @@ function playlistFoldersPage(id){
  const search=node('input');search.type='search';search.placeholder='Buscar cifra na setlist…';search.setAttribute('aria-label','Buscar nesta setlist');page.insertBefore(search,folders);const list=node('div','','readerSetlistSongs');page.append(list);
  function draw(){list.replaceChildren();for(const [index,song] of selected.songs.entries()){
   if(![song.title,song.artist].join(' ').toLocaleLowerCase('pt-BR').includes(search.value.toLocaleLowerCase('pt-BR')))continue;
-  const row=node('div','','readerSetlistSong'),a=node('a','','readerSetlistSongLink'),identity=node('span');a.href='#'+(song.route||'publicada/'+song.id);identity.append(node('strong',song.title),node('small',song.artist||''));a.append(node('span',String(index+1),'readerSongPosition'),identity);row.append(a);
+  const row=node('div','','readerSetlistSong'),a=node('a','','readerSetlistSongLink'),identity=node('span');a.href='#setlist-song/'+encodeURIComponent(id)+'/'+encodeURIComponent(song.id);identity.append(node('strong',song.title),node('small',song.artist||''));a.append(node('span',String(index+1),'readerSongPosition'),identity);row.append(a);
   songOrderHandle(list,row,index,song.title,async(from,to)=>{await changePlaylist(id,p=>{moveSongEntry(p.songs,from,to)});render()});const remove=node('button','×','readerOrderControl');remove.setAttribute('aria-label','Retirar '+song.title);remove.onclick=async()=>{try{await changePlaylist(id,p=>p.songs.splice(index,1));render()}catch(error){notice(error.message)}};row.append(remove);list.append(row)
  }}search.oninput=draw;draw();
  const add=node('button','+ Adicionar música','primary');add.onclick=async()=>{try{const songs=bandSession?db.songs:(await sharedList('/church/home')).data.songs;modal('Adicionar música à setlist','<section id="folderSongPicker"></section><button type="button" data-act="close">Fechar</button>');mountSongPicker($('folderSongPicker'),songs,async song=>{await changePlaylist(id,p=>{if(p.songs.some(s=>s.id===song.id))throw Error('Esta música já está na setlist.');p.songs.push({id:song.id,title:song.title,artist:song.artist||'',route:'musicas/'+song.id})});dialog.close();render();notice('Música adicionada à setlist.')}).focus()}catch(error){notice(error.message)}};page.append(add);

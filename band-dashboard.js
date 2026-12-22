@@ -1,4 +1,5 @@
 function bandAccessForm(mode){
+ if(mode==='Entrar'&&location.protocol!=='file:'){location.hash='conta';render();return;}
  const registering=mode!=='Entrar';
  const fields=(registering?field('Seu nome','name','','required maxlength="160"'):'')+
  field('E-mail','email','','type="email" required autocomplete="email"')+

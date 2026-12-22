@@ -148,3 +148,12 @@ git push origin main
 Após a conexão Git, o push na `main` gera produção automaticamente. GitHub Actions roda os testes separadamente. Confira ambos os checks; um build da Vercel pode concluir antes da suíte do GitHub.
 
 Arquivos `.env*`, `.data`, `.vercel`, ZIPs e saídas geradas são ignorados. `npm run build` reconstrói o HTML autônomo. Os dados do servidor local não são publicados no Git; uma migração desses dados precisa ser feita de forma privada para o banco e bucket dedicados.
+
+
+## Conta e Supabase Auth
+
+O adaptador `supabase-auth.js` usa `@supabase/supabase-js` no servidor, com sessão do SDK desativada entre requisições. Vercel usa o mesmo projeto dedicado de SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY. Nenhuma chave de serviço é enviada ao navegador. Cadastro por e-mail exige confirmação; login e recuperação usam Supabase Auth. Links retornam a `/?auth=confirm` ou `/?auth=recovery`; configure Site URL `https://louvor-livre.vercel.app` e Redirect URLs `https://louvor-livre.vercel.app/**`.
+
+A conta responsável existente é vinculada ao Auth no primeiro login com a senha atual, mantendo o ID, a banda e a liderança. O cadastro novo não pode reutilizar esse e-mail reservado. Contas novas recebem perfil de músico, isolado da administração; metadados enviados pelo usuário não concedem liderança. O servidor troca uma identidade verificada por seu cookie HttpOnly existente. Tokens de retorno são removidos da URL antes do processamento. A troca de senha revoga as sessões do app dessa conta.
+
+`GET /api/band/search-history` mostra as 30 músicas recentes abertas pela busca, sem identificadores de usuário. `POST` aceita somente IDs de músicas do acervo, com limite de frequência. O histórico é compartilhado no documento do Supabase. Setlists continuam neste navegador; cópias novas contêm a cifra e a afinação. Editar uma cópia permite selecionar as pastas afetadas; as demais preservam seu conteúdo. Exportar/importar setlists também leva essas cópias.

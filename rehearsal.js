@@ -70,6 +70,7 @@ document.addEventListener('keydown', event => {
 });
 
 storageReady.then(async()=>{
+ await consumeAccountRedirect();
  await initializeBand();
  globalThis.LouvorSongUI.initializeNavigation();
  render();

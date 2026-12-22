@@ -7,7 +7,7 @@ function form(title,fields,onSave,submit='Salvar',extras=''){
  return el;
 }
 function saveContext(){const entry=dialog.open?$('entry'):null;return ()=>!entry||(entry.isConnected&&dialog.open&&$('entry')===entry)}
-async function finish(change,url,msg='Alterações salvas.'){const active=saveContext();if(!await commit(change,active))return;if(!active())return;dialog.close();if(url&&location.hash!=='#'+url)location.hash=url;else render();notice(msg)}
+async function finish(change,url,msg='Alterações salvas.'){const active=saveContext();if(!await commit(change,active))return false;if(!active())return false;dialog.close();if(url&&location.hash!=='#'+url)location.hash=url;else render();notice(msg);return true}
 function requiredText(v,label){const t=v.trim();if(!t)throw Error('Preencha '+label+'.');return t}
 function youtubeId(raw){
  if(!raw)return '';
@@ -33,7 +33,7 @@ function editSong(s,localVersion=s?.version,mergeDraft=null){
  '<details><summary>Carregar cifra de um arquivo</summary><label>Arquivo TXT ou página HTML salva da música<input type="file" id="chartFile" accept=".txt,.html,.htm"></label><small>Use uma área de cifra vazia para carregar o arquivo e preparar a impressão A4.</small></details>'+
  field('Link do YouTube (opcional)','youtube',s?.youtube,'type="url" maxlength="2000" placeholder="https://…"')+
  '<details class="coverEditor"><summary>Capa da música</summary><label>Imagem JPG, PNG ou WebP<input id="coverFile" type="file" accept="image/jpeg,image/png,image/webp"></label><div id="coverPreview">'+(cover?'<img src="'+esc(cover)+'" alt="Capa atual">':'')+'</div><button id="removeCover" type="button">Remover capa</button></details>',
- f=>{
+ async f=>{
   if(coverBusy)throw Error('Aguarde a preparação da capa.');
   const title=requiredText(f.title,'o título'),id=s?.id||uid(),v=localVersion||(f.club.trim()?f.clubView:'main'),key=f.key;
   const club=f.club.trim()?clubAddress(f.club.trim()):null;
@@ -42,8 +42,8 @@ function editSong(s,localVersion=s?.version,mergeDraft=null){
   if(f.youtube&&!youtubeId(f.youtube.trim()))throw Error('Use o link de um vídeo do YouTube.');
   const duplicate=duplicateSong(db.songs,{id:s?.id,title,artist:f.artist.trim()});
   if(duplicate){el.querySelector('.churchDuplicateChoice')?.remove();const warning=node('section','','churchDuplicateChoice'),merge=node('button','Editar / mesclar com a existente');merge.type='button';warning.append(node('p','Já existe: '+duplicate.title+' · '+duplicate.artist),merge);merge.onclick=()=>editSong(duplicate,localVersion||duplicate.version,{chart:f.chart,key});el.querySelector('.formfoot').before(warning);throw Error('Música já cadastrada. Abra a existente para reunir as versões.');}
-  const pre=editor.value();
-  return finish(n=>{
+  const pre=editor.value(),selectedCopies=copyChoices();if(s)await preserveSetlistCopies(setlistSnapshot(s));let snapshot;
+  const saved=await finish(n=>{
    const x=n.songs.find(a=>a.id===id)||{id,path:'',version:v,versions:{}};
    Object.assign(x,{title,artist:f.artist.trim(),tag:f.tag.trim(),bpm:f.bpm?Number(f.bpm):null,youtube:f.youtube.trim(),cover,target:(d&&s.version===v&&d.key===key?s.target:soundingSongKey(key,s?.capo||0))||'',capo:key?(s?.capo||0):0,version:v});
    if(club){
@@ -51,11 +51,11 @@ function editSong(s,localVersion=s?.version,mergeDraft=null){
      if(f.club!==startingLink||startingView!==f.clubView||!s?.path)links[f.clubView]=club.address;
      x.path=club.base;x.clubView=f.clubView;x.clubLinks=links;
    }else{x.path='';delete x.clubView;delete x.clubLinks}
-   x.versions[v]={...d,key,unknown:!key,pre};if(!s)n.songs.unshift(x);
-  },'musicas/'+id,'Música salva na biblioteca.');
+   x.versions[v]={...d,key,unknown:!key,pre};if(!s)n.songs.unshift(x);snapshot=setlistSnapshot(x);
+  },'musicas/'+id,'Música salva na biblioteca.');if(saved&&snapshot)await updateSetlistCopies(snapshot,selectedCopies);
  });
  el.classList.add('localSongEditor');el.elements.chart.setAttribute('autocapitalize','off');el.elements.chart.setAttribute('autocorrect','off');
- const editor=chartEditor(el.elements.chart,d);
+ const editor=chartEditor(el.elements.chart,d),copyChoices=mountSetlistCopyChoices(el,s?.id);
  if(mergeDraft){const warning=node('section','','churchDuplicateChoice'),apply=node('button','Usar nova cifra nesta versão');apply.type='button';warning.append(node('p','Confira a versão antes de mesclar. As outras versões e os áudios são preservados.'),apply);apply.onclick=()=>{el.elements.chart.value=mergeDraft.chart;el.elements.chart.dispatchEvent(new Event('input',{bubbles:true}));el.elements.key.value=mergeDraft.key;notice('Confira a cifra e salve para concluir a mesclagem.')};el.elements.chart.closest('label').before(warning);}
 
  $('removeCover').onclick=()=>{coverSequence++;coverBusy=false;cover='';$('coverPreview').replaceChildren();$('coverFile').value=''};
