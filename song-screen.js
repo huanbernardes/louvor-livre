@@ -51,7 +51,7 @@ function mountSongScreen(original, published = false, context = {}) {
   readerPreferences:readerPreferences(),saveReaderPreferences,
   toggleTheme(){document.getElementById('themeSwitch').click()},
   mountChord:mountReaderChord,
-  mountAudio(element){const cleanup=mountReaderAudio(element,original,{scope,video,tracks:published?original.tracks:[],audioBase:context.audioBase||catalogBase+'/audio/'});if(!published||context.churchToken==='home'&&original.tracks?.length)makeLink(element,'Abrir estúdio multitrack','#estudio/'+original.id);return cleanup},
+  mountAudio(element){const cleanup=mountReaderAudio(element,original,{scope,video,autoplay:true,tracks:published?original.tracks:[],audioBase:context.audioBase||catalogBase+'/audio/'});if(!published||context.churchToken==='home'&&original.tracks?.length)makeLink(element,'Abrir estúdio multitrack','#estudio/'+original.id);return cleanup},
   mountStage:element=>mountReaderStage(element,context),
   mountPractice(element){const anchor=node('div');element.append(anchor);mountPracticeTools(anchor,()=>displayed,original.bpm);return ()=>stopMusicPractice()},
   addToSetlist(){addReaderToPlaylist(original,published,context)},
@@ -167,7 +167,8 @@ function mountSongScreen(original, published = false, context = {}) {
   renderChart(song,element,lyrics,degrees,onChord){
    if(lyrics){element.replaceChildren(node('div',parse(song.versions[song.version]).map(line=>line.replace(/\x01[^\x02]*\x02/g,'').trimEnd()).join('\n'),'lyricsText'))}
    else{
-    renderChart(song,element,degrees?name=>readerDegree(name,playingKey(song)):undefined);
+    renderChart(song,element,degrees?name=>readerDegree(name,playingKey(song)):undefined,{sectionHeadings:true});
+    element.querySelectorAll('.section').forEach(section=>section.textContent=section.textContent.replace(/^\s*\[|\]\s*$/g,''));
     for(const chord of element.querySelectorAll('b.chord')){const button=node('button',chord.textContent,'readerChordButton');button.type='button';button.setAttribute('aria-label','Ver acorde '+chord.dataset.chord);button.onclick=()=>onChord(chord.dataset.chord);chord.replaceChildren(button)}
    }
   },

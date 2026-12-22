@@ -9,8 +9,8 @@ const destinations=[
  {page:'ajustes',label:'Ajustes',path:'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6'}
 ];
 function destinationFor(page){
- if(page==='cultos')return 'cultos';
- if(['louvores','musicas','favoritos','publicada','palco','sequencia','igreja'].includes(page))return 'louvores';
+ if(['cultos','setlists','sequencia','medley','montar-medley','medley-palco'].includes(page))return 'cultos';
+ if(['louvores','musicas','favoritos','publicada','palco','igreja'].includes(page))return 'louvores';
  if(['estudio','equipe'].includes(page))return 'estudio';
  if(['ajustes','ajuda','imprimir','aprender','livros'].includes(page))return 'ajustes';
  return 'inicio';

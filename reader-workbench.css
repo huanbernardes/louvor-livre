@@ -1,55 +1,173 @@
 @media screen {
- html .songScreen.songReference .songCompactHeader{display:flex;align-items:center;padding:8px 0 12px;margin:0;gap:8px;border:0;border-bottom:1px solid var(--song-rule);border-radius:0;background:transparent;box-shadow:none;color:var(--song-ink)}
- html .songScreen.songReference .songCompactHeader>div{flex:1;min-width:0}
- html .songScreen.songReference .songCompactHeader h1{font-size:20px;color:var(--song-ink);margin:0;line-height:1.25}
- html .songScreen.songReference .songCompactHeader p{color:var(--song-muted);margin:4px 0 0}
- html .songScreen.songReference .songCompactHeader .songEyebrow{display:none}
- html body .songScreen.songReference .songCompactHeader :is(button.songIconButton,a.songBackIcon){background:transparent;border:0;color:var(--song-ink)}
- html .songScreen.songReference .songReferenceControls{padding:12px 0 0;border:0;border-radius:0;box-shadow:none;background:transparent}
- html .songScreen.songReference .songToneChoices{display:none}
- html .songScreen.songReference .songToneRow{margin-bottom:8px;flex-wrap:nowrap;gap:8px}
- html .songScreen.songReference .songToneStepper{flex:0 1 auto;gap:4px;justify-content:flex-start}
- html .songScreen.songReference .songToneStepper .songCurrentTone{min-width:60px;padding:6px}
- html .songScreen.songReference .songReferenceMeta{margin:4px 0;font-size:12px}
- html .songScreen.songReference .songCommandBar{margin-top:8px;padding-top:8px;gap:6px;grid-template-columns:repeat(5,minmax(0,1fr))}
- html .songScreen.songReference .songCommandBar .songPlayAction{grid-column:auto}
- html .repertoirePerformance .songScreen.songReference .songCommandBar{grid-template-columns:repeat(4,minmax(0,1fr))}
- html .songScreen.songReference .songCommandBar button{min-height:48px;padding:6px;gap:2px;border-radius:8px}
- html .songScreen.songReference .songReferenceReading{padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
- .songScreen[data-reader-color=blue]{--reader-accent:#1455cf;--reader-bar:#1455cf;--reader-bar-ink:#fff}
+ html .shell:has(.songScreen){grid-template-columns:minmax(0,1fr)}
+ html .shell:has(.songScreen)>.sidebar{display:none}
+ html .shell:has(.readerSetlistPage){grid-template-columns:minmax(0,1fr)}
+ html .shell:has(.readerSetlistPage)>.sidebar,html .workspace:has(.readerSetlistPage)>.top{display:none}
+ html .workspace:has(.songScreen){margin-left:0;background:var(--song-paper)}
+ html body:has(.songScreen,.readerSetlistPage) .appBottomNavigation{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;bottom:0;left:50%;right:auto;transform:translateX(-50%);width:100%;max-width:620px;box-sizing:border-box;z-index:40;padding:8px 8px max(8px,env(safe-area-inset-bottom));border-top:1px solid var(--shell-line);background:var(--song-paper);color:var(--shell-muted)}
+ body:has(.songScreen,.readerSetlistPage) .appBottomNavigation a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:48px;min-width:0;padding:4px 1px;border-radius:8px;color:var(--shell-muted);text-decoration:none;font-size:11px;white-space:nowrap}
+ body:has(.songScreen,.readerSetlistPage) .appBottomNavigation svg{width:22px;height:22px}
+ body:has(.songScreen,.readerSetlistPage) .appBottomNavigation a[aria-current=page]{background:transparent;color:var(--shell-accent)}
+ body:has(.songScreen,.readerSetlistPage) .appBottomNavigation a[aria-current=page] svg{background:#174ff0;color:#fff;border-radius:50%;padding:9px;width:42px;height:42px;box-sizing:border-box;margin-top:-12px;box-shadow:0 0 0 4px var(--song-paper)}
+ html .repertoirePerformance:has(.readerReferenceHeader) .performanceDock{left:16px;right:16px;bottom:88px;max-width:1060px;margin-inline:auto}
+ html main:has(.songScreen){padding:24px 32px 120px}
+ html .songScreen.songReference{max-width:1080px;font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--song-ink)}
+ html .songScreen .readerReferenceHeader{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:32px;padding:0 0 28px;background:none;border:0;box-shadow:none}
+ .readerReferenceIdentity{min-width:0}
+ html .readerReferenceIdentity h1{font-size:25px;line-height:1.25;letter-spacing:-.02em;margin:12px 0 3px;font-weight:650;text-align:left}
+ .readerReferenceIdentity>p{font-size:14px;color:var(--song-muted);margin:0}
+ .readerToneControl{display:flex;align-items:center;gap:4px;width:max-content;margin-bottom:14px}
+ html .songScreen .readerToneControl button{display:grid;place-items:center;min-height:44px;min-width:44px;border:0;box-shadow:none;background:transparent;border-radius:7px;padding:4px;color:var(--song-ink);font-size:19px}
+ html .songScreen .readerToneControl .songCurrentTone{gap:1px;min-width:48px;font-size:15px;line-height:1.1}
+ .readerToneControl small{font-size:10px;color:var(--song-muted);font-weight:400}
+ html .songScreen .readerToneControl strong{font-size:16px;color:var(--song-ink)}
+ html .songScreen .readerBack{display:inline-flex;align-items:center;gap:6px;background:#174ff0;color:#fff;text-decoration:none;border-radius:10px;padding:0 12px;min-height:38px;font-size:14px}
+ .readerBack svg{width:18px;height:18px}
+ .readerSongMeta{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;color:var(--song-muted);font-size:11px}
+ html .songScreen .readerSongMeta button{border:0;padding:4px 7px;min-height:32px;border-radius:6px;background:var(--song-soft);font-size:11px;color:var(--song-accent);box-shadow:none}
+ .readerReferenceToolbar{display:grid;grid-template-columns:repeat(7,44px);gap:6px;margin-top:48px}
+ html .songScreen .readerReferenceToolbar button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:10px;border:0;border-radius:9px;background:var(--song-soft);background-image:none;box-shadow:none;color:var(--song-ink)}
+ .readerReferenceToolbar svg{width:22px;height:22px}
+ html .songScreen .readerReferenceToolbar button:hover{background:var(--song-selected);color:var(--song-accent)}
+ html .songScreen .readerReferenceToolbar button[aria-pressed=true]{background:var(--song-selected);color:var(--song-accent)}
+ html .songScreen .readerReferenceToolbar .readerPrimaryTool{background:#174ff0;color:#fff}
+ html .songScreen .readerReferenceToolbar .readerPrimaryTool:hover{background:#1040cb;color:#fff}
+ html .songScreen.songReference .readerReferenceToolbar button{background:var(--song-soft);background-image:none;box-shadow:none}
+ html .songScreen.songReference .readerReferenceToolbar button.readerPrimaryTool{background:#174ff0;color:#fff}
+ html .songScreen.songReference .readerReferenceToolbar button[aria-pressed=true]:not(.readerPrimaryTool){background:var(--song-selected);color:var(--song-accent)}
+ html .songScreen .readerReferenceToolbar button:focus-visible{outline:3px solid var(--song-focus);outline-offset:3px}
+ html .songScreen .readerReferenceToolbar button:disabled{opacity:.35}
+ html .songScreen.songReference .songReferenceReading{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+ html .songScreen .songReferenceReading:before{display:none}
+ html .songReference .songScore{padding:0 0 24px;background:transparent;box-shadow:none;border:0}
+ html .songScore .phrase{font-size:var(--chart-size);line-height:1.75}
+ .songScreen[data-reader-color=blue]{--reader-accent:#20449a;--reader-bar:#1247ed;--reader-bar-ink:#fff}
  .songScreen[data-reader-color=green]{--reader-accent:#08734c;--reader-bar:#08734c;--reader-bar-ink:#fff}
  .songScreen[data-reader-color=violet]{--reader-accent:#7440bb;--reader-bar:#7440bb;--reader-bar-ink:#fff}
  .songScreen[data-reader-color=amber]{--reader-accent:#8b5200;--reader-bar:#8b5200;--reader-bar-ink:#fff}
- html[data-theme=dark] .songScreen[data-reader-color=blue]{--reader-accent:#9dc2ff}
+ html[data-theme=dark] .songScreen[data-reader-color=blue]{--reader-accent:#a5bfff}
  html[data-theme=dark] .songScreen[data-reader-color=green]{--reader-accent:#79dfb4}
  html[data-theme=dark] .songScreen[data-reader-color=violet]{--reader-accent:#d1b0ff}
  html[data-theme=dark] .songScreen[data-reader-color=amber]{--reader-accent:#ffcf7c}
- .readerQuickActions{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;margin:8px 0;padding-bottom:4px}
- .readerQuickActions button{flex:none;white-space:nowrap}
- html .readerQuickActions button{padding:8px 12px;font-size:13px}
  html .songScore .chord{color:var(--reader-accent,var(--song-accent));background:transparent}
  html .songScreen .songScore .readerChordButton{display:inline;min-height:0;padding:0;margin:0;border:0;border-radius:2px;background:transparent;box-shadow:none;font:inherit;line-height:inherit;color:inherit;letter-spacing:inherit;vertical-align:baseline;white-space:pre}
  html .songScreen .songScore .readerChordButton:hover{text-decoration:underline;text-underline-offset:3px}
- html .songScore .section{display:block;background:var(--reader-bar,var(--song-action));color:var(--reader-bar-ink,#fff);border-radius:5px;padding:5px 12px;margin:12px 0;font-size:12px;font-weight:700;text-align:center;box-sizing:border-box;min-width:100%;width:max-content}
- html .songScreen .songChordRibbon{display:flex;justify-content:flex-start;flex-wrap:nowrap;gap:8px;overflow-x:auto;padding:8px 0;margin:0 0 4px;border:0;border-bottom:1px solid var(--song-rule);border-radius:0;background:transparent;box-shadow:none}
- html .songScreen .readerChordChip{color:var(--reader-accent,var(--song-accent));min-width:56px;flex:none;padding:8px 12px;font-weight:650}
- .readerAudioPanel,.readerStagePanel{padding:16px;border:1px solid var(--song-rule);border-radius:12px;background:var(--song-soft);margin:12px 0;display:grid;gap:12px;min-width:0}
- .readerAudioPanel h3,.readerStagePanel h3{margin:0;font-size:16px}
- .readerAudioPanel label,.readerStagePanel label{display:grid;gap:6px;font-size:13px}
- .readerAudioPanel input,.readerStagePanel input{box-sizing:border-box;max-width:100%;width:100%;min-height:44px;font:inherit}
- .readerAudioPanel audio{width:100%}
- .readerAudioPanel p,.readerStagePanel p{margin:0;font-size:13px}
- .readerAudioBody{display:grid;gap:12px}
- .readerVideo{width:100%;max-width:360px;aspect-ratio:16/9;border:0;border-radius:8px}
+ html .songScore .section{display:block;background:var(--reader-bar,#1247ed);color:var(--reader-bar-ink,#fff);border-radius:5px;padding:4px 12px;margin:14px 0 12px;font:650 11px/1.5 Inter,"Segoe UI",Arial,sans-serif;text-transform:uppercase;letter-spacing:.03em;text-align:center;box-sizing:border-box;min-width:100%;width:max-content}
+ html .songScore .block{margin-bottom:18px}
+ html .songModal{border:1px solid var(--song-rule);border-radius:17px;box-shadow:0 20px 80px #091b3b30}
+ html .songModal>header>button{min-width:36px;min-height:36px;padding:4px;border:0;background:transparent;box-shadow:none;font-size:25px;line-height:1}
+ .songModal::backdrop{background:#14213a3d;backdrop-filter:blur(2px)}
+ .readerInstrumentChoices{display:grid;gap:10px}
+ .readerCapoChoices{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+ html .songModal .readerCapoChoices button{padding:6px;min-height:44px;font-size:13px}
+ html .songModal .readerCapoChoices button[aria-pressed=true]{background:#174ff0;color:#fff;border-color:#174ff0}
+ .readerRememberedTone{display:flex;justify-content:space-between;padding:12px;background:var(--song-soft);border-radius:8px;font-size:14px}
+ html .songModal.readerChordModal{width:min(380px,calc(100% - 24px))}
+ html .songModal.readerChordModal>header{border:0;position:relative;justify-content:center;padding:22px 44px 0}
+ html .readerChordModal>header h2{font-size:24px;text-align:center}
+ html .readerChordModal>header button{position:absolute;right:10px;top:10px}
+ html .readerChordModal .songModalBody{padding:4px 22px 22px;display:block}
+ .readerChordPreview{text-align:center}
+ html .readerChordDescription{font-size:12px;margin:5px 0;color:var(--song-muted)}
+ html .readerChordBadge{display:inline-block;margin:6px 0;padding:3px 8px;background:var(--song-selected);color:var(--song-accent);border-radius:5px;font-size:11px}
+ html .readerChordNotes{font-size:12px;margin:10px 0 4px;font-weight:600;color:var(--song-ink)}
  .readerDiagram{overflow:auto;padding:12px 0;max-width:100%}
  .readerFretboard{display:block;width:230px;max-width:100%;height:190px;margin:auto;color:var(--song-accent)}
- .readerDiagram table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}
- .readerDiagram th,.readerDiagram td{padding:8px;border-bottom:1px solid var(--song-rule)}
- .readerKeyboard{display:flex;height:130px;min-width:300px;position:relative;margin-bottom:12px;padding-top:3px}
- .readerKeyboard span{box-sizing:border-box;position:relative;display:flex;align-items:end;justify-content:center;padding:5px 0;font-size:10px}
- .readerKeyboard .whiteKey{background:#fff;border:1px solid #707a8b;flex:1;color:#26334b;border-radius:0 0 4px 4px}
- .readerKeyboard .blackKey{background:#172033;color:#fff;z-index:1;width:4.5%;height:66%;margin-left:-2.25%;margin-right:-2.25%;border-radius:0 0 3px 3px}
- .readerKeyboard .isNote:after{content:'';position:absolute;bottom:24px;width:10px;height:10px;border-radius:50%;background:#2164db;border:2px solid white;box-shadow:0 0 0 1px #2164db}
- .readerHarmony{padding:12px;border:1px solid var(--song-rule);border-radius:8px;margin-top:16px;line-height:1.7}
- @media(max-width:600px){.readerQuickActions{gap:6px}html .readerQuickActions button{font-size:12px;padding:8px}.readerAudioPanel,.readerStagePanel{padding:12px}}
+ .readerKeyboard{display:flex;height:90px;min-width:0;position:relative;margin:0 0 4px;padding-top:3px}
+ .readerKeyboard span{box-sizing:border-box;position:relative;display:flex;align-items:end;justify-content:center}
+ .readerKeyboard .whiteKey{background:#fff;border:1px solid #9ba2ae;flex:1;border-radius:0 0 2px 2px}
+ .readerKeyboard .blackKey{background:#1d2a39;z-index:1;width:4.5%;height:66%;margin-left:-2.25%;margin-right:-2.25%;border-radius:0 0 2px 2px}
+ .readerKeyboard .isNote:after{content:'';position:absolute;bottom:9px;width:9px;height:9px;border-radius:50%;background:#174ff0;border:1px solid #fff}
+ .readerChordInstruments{display:flex;justify-content:center;gap:4px;margin:4px 0 12px}
+ html .readerChordInstruments button{min-height:32px;padding:4px 9px;font-size:11px;border:0;box-shadow:none;background:transparent}
+ html .readerChordInstruments button[aria-pressed=true]{color:var(--song-accent);background:var(--song-selected)}
+ html .readerDetailsButton{display:block;width:100%;min-height:42px;background:#174ff0;color:#fff;border:0;box-shadow:none}
+ html .songModal.readerChordModal button.readerDetailsButton{background:#174ff0;background-image:none;color:#fff;border:0;box-shadow:none}
+ html .songModal.readerChordModal>header{position:sticky;top:0;z-index:2;background:var(--song-paper)}
+ html .songModal.readerChordModal button.readerDetailsBack{padding:0;min-height:32px;border:0;background:transparent;box-shadow:none;color:var(--song-accent)}
+ html .songModal.readerChordModal.isDetailed{width:min(620px,calc(100% - 24px))}
+ html .readerChordModal.isDetailed>header{justify-content:flex-start;padding:22px 24px 12px}
+ .readerChordDetails{display:grid;gap:18px;padding-top:8px}
+ .readerHarmonyKey{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--song-rule)}
+ .readerHarmonyKey small{font-size:10px;text-transform:uppercase;color:var(--song-muted)}.readerHarmonyKey strong{font-size:14px}
+ html .readerHarmonyKey button{margin-left:auto;font-size:11px;padding:5px 8px;min-height:32px;box-shadow:none}
+ .readerChordDetails[hidden],.readerChordPreview[hidden]{display:none}
+ html .readerChordDetails h3{font-size:11px;letter-spacing:.025em;text-transform:uppercase;color:var(--song-accent);margin:0 0 12px}
+ html .readerDetailsBack{justify-self:start;padding:0;min-height:32px;border:0;background:transparent;color:var(--song-accent);box-shadow:none;font-size:12px}
+ .readerFormationGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px}
+ .readerFormationGrid>div{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;background:var(--song-soft);border-radius:8px}
+ .readerFormationGrid strong{font-size:20px}
+ .readerFormationGrid small{font-size:10px;color:var(--song-muted);text-align:center}
+ .readerFormationGrid b{font-size:13px;color:var(--song-accent)}
+ .readerFieldGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+ .readerFieldGrid>div{display:grid;text-align:center;gap:5px;padding:10px 2px;border-radius:7px;background:var(--song-soft);font-size:13px}
+ .readerFieldGrid small{font-size:10px;color:var(--song-muted)}
+ .readerFieldGrid .isCurrent{background:#174ff0;color:#fff}.readerFieldGrid .isCurrent small{color:#fff}
+ .readerHarmonyFacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .readerHarmonyFacts>section{padding:14px;background:var(--song-soft);border-radius:10px}
+ .readerHarmonyFacts strong{font-size:14px}.readerHarmonyFacts p{font-size:12px;line-height:1.6;margin-top:8px}
+ .readerChordDetails table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}.readerChordDetails :is(td,th){padding:8px;border-bottom:1px solid var(--song-rule)}
+ html .readerHarmonyTip{padding:12px;border-radius:8px;background:var(--song-selected);font-size:12px;line-height:1.6}
+ .readerHarmonyTip strong{display:block;font-size:11px;text-transform:uppercase;color:var(--song-accent);margin-bottom:6px}.readerHarmonyTip p{font-size:12px}
+ .readerSubstitutions>div{display:flex;gap:8px;flex-wrap:wrap}.readerSubstitutions>p{font-size:11px;line-height:1.6;margin-top:10px}
+ html .readerSubstitutions button{display:grid;gap:4px;padding:10px 16px;min-height:52px;box-shadow:none}.readerSubstitutions button small{font-size:10px;color:var(--song-muted)}
+ .readerAudioPanel,.readerStagePanel{padding:16px;border:1px solid var(--song-rule);border-radius:12px;background:var(--song-paper);margin:0 0 16px;display:grid;gap:12px;min-width:0}
+ .readerAudioPanel h3,.readerStagePanel h3{margin:0;font-size:15px}
+ .readerAudioPanel label,.readerStagePanel label{display:grid;gap:6px;font-size:12px}
+ .readerAudioPanel input,.readerStagePanel input{box-sizing:border-box;max-width:100%;width:100%;min-height:44px;font:inherit}
+ .readerAudioPanel audio{width:100%}
+ .readerAudioPanel p,.readerStagePanel p{margin:0;font-size:12px}
+ .readerAudioBody{display:grid;gap:10px}.readerAudioBody:empty{display:none}
+ .readerAudioSettings>summary{cursor:pointer;min-height:36px;font-size:12px;color:var(--song-accent)}
+ .readerAudioSettings[open]{display:grid;gap:12px}.readerAudioSettings label{margin:8px 0}
+ .readerVideo{width:100%;max-width:360px;aspect-ratio:16/9;border:0;border-radius:8px}
+ .readerAudioPanel:has(.readerAudioBody>audio):not(:has(details[open])){position:fixed;z-index:35;bottom:92px;left:50%;transform:translateX(-50%);width:min(430px,calc(100vw - 28px));box-sizing:border-box;padding:10px 14px;box-shadow:0 5px 30px #101c3025;gap:4px}
+ .readerAudioPanel:has(.readerAudioBody>audio):not(:has(details[open]))>:is(h3,p,a){display:none}
+ .readerAudioPanel:has(.readerAudioBody>audio) .readerAudioBody>p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px}
+ .readerAudioPanel:has(.readerAudioBody>audio) summary{min-height:20px;font-size:11px}
+ html form.readerSetlistPicker{display:flex;flex-direction:column;gap:16px}
+ .readerSetlistPicker .formfoot{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+ .readerSetlistPicker .formfoot .primary{grid-row:1;width:100%}
+ .readerSetlistPicker .formfoot button:not(.primary){grid-row:2;border:0;background:transparent;min-height:32px;box-shadow:none;font-size:12px}
+ .readerSetlistHint{font-size:13px;color:var(--song-muted)}
+ .readerSetlistSelectTools{display:flex;align-items:center;justify-content:space-between;gap:12px}
+ .readerSetlistSelectTools button{border:0;box-shadow:none;background:transparent;color:var(--song-accent);font-size:12px;padding:4px}
+ .readerSetlistSelectTools label{font-size:12px}
+ .readerSetlistChoices{max-height:45dvh;overflow:auto}
+ label.readerSetlistChoice{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--song-rule);font-size:14px}
+ .readerSetlistChoice input{width:18px;height:18px;accent-color:#174ff0;flex:none}
+ .readerSetlistChoice span{display:grid;gap:4px}.readerSetlistChoice small{font-size:11px;color:var(--song-muted)}
+ .readerSetlistPage{max-width:900px;margin:20px auto}
+ .readerSetlistHero{display:flex;align-items:center;gap:20px;margin-bottom:24px}
+ .readerSetlistHero h1{font-size:26px;margin:0}.readerSetlistHero p{font-size:13px;color:var(--song-muted);margin:6px 0 0}
+ .readerSetlistHero .back{color:#fff;background:#174ff0;padding:10px 14px;border-radius:8px;font-size:12px;text-decoration:none;flex:none}
+ .readerSetlistPage>.tools{gap:8px;align-items:center}.readerSetlistPage>.tools label{font-size:11px;max-width:200px}
+ .readerSetlistSharing{margin-left:auto;font-size:12px;max-width:100%}.readerSetlistSharing>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--song-accent)}
+ .readerSetlistSharing[open]{display:grid;gap:10px;max-width:300px}.readerSetlistSharing p{font-size:12px;color:var(--song-muted);line-height:1.6}
+ .readerSetlistPage>p{font-size:12px;color:var(--song-muted);line-height:1.6;margin-bottom:24px}
+ .readerSetlistPage input[type=search]{width:100%;box-sizing:border-box;min-height:44px;border:0;border-bottom:1px solid var(--song-rule);border-radius:0;background:transparent;font-size:14px;margin-bottom:16px}
+ .readerFolderList h2{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.05em;color:var(--song-muted);margin:24px 0 12px}
+ .readerFolderRow{display:flex;align-items:center;gap:14px;padding:16px;text-decoration:none;color:var(--song-ink);border-bottom:1px solid var(--song-rule)}
+ .readerFolderIcon{display:grid;place-items:center;width:44px;height:44px;background:var(--song-selected);border-radius:9px;color:var(--song-accent);font-size:27px}
+ .readerFolderRow>span:nth-child(2){display:grid;gap:5px;flex:1}.readerFolderRow small{font-size:12px;color:var(--song-muted)}
+ .readerSetlistSong{display:flex;align-items:center;border-bottom:1px solid var(--song-rule);padding:12px 4px;gap:5px}
+ .readerSetlistSongLink{display:flex;align-items:center;gap:16px;min-width:0;flex:1;text-decoration:none;color:var(--song-ink);padding:8px 0}
+ .readerSongPosition{font-size:12px;color:var(--song-muted);min-width:20px;text-align:center}
+ .readerSetlistSongLink>span:last-child{min-width:0;display:grid;gap:5px}.readerSetlistSongLink strong{font-size:15px;overflow-wrap:anywhere}.readerSetlistSongLink small{font-size:12px;color:var(--song-muted)}
+ .readerSetlistSong button{min-width:36px;min-height:44px;padding:4px;border:0;background:transparent;box-shadow:none;color:var(--song-muted)}
+ html body .readerSetlistPage .readerSetlistSongs .readerSetlistSong button.readerOrderControl{background:transparent;background-image:none;box-shadow:none;border:0}
+ @media(max-width:700px){
+  html main:has(.songScreen){padding:12px 16px 120px}
+  html .songScreen .readerReferenceHeader{grid-template-columns:1fr;gap:14px;padding-bottom:10px}
+  html .readerReferenceIdentity h1{font-size:22px;margin-top:10px}
+  .readerToneControl{margin-bottom:8px}.readerSongMeta{margin-top:6px}
+  .readerReferenceToolbar{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:0}
+  html .songScreen .readerReferenceToolbar button{min-width:0;min-height:44px;padding:8px;border-radius:7px}.readerReferenceToolbar svg{width:20px;height:20px}
+  html .songScreen .readerReferenceHeader .readerBack{min-height:34px;font-size:12px}
+  html .songScore .section{margin-top:10px}
+  .readerSetlistHero{gap:10px}.readerSetlistHero h1{font-size:21px}.readerSetlistHero .back{font-size:11px;padding:8px}
+  .readerSetlistSelectTools{flex-wrap:wrap}
+ }
+ @media(max-width:380px){.readerReferenceToolbar{gap:4px 0}html .readerChordModal .songModalBody{padding:4px 14px 16px}.readerHarmonyFacts{grid-template-columns:1fr}.readerFieldGrid{gap:3px}.readerFieldGrid>div{font-size:11px}.readerFormationGrid{grid-template-columns:repeat(4,minmax(0,1fr))}.readerFormationGrid small{font-size:9px}}
+ @media(prefers-reduced-motion:reduce){.readerReferenceToolbar button{transition:none}}
 }

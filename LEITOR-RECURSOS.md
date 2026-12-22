@@ -1,6 +1,15 @@
 # Leitor de cifras e setlists
 
-Implementação local baseada no pedido e nas imagens de 21/12/2026. O texto irônico foi interpretado como funcionalidades desejadas. As imagens dos ZIPs foram usadas como referências visuais.
+Implementação baseada no pedido e nas imagens de 21/12/2026. O texto irônico foi interpretado como funcionalidades desejadas. A revisão após o primeiro deploy dá prioridade à organização visual e aos fluxos mostrados nos prints.
+
+## Revisão conforme os prints
+
+- Ferramentas organizadas em duas fileiras de ícones com nomes acessíveis, tom e Voltar acima do título, cifra ocupando a tela e navegação inferior também no tablet/PC durante a leitura.
+- Acorde abre uma prévia compacta com nome, sonoridade, grau, notas e instrumento. **Ver detalhes** apresenta formação por intervalos, campo com grau destacado, função, caráter e sugestões com notas em comum. Clicar numa sugestão abre sua prévia sem editar a cifra.
+- A escolha do instrumento fica guardada. Nome do grau (por exemplo, Superdominante) e função harmônica de referência (Tônica) são apresentados separadamente.
+- Setlists permitem seleção múltipla, Selecionar todas, criação no mesmo painel e indicação das que já contêm a música. O botão Adicionar depende de uma seleção ou nome novo. As pastas mostram título, artista, ordem e busca; importação/compartilhamento fica recolhido.
+- Anexar/trocar áudio fica recolhido; arquivo local reproduz num player compacto acima da navegação. Capo tem seleção direta das casas.
+- Rótulos de seções ficam separados dos acordes da mesma linha no leitor. A fonte e os espaços dos acordes continuam preservados; outros renderizadores e impressão mantêm o comportamento anterior.
 
 ## Recursos
 
@@ -23,7 +32,7 @@ Implementação local baseada no pedido e nas imagens de 21/12/2026. O texto ir�
 
 ## Validação realizada
 
-- `npm test`: 248 testes aprovados, incluindo seis novos testes de teoria musical, posições, importação/hierarquia e persistência/autorização das salas.
+- `npm test`: 251 testes aprovados, cobrindo também formação por intervalos, distinção entre grau e função, sugestões e separação das seções sem alterar o conteúdo original ou o renderizador anterior.
 - Build aprovado e `git diff --check` sem erros de espaços.
 - Chrome com dados descartáveis e servidor separado em diretório temporário: posições e campo harmônico, graus, transposição C → C#, capo 2 com forma em B, criação de pastas/subpastas, preferências após recarga, arquivo WAV reproduzível e persistido, metrônomo encerrado ao fechar painel e sincronização entre duas abas.
 - Viewports de 320 e 393 px sem transbordamento lateral da página; cifra mantém sua área interna de rolagem. Temas claro e escuro inspecionados.

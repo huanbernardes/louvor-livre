@@ -14,22 +14,25 @@ const songIcons = {
   heart:'M12 20S3 14.5 3 8.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 1.5C21 14.5 12 20 12 20Z',
   wave:'M2 12h3l2-7 4 14 3-14 3 7h5', click:'m7 21 5-18 5 18ZM10 13l7-5',
   back:'m14 5-7 7 7 7'
+  ,erase:'m4 14 8-10 8 6-8 10H8Zm4-5 8 6M13 20h8', guitar:'m14 4 6 6m-4-8 6 6m-7-1-5 5c-5-2-9 4-6 7s9-1 7-6l5-5',
+  pencil:'m4 16 11-11 4 4L8 20H4Zm9-9 4 4', degrees:'M17 6a8 8 0 1 0 0 12', folder:'M3 6h7l2 3h9v11H3Z',
+  connect:'M3 4h12v10H3Zm6 14h12V8m-9 13h6', moon:'M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10'
 };
 function SongIcon({name}) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={songIcons[name]||songIcons.more}/></svg>;
 }
-function SongDialog({title, close, children}) {
+function SongDialog({title, close, children, className=''}) {
   const ref=useRef(null);
   useEffect(()=>{
     ref.current.showModal();
     return ()=>{if(ref.current?.open)ref.current.close()};
   },[]);
-  return <dialog className="songModal" ref={ref} onCancel={close} onClick={event=>{
+  return <dialog className={'songModal '+className} ref={ref} onCancel={close} onClick={event=>{
     if(event.target!==ref.current)return;
     const bounds=ref.current.getBoundingClientRect();
     if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)close();
   }}>
-    <header><h2>{title}</h2><button type="button" aria-label="Fechar painel" onClick={close}>Fechar</button></header>
+    <header><h2>{title}</h2><button type="button" aria-label="Fechar painel" onClick={close}>×</button></header>
     <div className="songModalBody">{children}</div>
   </dialog>;
 }
@@ -43,6 +46,7 @@ function SongScreen({model}) {
   const [fontSize,setFontSize]=useState(model.readerPreferences.fontSize);
   const [degrees,setDegrees]=useState(model.readerPreferences.degrees);
   const [color,setColor]=useState(model.readerPreferences.color);
+  const [instrument,setInstrument]=useState(model.readerPreferences.instrument||'keyboard');
   const [audioOpen,setAudioOpen]=useState(false);
   const [stageOpen,setStageOpen]=useState(()=>new URL(location.href).searchParams.has('sala'));
   const [selectedChord,setSelectedChord]=useState('');
@@ -65,7 +69,8 @@ function SongScreen({model}) {
   useEffect(()=>{
     if(score.current&&canRead)model.renderChart(chart,score.current,lyrics,degrees,setSelectedChord);
   },[version,tone,capo,lyrics,degrees,canRead]);
-  useEffect(()=>{if(!model.saveReaderPreferences({fontSize,speed,color,degrees}))setMessage('Preferências disponíveis apenas nesta leitura.');},[fontSize,speed,color,degrees]);
+  useEffect(()=>{if(!model.saveReaderPreferences({fontSize,speed,color,degrees,instrument}))setMessage('Preferências disponíveis apenas nesta leitura.');},[fontSize,speed,color,degrees,instrument]);
+  useEffect(()=>{if(panel||selectedChord)setScrolling(false)},[panel,selectedChord]);
   useEffect(()=>{
     if(!scrolling||!canRead)return;
     const timer=setInterval(()=>{
@@ -119,58 +124,38 @@ function SongScreen({model}) {
   function selectTab(value) {setLyrics(value);setScrolling(false)}
 
   return <article className="songScreen songReference" data-reader-color={color} aria-busy={busy}>
-    <header className="songCompactHeader">
-      <a href={model.back.href} className="songIconButton songBackIcon" aria-label={model.back.label}><SongIcon name="back"/></a>
-      <div><span className="songEyebrow">LEITOR DE CIFRAS</span><h1>{model.title}</h1><p>{model.artist||'Artista não informado'}</p></div>
-      <button type="button" className="songIconButton" aria-pressed={favorite} aria-label={favorite?'Remover dos favoritos':'Adicionar aos favoritos'}
-        onClick={()=>{const value=model.toggleFavorite();if(value!==null)setFavorite(value)}}><SongIcon name="heart"/></button>
-      <button type="button" className="songIconButton" aria-label="Compartilhar música" onClick={shareSong}><SongIcon name="share"/></button>
+    <header className="readerReferenceHeader">
+      <div className="readerReferenceIdentity">
+        <div className="readerToneControl" aria-label="Tom da música">
+          <button type="button" aria-label="Baixar um semitom" disabled={!base||busy} onClick={()=>stepTone(-1)}>−</button>
+          <button type="button" className="songCurrentTone" onClick={()=>setPanel('tone')} aria-label={'Escolher tom '+(currentTone||'a definir')}><small>Tom</small><strong>{currentTone||'—'}</strong></button>
+          <button type="button" aria-label="Subir um semitom" disabled={!base||busy} onClick={()=>stepTone(1)}>+</button>
+        </div>
+        <a href={model.back.href} className="readerBack"><SongIcon name="back"/>Voltar</a>
+        <h1>{model.title}</h1><p>{model.artist||'Artista não informado'}</p>
+        <div className="readerSongMeta"><button type="button" onClick={()=>setPanel('tone')}>Tom: <strong>{currentTone||'definir'}</strong></button><button type="button" disabled={!base||busy} onClick={()=>setPanel('capo')}>Capo {capo?capo+'ª casa':'—'}</button>{model.bpm>0&&<span>{model.bpm} bpm</span>}</div>
+      </div>
+      <div className="readerReferenceToolbar" role="toolbar" aria-label="Ferramentas da cifra">
+        <button type="button" title="Simplificar cifra" aria-label="Simplificar cifra" aria-pressed={version===model.simplifiedVersion} disabled={busy||!model.simplifiedVersion} onClick={async()=>{const next=version===model.simplifiedVersion?model.normalVersion:model.simplifiedVersion;if(currentTone&&!model.sharedTone&&!await model.saveTone(next,currentTone))return;chooseVersion(next)}}><SongIcon name="erase"/></button>
+        <button type="button" title="Escolher instrumento" aria-label="Escolher instrumento" onClick={()=>setPanel('instrument')}><SongIcon name="guitar"/></button>
+        <button type="button" title="Metrônomo" aria-label="Metrônomo" onClick={()=>setPanel('practice')}><SongIcon name="click"/></button>
+        <button type="button" title="Texto e cores" aria-label="Texto e cores" onClick={()=>setPanel('display')}><SongIcon name="display"/></button>
+        <button type="button" title={scrolling?'Pausar rolagem':'Rolagem automática'} aria-label={scrolling?'Pausar rolagem':'Rolagem automática'} aria-pressed={scrolling} disabled={!canRead} onClick={()=>setScrolling(value=>!value)}><SongIcon name={scrolling?'pause':'scroll'}/></button>
+        <button type="button" title="Tema claro ou escuro" aria-label="Tema claro ou escuro" onClick={model.toggleTheme}><SongIcon name="moon"/></button>
+        <button type="button" title="Mais opções" aria-label="Mais opções" onClick={()=>setPanel('more')}><SongIcon name="more"/></button>
+        <button type="button" className="readerPrimaryTool primary" title="Ouvir música" aria-label="Ouvir música" aria-pressed={audioOpen} disabled={model.performance} onClick={()=>setAudioOpen(value=>!value)}><SongIcon name="play"/></button>
+        <button type="button" title="Conectar músicos" aria-label="Conectar músicos" aria-pressed={stageOpen} onClick={()=>{if(stageOpen){const url=new URL(location.href);url.searchParams.delete('sala');history.replaceState(null,'',url.href)}setStageOpen(value=>!value)}}><SongIcon name="connect"/></button>
+        <button type="button" title={favorite?'Remover dos favoritos':'Favoritar música'} aria-label={favorite?'Remover dos favoritos':'Favoritar música'} aria-pressed={favorite} onClick={()=>{const value=model.toggleFavorite();if(value!==null)setFavorite(value)}}><SongIcon name="heart"/></button>
+        <button type="button" title="Editar cifra" aria-label="Editar cifra" disabled={!model.editChart} onClick={()=>{setScrolling(false);model.editChart()}}><SongIcon name="pencil"/></button>
+        <button type="button" title="Exibir em graus" aria-label="Exibir em graus" disabled={!base} aria-pressed={degrees} onClick={()=>setDegrees(value=>!value)}><SongIcon name="degrees"/></button>
+        <button type="button" title="Adicionar à setlist" aria-label="Adicionar à setlist" onClick={()=>{setScrolling(false);model.addToSetlist()}}><SongIcon name="folder"/></button>
+        <button type="button" title="Compartilhar música" aria-label="Compartilhar música" onClick={shareSong}><SongIcon name="share"/></button>
+      </div>
     </header>
     <Slot mount={model.mountNavigation}/>
     {model.rehearsalNote&&<p className="songReferenceMeta">{model.rehearsalNote}</p>}
-    <div className="songReferenceControls">
-      <div className="songToneRow">
-        <div className="songToneStepper">
-          <button type="button" aria-label="Baixar um semitom" disabled={!base||busy} onClick={()=>stepTone(-1)}>−</button>
-          <button type="button" className="songCurrentTone" onClick={()=>setPanel('tone')} aria-label={'Meu tom '+(currentTone||'a definir')}>
-            <strong>{currentTone||'—'}</strong><small>{model.noteName(currentTone)}</small>
-          </button>
-          <button type="button" aria-label="Subir um semitom" disabled={!base||busy} onClick={()=>stepTone(1)}>+</button>
-        </div>
-        <button type="button" disabled={!base||busy} onClick={()=>setPanel('capo')}>Capo {capo?capo+'ª casa':'não'}</button>
-      </div>
-      <div className="songToneChoices">
-        <button type="button" aria-pressed={currentTone===original} disabled={!original||busy} onClick={()=>chooseTone(original)}><span>Original</span><strong>{original||'Definir tom'}</strong></button>
-        <button type="button" disabled={busy} aria-pressed={currentTone!==original} onClick={()=>remembered&&currentTone===original?chooseTone(remembered):setPanel('tone')}><span>{model.sharedTone?'Tom da equipe':'Meu tom'}</span><strong>{currentTone!==original?currentTone:remembered||'Escolher tom'}</strong></button>
-      </div>
-      <div className="songUtilityRow">
-        {model.openHistory&&<button type="button" onClick={model.openHistory}>Histórico e restaurar</button>}
-        <button type="button" aria-pressed={version===model.simplifiedVersion} disabled={busy||!model.simplifiedVersion} onClick={async()=>{
-          const next=version===model.simplifiedVersion?model.normalVersion:model.simplifiedVersion;
-          if(currentTone&&!model.sharedTone&&!await model.saveTone(next,currentTone))return;chooseVersion(next);
-        }}>Simplificada</button>
-      </div>
-      <p className="songReferenceMeta">{[model.bpm?model.bpm+' bpm':null,model.duration?model.duration:null].filter(Boolean).join(' / ')}</p>
-      <div className="songCommandBar" role="group" aria-label="Controles da música">
-        {!model.performance&&<button type="button" className="songPlayAction primary" aria-pressed={audioOpen} onClick={()=>setAudioOpen(value=>!value)}><SongIcon name="play"/><span>Ouvir</span></button>}
-        <button type="button" aria-pressed={scrolling} disabled={!canRead} onClick={()=>setScrolling(value=>!value)}><SongIcon name={scrolling?'pause':'scroll'}/><span>{scrolling?'Pausar':'Rolagem'}</span></button>
-        <button type="button" onClick={()=>setPanel('display')}><SongIcon name="display"/><span>Exibir</span></button>
-        <button type="button" onClick={()=>setPanel('medley')}><SongIcon name="layers"/><span>Medley</span></button>
-        <button type="button" onClick={()=>setPanel('more')}><SongIcon name="more"/><span>Mais</span></button>
-      </div>
-      <div className="readerQuickActions" role="group" aria-label="Ferramentas do leitor">
-        <button type="button" onClick={model.toggleTheme}>Claro / escuro</button>
-        <button type="button" aria-pressed={degrees} disabled={!base} onClick={()=>setDegrees(value=>!value)}>Graus</button>
-        <button type="button" onClick={()=>setPanel('practice')}>Metrônomo</button>
-        <button type="button" onClick={model.addToSetlist}>+ Setlist</button>
-        {model.editChart&&<button type="button" onClick={model.editChart}>Editar cifra</button>}
-        <button type="button" aria-pressed={stageOpen} onClick={()=>{if(stageOpen){const url=new URL(location.href);url.searchParams.delete('sala');history.replaceState(null,'',url.href)}setStageOpen(value=>!value)}}>Conectar banda</button>
-      </div>
-    </div>
-
     {audioOpen&&<Slot className="readerAudioPanel" mount={model.mountAudio}/>}
     {stageOpen&&<Slot className="readerStagePanel" mount={model.mountStage}/>}
-    {canRead&&<Slot className="songChordRibbon practiceChords" key={'chords/'+version+'/'+tone+'/'+capo} mount={element=>model.mountChords(element,chart,setSelectedChord)}/>}
     <section className="songReferenceReading" aria-label="Leitura da música">
       {canRead?<div id="score" className="songScore paper" ref={score} role="tabpanel"
         aria-label={lyrics?'Letra da música':'Cifra da música'} style={{'--chart-size':fontSize+'px'}}/>:
@@ -181,11 +166,13 @@ function SongScreen({model}) {
     </section>
     <p className="songFeedback" role="status">{message}</p>
 
-    {selectedChord&&<SongDialog title={'Acorde '+selectedChord} close={()=>setSelectedChord('')}><Slot mount={element=>model.mountChord(element,selectedChord,chart)}/></SongDialog>}
-    {panel&&<SongDialog title={{tone:model.sharedTone?'Tom da equipe':'Escolher meu tom',capo:'Capotraste',display:'Exibir cifra',play:'Ouvir a música',practice:'Ferramentas de ensaio',stage:'Conectar banda',medley:'Adicionar ao medley',more:'Mais opções'}[panel]} close={()=>setPanel(null)}>
-      {panel==='practice'&&<Slot mount={model.mountPractice}/>}
+    {selectedChord&&<SongDialog key={selectedChord} className="readerChordModal" title={selectedChord} close={()=>setSelectedChord('')}><Slot key={selectedChord} mount={element=>model.mountChord(element,selectedChord,chart,{instrument,onInstrumentChange:setInstrument,onChooseChord:setSelectedChord,onChooseTone:()=>{setSelectedChord('');setPanel('tone')}})}/></SongDialog>}
+    {panel&&<SongDialog title={{tone:model.sharedTone?'Tom da equipe':'Escolher meu tom',capo:'Capotraste',display:'Exibir cifra',play:'Ouvir a música',practice:'Ferramentas de ensaio',stage:'Conectar banda',medley:'Adicionar ao medley',more:'Mais opções',instrument:'Instrumento dos acordes'}[panel]} close={()=>setPanel(null)}>
+      {panel==='instrument'&&<div className="readerInstrumentChoices">{[['keyboard','Teclado'],['guitar','Violão / guitarra'],['cavaco','Cavaquinho']].map(([id,label])=><button key={id} type="button" aria-pressed={instrument===id} onClick={()=>{setInstrument(id);setPanel(null)}}>{label}</button>)}</div>}
+      {panel==='practice' &&<Slot mount={model.mountPractice}/>}
       {panel==='stage'&&<Slot mount={model.mountStage}/>}
       {panel==='tone'&&<>
+        <div className="readerRememberedTone"><span>{model.sharedTone?'Tom da equipe':'Meu tom'}</span><strong>{currentTone!==original?currentTone:remembered||'Escolher tom'}</strong></div>
         <button type="button" disabled={!original||busy} onClick={()=>chooseTone(original)}>Restaurar tom original · {original||'a definir'}</button>
         {remembered&&<button type="button" disabled={busy} onClick={()=>chooseTone(remembered)}>Meu tom salvo · {remembered}</button>}
         {!base&&<label>Tom original<select aria-label="Tom original" value={base} disabled={busy} onChange={async event=>{
@@ -199,7 +186,7 @@ function SongScreen({model}) {
         </select></label>
         <p role="status">{message||(model.queuedSettings?'O tom será guardado neste aparelho e sincronizado com o site quando houver conexão.':model.sharedTone?'O tom escolhido será salvo para todos que abrirem esta música.':'O tom escolhido fica salvo neste aparelho.')}</p>
       </>}
-      {panel==='capo'&&<><label>Capotraste<select aria-label="Capotraste" disabled={busy} value={capo} onChange={event=>chooseCapo(Number(event.target.value))}>
+      {panel==='capo'&&<><div className="readerCapoChoices" role="group" aria-label="Casa do capotraste">{Array.from({length:12},(_,value)=><button type="button" disabled={busy} aria-pressed={capo===value} aria-label={value?'Capo na '+value+'ª casa':'Sem capo'} key={value} onClick={()=>chooseCapo(value)}>{value||'Sem'}</button>)}</div><label>Capotraste<select aria-label="Capotraste" disabled={busy} value={capo} onChange={event=>chooseCapo(Number(event.target.value))}>
         {Array.from({length:12},(_,index)=><option value={index} key={index}>{index?index+'ª casa':'Sem capotraste'}</option>)}
       </select></label>{capo>0&&<p>Use as formas em {model.playingKey(chart)}.</p>}<p role="status">{message}</p></>}
       {panel==='display'&&<>
@@ -233,6 +220,8 @@ function SongScreen({model}) {
       {panel==='play'&&<Slot mount={model.mountPlayback}/>}
       {panel==='medley'&&<Slot mount={element=>model.mountMedleyChoices(element,()=>setPanel(null),chart)}/>}
       {panel==='more'&&<>
+        {model.openHistory&&<button type="button" onClick={model.openHistory}>Histórico e restaurar</button>}
+        <button type="button" onClick={()=>setPanel('medley')}>Montar medley</button>
         <Slot mount={model.mountActions}/>
         <Slot key={'extra/'+version+'/'+tone+'/'+capo} mount={element=>model.mountExtras(element,chart)}/>
       </>}

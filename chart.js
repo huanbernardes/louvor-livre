@@ -46,12 +46,13 @@ function visual(line,d,key,formatChord=value=>value){
  const gap=Math.max(betweenChords?1:0,offset+margin-end);row.append(document.createTextNode(' '.repeat(gap)+token.slice(margin)));offset+=token.length;end+=gap+token.length-margin}}
  if(/^\s*\[/.test(line))row.classList.add('section');return row
 }
-function renderChart(s,dest,formatChord){
+function renderChart(s,dest,formatChord,options={}){
  dest.replaceChildren();const data=s.versions[s.version];if(!data){dest.append(node('h3','Introdução'),node('div',['A','D/F#','E','D2'].map(c=>shift(c,idx(s.target)-9,s.target)).join('     '),'phrase chord'),node('p','Carregue a cifra para ver a letra, as seções e a tablatura disponível.'));return}
  const lines=parse(data),base=idx(data.key),key=playingKey(s),d=base<0||!key?0:idx(key)-base;let block=node('div','','block');dest.append(block);
  // Keep a chord line with its lyric, and a tablature system together.
  let pair=null,tabGroup=null;
- for(const line of lines){if(!line.trim()){block=node('div','','block');dest.append(block);pair=null;tabGroup=null;continue}
+ for(let line of lines){if(!line.trim()){block=node('div','','block');dest.append(block);pair=null;tabGroup=null;continue}
+ const section=options.sectionHeadings&&line.match(/^(\s*\[[^\]]+\])\s*(.*)$/);if(section){block.append(visual(section[1],0,key));pair=null;tabGroup=null;line=section[2];if(!line.trim())continue}
  const tab=/^\s*[eBGDAE]?\s*\|[-\d]/i.test(line);
  if(tab){if(!tabGroup){tabGroup=node('div','','phrase');block.append(tabGroup);if(d)tabGroup.append(node('div','Tab no tom original','section'))}tabGroup.append(visual(line,0,s.target));pair=null;continue}
  tabGroup=null;

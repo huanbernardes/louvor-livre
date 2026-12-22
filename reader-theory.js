@@ -28,7 +28,23 @@ function readerHarmony(name,key){
  const field=scale.map((n,i)=>names[(root+n)%12]+qualities[i]),degree=scale.indexOf((chord.root-root+12)%12);
  const diatonic=chord.pitches.every(p=>scale.includes((p-root+12)%12));
  const functions=minor?['Tônica','Subdominante','Tônica','Subdominante','Dominante','Subdominante','Dominante']:['Tônica','Subdominante','Tônica','Subdominante','Dominante','Tônica','Dominante'];
- return {field,degree:readerDegree(name,key),diatonic,function:diatonic&&degree>=0?functions[degree]:'Fora do campo diatônico',description:diatonic?'Função de referência no campo '+(minor?'menor natural.':'maior.'):'Pode ser empréstimo, dominante secundário ou passagem. A função depende da progressão.'};
+ const degreeNames=['Tônica','Supertônica','Mediante','Subdominante','Dominante','Superdominante',minor?'Subtônica':'Sensível'];
+ return {field,fieldIndex:degree,scaleDegree:degree+1,degreeName:degree>=0?degreeNames[degree]:'Cromático',degree:readerDegree(name,key),diatonic,function:diatonic&&degree>=0?functions[degree]:'Fora do campo diatônico',description:diatonic?'Função de referência no campo '+(minor?'menor natural.':'maior.'):'Pode ser empréstimo, dominante secundário ou passagem. A função depende da progressão.'};
+}
+function readerChordDescription(info){
+ if(/sus/.test(info.quality))return 'Acorde suspenso';
+ if(info.intervals.includes(3)&&info.intervals.includes(6)&&info.intervals.includes(10))return 'Meio diminuto';
+ const quality=/^(dim|º|°|ø)/.test(info.quality)?'Diminuto':/^(aug|\+)/.test(info.quality)?'Aumentado':info.minor?'Menor':'Maior';
+ return quality+(info.intervals.includes(11)?' com sétima maior':info.intervals.includes(10)?' com sétima menor':'');
+}
+function readerNoteName(note){const names={C:'Dó',D:'Ré',E:'Mi',F:'Fá',G:'Sol',A:'Lá',B:'Si'};return (names[note[0]]||note)+note.slice(1)}
+function readerChordFormation(info){
+ const labels={0:['1','Fundamental'],1:['♭9','Nona menor'],2:[/9/.test(info.quality)?'9':'2',/9/.test(info.quality)?'Nona maior':'Segunda maior'],3:['♭3','Terça menor'],4:['3','Terça maior'],5:[/11/.test(info.quality)?'11':'4','Quarta justa'],6:['♭5','Quinta diminuta'],7:['5','Quinta justa'],8:['♯5','Quinta aumentada'],9:['6','Sexta maior'],10:['♭7','Sétima menor'],11:['7','Sétima maior']};
+ return info.pitches.map((pitch,i)=>{const interval=(pitch-info.root+12)%12;let [degree,label]=labels[interval];if(interval===6&&/#11/.test(info.quality))[degree,label]=['♯11','Décima primeira aumentada'];if(interval===8&&/b13/.test(info.quality))[degree,label]=['♭13','Décima terceira menor'];if(interval===9&&/13/.test(info.quality))[degree,label]=['13','Décima terceira maior'];if(interval===9&&/^(dim|º|°)/.test(info.quality)&&/7/.test(info.quality))[degree,label]=['𝄫7','Sétima diminuta'];if(interval===3&&/#9/.test(info.quality))[degree,label]=['♯9','Nona aumentada'];return {degree,label,note:readerNoteName(info.notes[i])}});
+}
+function readerSubstitutions(name,key){
+ const original=readerChord(name),context=readerHarmony(name,key);if(!original||!context?.diatonic)return [];
+ return context.field.filter(candidate=>idx(candidate)!==original.root).map(candidate=>{const chord=readerChord(candidate),harmony=readerHarmony(candidate,key);return {name:candidate,shared:chord.pitches.filter(p=>original.pitches.includes(p)).length,function:harmony.function}}).filter(item=>item.shared>=2&&item.function===context.function).sort((a,b)=>b.shared-a.shared).slice(0,3);
 }
 function readerFingering(name,instrument){
  const chord=readerChord(name);if(!chord)return null;

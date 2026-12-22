@@ -3,13 +3,18 @@ function playlistPath(plan,plans=personalPlaylists()){
  while(parent&&!seen.has(parent)){seen.add(parent);const p=plans.find(p=>p.id===parent);if(!p)break;names.unshift(p.title);parent=p.parentId}return names.join(' / ');
 }
 function addReaderToPlaylist(song,published,context){
- const choices=personalPlaylists(),picker='<label>Pasta / setlist<select name="playlist"><option value="">Criar nova pasta</option>'+choices.map(p=>opt(p.id,playlistPath(p,choices),'')).join('')+'</select></label>';
- const el=form('Adicionar à setlist',picker+field('Nome da nova pasta','title','','maxlength="150"'),async f=>{
+ const choices=personalPlaylists(),content='<p class="readerSetlistHint">Escolha uma ou mais setlists para <strong>'+esc(song.title)+'</strong>.</p><div class="readerSetlistSelectTools"><button type="button" data-new-setlist>Criar setlist +</button><label class="check"><input type="checkbox" data-select-all>Selecionar todas</label></div><div class="readerNewSetlist" '+(choices.length?'hidden':'')+'>'+field('Nome da nova setlist','title','','maxlength="150"')+'</div><div class="readerSetlistChoices">'+choices.map(p=>{const added=p.songs.some(s=>s.id===song.id);return '<label class="readerSetlistChoice"><input type="checkbox" name="playlist" value="'+esc(p.id)+'" '+(added?'checked disabled':'')+'><span><strong>'+esc(p.title)+'</strong><small>'+esc(p.parentId?playlistPath(p,choices):p.songs.length+' músicas')+(added?' · Já adicionada':'')+'</small></span></label>'}).join('')+'</div>';
+ const el=form('Adicionar a outras setlists',content,async(f,formElement)=>{
   const route=location.hash.slice(1),entry={id:song.id,title:song.title,artist:song.artist||'',route:/^(musicas|publicada|igreja|cultos|palco)\//.test(route)?route:(published?'publicada/':'musicas/')+song.id};
-  if(f.playlist)await changePlaylist(f.playlist,p=>{if(p.songs.some(s=>s.id===song.id))throw Error('Esta música já está na pasta.');p.songs.push(entry)});
-  else{const title=requiredText(f.title,'o nome da pasta'),id=uid();localStorage.setItem(playlistPrefix+id,JSON.stringify({id,title,songs:[entry]}))}
-  dialog.close();notice('Música adicionada à setlist neste aparelho.');
- },'Adicionar');el.elements.playlist.onchange=()=>el.elements.title.closest('label').hidden=Boolean(el.elements.playlist.value);
+  const selected=new FormData(formElement).getAll('playlist'),title=f.title.trim();if(!selected.length&&!title)throw Error('Selecione uma setlist ou crie uma nova.');
+  for(const id of selected)await changePlaylist(id,p=>{if(!p.songs.some(s=>s.id===song.id))p.songs.push(entry)});
+  if(title){const id=uid();localStorage.setItem(playlistPrefix+id,JSON.stringify({id,title,songs:[entry]}))}
+  dialog.close();notice('Música adicionada a '+(selected.length+(title?1:0))+' setlist(s).');
+ },'✓ Adicionar');el.classList.add('readerSetlistPicker');
+ const update=()=>{const checkboxes=[...el.querySelectorAll('input[name=playlist]:not(:disabled)')],count=checkboxes.filter(input=>input.checked).length,all=el.querySelector('[data-select-all]');all.checked=Boolean(checkboxes.length)&&count===checkboxes.length;all.indeterminate=count>0&&count<checkboxes.length;el.querySelector('.formfoot .primary').disabled=!count&&!el.elements.title.value.trim()};
+ el.querySelector('[data-select-all]').onchange=e=>{el.querySelectorAll('input[name=playlist]:not(:disabled)').forEach(input=>input.checked=e.target.checked);update()};
+ el.querySelectorAll('input[name=playlist]').forEach(input=>input.onchange=update);el.elements.title.oninput=update;
+ el.querySelector('[data-new-setlist]').onclick=()=>{const area=el.querySelector('.readerNewSetlist');area.hidden=!area.hidden;if(!area.hidden)el.elements.title.focus();else el.elements.title.value='';update()};update();
 }
 function validatePlaylistPackage(data){
  if(data?.format!=='louvor-setlists-1'||!Array.isArray(data.folders)||!data.folders.length||data.folders.length>200)throw Error('Arquivo de setlists inválido.');
@@ -35,21 +40,21 @@ async function importPlaylistFile(file){
  catch(error){for(const id of written)localStorage.removeItem(playlistPrefix+id);throw error}return mapping.get(data.folders[0].id);
 }
 function playlistFoldersPage(id){
- const plans=personalPlaylists(),selected=id?readPlaylist(id):null;main.replaceChildren();
- if(id&&!selected){main.append(node('h1','Setlist indisponível neste aparelho.'));return}
- const back=node('a',selected?'← '+(selected.parentId?'Pasta anterior':'Minhas setlists'):'← Repertórios','back');back.href=selected?(selected.parentId?'#sequencia/'+selected.parentId:'#setlists'):'#cultos';main.append(back,node('h1',selected?selected.title:'Minhas setlists'));
- const tools=node('div','','tools'),create=node('button',selected?'+ Subpasta':'+ Pasta'),share=node('button','Compartilhar pastas'),load=node('input'),loadLabel=node('label','Importar setlists');load.type='file';load.accept='.json,application/json';loadLabel.append(load);tools.append(create,share,loadLabel);main.append(tools,node('p','Pastas e ordem ficam neste aparelho. O arquivo compartilhado leva as referências; as músicas precisam estar disponíveis no acervo dos outros músicos.'));
+ const plans=personalPlaylists(),selected=id?readPlaylist(id):null,page=node('section','','readerSetlistPage');main.replaceChildren(page);
+ if(id&&!selected){page.append(node('h1','Setlist indisponível neste aparelho.'));return}
+ const back=node('a',selected?(selected.parentId?'Pasta anterior':'Minhas setlists'):'Repertórios','back');back.href=selected?(selected.parentId?'#sequencia/'+selected.parentId:'#setlists'):'#cultos';const hero=node('header','','readerSetlistHero'),identity=node('div');identity.append(node('h1',selected?selected.title:'Minhas setlists'),node('p',selected?selected.songs.length+(selected.songs.length===1?' música':' músicas'):'Seus repertórios organizados'));hero.append(back,identity);page.append(hero);
+ const tools=node('div','','tools'),create=node('button',selected?'+ Subpasta':'+ Pasta'),share=node('button','Compartilhar pastas'),load=node('input'),loadLabel=node('label','Importar setlists');load.type='file';load.accept='.json,application/json';loadLabel.append(load);const sharing=node('details','','readerSetlistSharing');sharing.append(node('summary','Compartilhar / importar'),share,loadLabel,node('p','O arquivo leva as pastas e a ordem. As músicas precisam estar no acervo dos outros músicos.'));tools.append(create,sharing);page.append(tools);
  create.onclick=()=>form(selected?'Criar subpasta':'Criar pasta',field('Nome da pasta','title','','required maxlength="150"'),async f=>{const title=requiredText(f.title,'o nome'),folderId=uid();localStorage.setItem(playlistPrefix+folderId,JSON.stringify({id:folderId,title,parentId:id||undefined,songs:[]}));dialog.close();render()},'Criar');
  share.onclick=async()=>{try{const data=exportPlaylistTree(id),file=new File([JSON.stringify(data,null,2)],'louvor-setlists.json',{type:'application/json'});if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:selected?.title||'Setlists'});return}const url=URL.createObjectURL(file),a=node('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice('Arquivo de setlists baixado para compartilhar.')}catch(error){if(error.name!=='AbortError')notice(error.message)}};
  load.onchange=async()=>{try{const first=await importPlaylistFile(load.files[0]);location.hash='sequencia/'+first}catch(error){notice(error.message)}};
- const folders=node('div','','musicianList');main.append(folders);
- for(const p of plans.filter(p=>id?p.parentId===id:!p.parentId)){const a=node('a','','musicianRow');a.href='#sequencia/'+p.id;a.append(node('strong','▱ '+p.title),node('small',p.songs.length+' músicas'));folders.append(a)}
- if(!selected)return;
- const search=node('input');search.type='search';search.placeholder='Buscar nesta setlist';search.setAttribute('aria-label','Buscar nesta setlist');main.append(search);const list=node('div','','musicianList');main.append(list);
+ const folders=node('div','','readerFolderList');page.append(folders);
+ for(const p of plans.filter(p=>id?p.parentId===id:!p.parentId)){const a=node('a','','readerFolderRow'),identity=node('span');a.href='#sequencia/'+p.id;identity.append(node('strong',p.title),node('small',p.songs.length+' músicas'));a.append(node('span','▱','readerFolderIcon'),identity,node('span','›'));folders.append(a)}
+ if(folders.children.length)folders.prepend(node('h2',selected?'Subsetlists':'Pastas'));if(!selected)return;
+ const search=node('input');search.type='search';search.placeholder='Buscar cifra na setlist…';search.setAttribute('aria-label','Buscar nesta setlist');page.insertBefore(search,folders);const list=node('div','','readerSetlistSongs');page.append(list);
  function draw(){list.replaceChildren();for(const [index,song] of selected.songs.entries()){
   if(![song.title,song.artist].join(' ').toLocaleLowerCase('pt-BR').includes(search.value.toLocaleLowerCase('pt-BR')))continue;
-  const row=node('div','','musicianRow'),a=node('a',String(index+1)+'. '+song.title,'musicianSong');a.href='#'+(song.route||'publicada/'+song.id);row.append(a);
-  for(const [delta,label] of [[-1,'Subir'],[1,'Descer'],[0,'Retirar']]){const button=node('button',delta<0?'↑':delta>0?'↓':'×');button.setAttribute('aria-label',label+' '+song.title);button.disabled=delta!==0&&!selected.songs[index+delta];button.onclick=async()=>{try{await changePlaylist(id,p=>{const i=p.songs.findIndex(s=>s.id===song.id);if(i<0)return;if(!delta)p.songs.splice(i,1);else if(p.songs[i+delta])[p.songs[i],p.songs[i+delta]]=[p.songs[i+delta],p.songs[i]]});render()}catch(error){notice(error.message)}};row.append(button)}list.append(row)
+  const row=node('div','','readerSetlistSong'),a=node('a','','readerSetlistSongLink'),identity=node('span');a.href='#'+(song.route||'publicada/'+song.id);identity.append(node('strong',song.title),node('small',song.artist||''));a.append(node('span',String(index+1),'readerSongPosition'),identity);row.append(a);
+  for(const [delta,label] of [[-1,'Subir'],[1,'Descer'],[0,'Retirar']]){const button=node('button',delta<0?'↑':delta>0?'↓':'×','readerOrderControl');button.setAttribute('aria-label',label+' '+song.title);button.disabled=delta!==0&&!selected.songs[index+delta];button.onclick=async()=>{try{await changePlaylist(id,p=>{const i=p.songs.findIndex(s=>s.id===song.id);if(i<0)return;if(!delta)p.songs.splice(i,1);else if(p.songs[i+delta])[p.songs[i],p.songs[i+delta]]=[p.songs[i+delta],p.songs[i]]});render()}catch(error){notice(error.message)}};row.append(button)}list.append(row)
  }}search.oninput=draw;draw();
- const add=node('a','Buscar músicas para adicionar','button');add.href='#louvores';main.append(add);
+ const add=node('a','Buscar músicas para adicionar','button');add.href='#louvores';page.append(add);
 }

@@ -8,7 +8,7 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 const source=name=>readFileSync(new URL(name,import.meta.url),'utf8');
-const theory=vm.runInNewContext(source('chart.js')+source('reader-theory.js')+'\n({readerChord,readerDegree,readerHarmony,readerFingering})');
+const theory=vm.runInNewContext(source('chart.js')+source('reader-theory.js')+'\n({readerChord,readerDegree,readerHarmony,readerFingering,readerChordFormation,readerChordDescription,readerSubstitutions})');
 const plain=value=>JSON.parse(JSON.stringify(value));
 test('chord notes preserve extensions, bass, suspended and diminished qualities',()=>{
  for(const [name,notes] of [['C',[0,4,7]],['Am7',[9,0,4,7]],['F7M',[5,9,0,4]],['Bø7',[11,2,5,9]],['Dsus4',[2,7,9]],['Cadd9',[0,4,7,2]],['G7(b9)',[7,11,2,5,8]]])assert.deepEqual(plain(theory.readerChord(name).pitches),notes,name);
@@ -20,6 +20,28 @@ test('degrees and harmonic context follow the written major or natural minor key
 });
 test('generated guitar and cavaquinho positions contain all chord tones with the correct bass',()=>{
  for(const instrument of ['guitar','cavaco'])for(const name of ['C','Am','G7','D/F#','F#m']){const shape=theory.readerFingering(name,instrument),chord=theory.readerChord(name);assert.ok(shape,name);const notes=shape.frets.flatMap((f,i)=>f<0?[]:[shape.tuning[i]+f]);assert.equal(Math.min(...notes)%12,chord.bass);for(const p of chord.pitches)assert.ok(notes.some(n=>n%12===p),name+' missing '+p);}
+});
+test('chord details distinguish scale-degree name from harmonic function and show the interval formation',()=>{
+ const chord=theory.readerChord('Am7'),harmony=theory.readerHarmony('Am7','C');
+ assert.equal(harmony.degreeName,'Superdominante');assert.equal(harmony.function,'Tônica');assert.equal(harmony.fieldIndex,5);
+ assert.equal(theory.readerChordDescription(chord),'Menor com sétima menor');
+ assert.deepEqual(plain(theory.readerChordFormation(chord)).map(item=>[item.degree,item.note]),[['1','Lá'],['♭3','Dó'],['5','Mi'],['♭7','Sol']]);
+ assert.equal(theory.readerChordDescription(theory.readerChord('Bm7(b5)')),'Meio diminuto');
+ assert.equal(theory.readerHarmony('G','Am').degreeName,'Subtônica');
+});
+test('substitution suggestions keep the reference function and shared notes without guessing outside the key',()=>{
+ assert.deepEqual(plain(theory.readerSubstitutions('Am7','C')).map(item=>item.name),['C','Em']);
+ assert.deepEqual(plain(theory.readerSubstitutions('D7','C')),[]);
+ assert.deepEqual(plain(theory.readerSubstitutions('Am7','')),[]);
+});
+test('reader section headings separate inline chords without changing the source or legacy rendering',()=>{
+ class Element{constructor(){this.children=[];this.dataset={};this.classList={add:()=>{this.section=true}}}set textContent(value){this.text=value||''}get textContent(){return (this.text||'')+this.children.map(c=>c.textContent).join('')}append(...children){this.children.push(...children)}replaceChildren(...children){this.children=children}set innerHTML(value){this.value=value}}
+ const document={getElementById:()=>null,createElement:()=>new Element(),createTextNode:text=>({textContent:text})};
+ const render=vm.runInNewContext(source('chart.js')+'\nrenderChart',{document});
+ const song={version:'main',target:'C',versions:{main:{key:'C',pre:'[Intro] <b>C</b>    <b>Am7</b>\nLinha de teste'}}},before=structuredClone(song),current=new Element(),legacy=new Element();
+ render(song,current,undefined,{sectionHeadings:true});render(song,legacy);
+ const all=e=>[e,...(e.children||[]).flatMap(all)];
+ assert.equal(all(current).find(e=>e.section).textContent,'[Intro]');assert.match(all(legacy).find(e=>e.section).textContent,/C.*Am7/);assert.equal(all(current).filter(e=>e.dataset?.chord).length,2);assert.deepEqual(song,before);
 });
 test('setlist export/import preserves hierarchy and order, creates new IDs, and rejects cycles and external routes',async()=>{
  const storage=new Map([['louvor.repertorio.publico.v1.existing','untouched']]);let next=0;
