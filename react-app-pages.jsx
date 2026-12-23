@@ -85,7 +85,7 @@ function Home({model}) {
    <div className="appQuickLinks">
     <a href="#favoritos"><Icon name="heart"/><span><strong>Favoritos</strong><small>Músicas salvas neste aparelho</small></span><Icon name="arrow"/></a>
     <a href="#cultos"><Icon name="layers"/><span><strong>Repertórios e medleys</strong><small>Prepare a sequência do culto</small></span><Icon name="arrow"/></a>
-    <a href={model.session?'#musicas':'#setlists'}><Icon name="folder"/><span><strong>{model.session?'Minha biblioteca':'Minhas setlists'}</strong><small>{model.session?'Cifras e áudios importados':'Pastas e sequência das músicas'}</small></span><Icon name="arrow"/></a>
+    <a href={model.session?'#musicas':'#cultos/pastas'}><Icon name="folder"/><span><strong>{model.session?'Minha biblioteca':'Minhas pastas'}</strong><small>{model.session?'Cifras e áudios importados':'Pastas e sequência das músicas'}</small></span><Icon name="arrow"/></a>
    </div>
   </section>
  </>;
@@ -147,11 +147,11 @@ function PlanList({model}) {
  const [query,setQuery]=useState('');
  const visible=model.plans.filter(plan=>plan.title.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR')));
  return <>
-  <Header title="Repertórios" detail="Prepare as músicas de cada encontro.">{model.canEdit&&<button className="appPrimary primary" type="button" onClick={model.createPlan}><Icon name="plus"/>Novo</button>}</Header>
+  <Header title="Repertórios" detail="Prepare as músicas de cada encontro.">{model.canEdit&&<button className="appPrimary primary" type="button" onClick={model.createPlan}><Icon name="plus"/>Novo repertório</button>}</Header>
+  <Slot mount={model.mountRepertoireSections}/>
   {model.canEdit&&<div className="appButtonRow"><button type="button" onClick={model.createMedley}><Icon name="layers"/>Criar medley</button></div>}
   <label className="appSearch"><Icon name="search"/><input type="search" aria-label="Buscar repertório" placeholder="Buscar repertório" value={query} onChange={e=>setQuery(e.target.value)}/></label>
   <section className="appSection"><div className="appList">{visible.length?visible.map(plan=><div className="appRepertoireRow" key={plan.id}><AgendaRow plan={plan}/><a className="appMedleyLink" href={'#medley/'+plan.id}><Icon name="layers"/>{plan.medley?'Editar medley':'Montar medley'}</a></div>):<Empty title={query?'Nenhum repertório encontrado':'Monte seu primeiro repertório'} detail="Escolha as músicas, organize a ordem e compartilhe com sua banda.">{model.canEdit&&<button className="appPrimary primary" type="button" onClick={model.createPlan}>Criar repertório</button>}</Empty>}</div></section>
-  <section className="appSection"><div className="appSectionHead"><h2>Setlists deste aparelho</h2><a href="#setlists">Organizar pastas</a></div><div className="appList">{model.personalPlans.filter(plan=>!plan.parentId).map(plan=><a className="appSimpleRow" href={'#sequencia/'+plan.id} key={plan.id}><span><strong>{plan.title}</strong><small>{plan.songs.length} músicas</small></span><Icon name="arrow"/></a>)}</div></section>
   <Slot mount={model.mountPlanTools}/>
  </>;
 }

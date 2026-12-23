@@ -112,13 +112,14 @@ function render(){
  if(typeof stopCommunity==='function')stopCommunity();
  if(typeof refreshCultSyncStatus==='function'){void refreshCultSyncStatus();void cultSync.sync();}
  stopLessonAudio();stopMusicPractice();
- stopRehearsalScroll();const [page,id,index,itemId]=query();const usesSharedLibrary=!bandSession||bandSession.role==='member'||!bandSnapshot;const active=['sequencia','setlists','medley','montar-medley','medley-palco'].includes(page)?'cultos':['publicada','palco'].includes(page)?'louvores':['aprender','livros'].includes(page)?'ajustes':labels[page]?page:'inicio',s=music(id),p=plan(id);
+ stopRehearsalScroll();const [page,id,index,itemId]=query();const usesSharedLibrary=!bandSession||bandSession.role==='member'||!bandSnapshot;const active=['sequencia','setlists','setlist-song','medley','montar-medley','medley-palco'].includes(page)?'cultos':['publicada','palco'].includes(page)?'louvores':['aprender','livros'].includes(page)?'ajustes':labels[page]?page:'inicio',s=music(id),p=plan(id);
  document.body.classList.remove('stage');document.querySelectorAll('#mainNav a').forEach(a=>{const on=a.hash==='#'+active;a.classList.toggle('active',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
  $('crumb').textContent=labels[active]+(typeof bandSession!=='undefined'&&bandSession?' · '+bandSession.band.name:'');document.title=(s?.title||p?.title||labels[active])+' · Louvor Livre';
  if(['','inicio','visao'].includes(page))reactAppPage(page||'inicio',p);
  else if(page==='buscar'||page==='louvores')searchPage();
  else if(page==='conta')accountPage();
  else if(page==='setlist-song')openSetlistSong(id,index);
+ else if(page==='cultos'&&id==='pastas'&&!index)legacyReactPage(()=>playlistFoldersPage());
  else if(page==='musicas'&&(usesSharedLibrary||id&&!s))churchPage('home',id,{fallback:()=>s&&id?mountSongScreen(s):reactAppPage(page,p)});
  else if(page==='favoritos'&&(!bandSession||bandSession.role==='member'))churchPage('home',undefined,{favorites:true});
  else if(page==='cultos'&&(index==='musica'||usesSharedLibrary||id&&!p))sharedPlansPage(id,index==='musica'?itemId:undefined);

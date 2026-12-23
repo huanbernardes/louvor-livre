@@ -1,6 +1,18 @@
+function mountRepertoireSections(host,section){
+ const nav=node('nav','','repertoireSections');
+ nav.setAttribute('aria-label','Seções de repertórios');
+ for(const [id,title,href] of [['church','Da igreja','#cultos'],['folders','Minhas pastas','#cultos/pastas']]){
+  const link=node('a',title);
+  link.href=href;
+  if(id===section)link.setAttribute('aria-current','page');
+  nav.append(link);
+ }
+ host.append(nav);
+}
+
 async function sharedPlansPage(id,itemId){
  const owner=node('section','','sharedPlans');owner.innerHTML='<div class="churchSkeleton" aria-label="Carregando repertórios" role="status"><div></div><div></div><div></div></div>';main.replaceChildren(owner);
- const folders=node('a','Minhas pastas / setlists','button');folders.href='#setlists';main.prepend(folders);
+
  try{
   const access=await sharedList('/open-plans'+(id?'/'+encodeURIComponent(id):'')),data=access.data;if(!owner.isConnected)return;churchUploadsAvailable=!access.offline;
   if(id&&itemId){
@@ -8,9 +20,10 @@ async function sharedPlansPage(id,itemId){
    await sharedStudioPage(data.plan.items[index].songId,null,{planId:id,itemId,performance:true,plan:data.plan});return;
   }
   const selected=data.plan;
-  owner.innerHTML='<header class="sharedPlanHero">'+(id?'<a href="#cultos" class="sharedPlanBack">← Repertórios</a>':'')+'<span class="churchEyebrow">REPERTÓRIOS DA IGREJA</span><div class="sharedPlanHeading"><div><h1>'+esc(selected?.title||'Prepare o próximo encontro.')+'</h1><p>'+esc(selected?dateText(selected.date)+' · '+selected.time+' · '+selected.items.length+' músicas':'Uma sequência compartilhada, pronta para ensaiar e tocar.')+'</p></div><button class="primary" id="sharedPlanEdit">'+(id?'Editar repertório':'+ Novo repertório')+'</button></div></header><div id="sharedPlanBody"></div>';
+  owner.innerHTML='<header class="sharedPlanHero">'+(id?'<a href="#cultos" class="sharedPlanBack">← Repertórios</a>':'')+'<div class="sharedPlanHeading"><div><h1>'+esc(selected?.title||'Repertórios')+'</h1><p>'+esc(selected?dateText(selected.date)+' · '+selected.time+' · '+selected.items.length+' músicas':'Uma sequência compartilhada, pronta para ensaiar e tocar.')+'</p></div><button class="primary" id="sharedPlanEdit">'+(id?'Editar repertório':'+ Novo repertório')+'</button></div></header><div id="sharedPlanBody"></div>';
   owner.querySelector('#sharedPlanEdit').onclick=()=>openSharedPlanEditor(selected,data.songs);
   const body=owner.querySelector('#sharedPlanBody');
+  if(!id)mountRepertoireSections(body,'church');
   if(access.offline){const info=node('p','Sem conexão agora. Exibindo a última versão guardada neste aparelho. Reconecte ao Wi-Fi para atualizar o repertório e carregar os áudios.','offlineBanner');info.setAttribute('role','status');owner.prepend(info);}
   if(selected){
    const actions=node('div','','sharedPlanMainActions'),addSong=node('button','+ Adicionar música','primary');addSong.type='button';addSong.onclick=()=>openSharedPlanEditor(selected,data.songs,{focusSearch:true});actions.append(addSong);body.append(actions);
@@ -49,7 +62,7 @@ async function sharedPlansPage(id,itemId){
    search.oninput=draw;draw();
   }
   document.title=(selected?.title||'Repertórios')+' · Louvor Livre';
- }catch(error){if(owner.isConnected)owner.replaceChildren(node('h1','Repertórios'),node('p',error.message));}
+ }catch(error){if(owner.isConnected){owner.replaceChildren(node('h1','Repertórios'));if(!id)mountRepertoireSections(owner,'church');owner.append(node('p',error.message));}}
 }
 
 function openSharedPlanEditor(plan,songs,options={}){

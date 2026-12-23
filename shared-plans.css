@@ -103,3 +103,70 @@
 }
 
 @media screen{.sharedPlanOrder .sharedPlanChecks,.sharedPlanOrder .sharedPlanStudio{display:none}.sharedPlanOrder>li:has(.sharedPlanStudio){display:block;padding-right:0}.sharedPlanOrder .sharedPlanNumber{background:transparent;width:24px}.sharedPlanOrder .sharedPlanSong{border-radius:10px}.sharedPlanOrder>li{border-radius:10px}.sharedPlanOrder{gap:8px}}
+
+
+@media screen {
+ .repertoireSections {
+  display:flex;
+  gap:6px;
+  padding:5px;
+  margin:0 0 20px;
+  border:1px solid var(--ui-line);
+  border-radius:12px;
+  background:var(--ui-soft);
+ }
+ .repertoireSections a {
+  display:grid;
+  place-items:center;
+  flex:1;
+  min-height:48px;
+  padding:6px 10px;
+  border-radius:8px;
+  color:var(--ui-muted);
+  font-size:15px;
+  font-weight:650;
+  text-align:center;
+  text-decoration:none;
+ }
+ .repertoireSections a[aria-current=page] {
+  background:var(--ui-panel);
+  color:var(--ui-blue);
+ }
+ .repertoireSections a:hover {color:var(--ui-blue)}
+ html :is(.sharedPlans,.readerSetlistPage) {max-width:1080px;margin:0 auto}
+ html .workspace:has(.readerSetlistPage) > .top {display:none}
+ html .readerSetlistHero {
+  padding:clamp(18px,3vw,32px);
+  border-radius:16px;
+  margin-bottom:24px;
+ }
+ html :is(.sharedPlanHeading,.readerSetlistHero) h1 {
+  font-size:clamp(28px,4vw,38px);
+  line-height:1.18;
+  overflow-wrap:anywhere;
+ }
+ html :is(.sharedPlanHeading,.readerSetlistHero) p {font-size:15px}
+ html .sharedPlanHeading {margin-top:0}
+ html .readerSetlistHero .back {
+  min-height:44px;
+  display:inline-flex;
+  align-items:center;
+  border:1px solid var(--ui-line);
+  background:var(--ui-soft);
+  color:var(--ui-blue);
+ }
+ html .readerFolderRow {
+  min-height:64px;
+  padding:12px 16px;
+  margin-bottom:8px;
+  border:1px solid var(--ui-line);
+  border-radius:12px;
+  background:var(--ui-panel);
+  color:var(--ui-ink);
+ }
+ html :is(.readerFolderRow,.readerSetlistSongLink) small {font-size:13px;color:var(--ui-muted)}
+ html .readerSetlistPage :is(.tools > button,.readerSetlistSongLink) {min-height:48px}
+ @media(max-width:480px){
+  html .readerSetlistHero {gap:12px;flex-wrap:wrap}
+ }
+}

@@ -6,7 +6,7 @@ const app=readFileSync(new URL('./app.js',import.meta.url),'utf8');
 const renderSource=app.slice(app.indexOf('function render(){'),app.indexOf("window.addEventListener('hashchange'"));
 function route(page, parts=[], bandSession=null, song=null){
  const calls=[],classList={remove(){},toggle(){}};
- const context={query:()=>[page,...parts],main:{classList,insertAdjacentHTML(){}},bandSession,bandSnapshot:bandSession?{}:null,music:()=>song,plan:()=>null,labels:{inicio:'Início',louvores:'Louvores',musicas:'Músicas',cultos:'Repertórios',visao:'Início'},document:{body:{classList},querySelectorAll:()=>[]},$:()=>({classList}),location:{replace(){}},stopLessonAudio(){},stopMusicPractice(){},stopRehearsalScroll(){},storageFault:false,searchPage:()=>calls.push('search'),accountPage:()=>calls.push('account'),churchPage:(_token,id)=>calls.push(id?'church:'+id:'collection'),sharedPlansPage:(id,item)=>calls.push('shared:'+id+'/'+item),mountSongScreen:s=>calls.push('local:'+s.id),reactAppPage:page=>calls.push(page||'inicio')};
+ const context={query:()=>[page,...parts],main:{classList,insertAdjacentHTML(){}},bandSession,bandSnapshot:bandSession?{}:null,music:()=>song,plan:()=>null,labels:{inicio:'Início',louvores:'Louvores',musicas:'Músicas',cultos:'Repertórios',visao:'Início'},document:{body:{classList},querySelectorAll:()=>[]},$:()=>({classList}),location:{replace(){}},stopLessonAudio(){},stopMusicPractice(){},stopRehearsalScroll(){},storageFault:false,searchPage:()=>calls.push('search'),accountPage:()=>calls.push('account'),churchPage:(_token,id)=>calls.push(id?'church:'+id:'collection'),sharedPlansPage:(id,item)=>calls.push('shared:'+id+'/'+item),mountSongScreen:s=>calls.push('local:'+s.id),legacyReactPage:draw=>draw(),playlistFoldersPage:id=>calls.push('folders:'+(id||'')),reactAppPage:page=>calls.push(page||'inicio')};
  vm.runInNewContext(renderSource+'\nrender()',context);return calls;
 }
 test('anonymous home and its aliases open the home screen, while Buscar and old Louvores links open search',()=>{
@@ -27,4 +27,12 @@ test('explicit shared playback and missing private songs resolve the same way fo
  assert.deepEqual(route('musicas',['song'],admin),['church:song']);
  assert.deepEqual(route('musicas',['song'],admin,{id:'song'}),['local:song']);
  assert.deepEqual(route('cultos',[],admin),['cultos']);
+});
+
+test('personal folders live under Repertórios while older folder links remain valid',()=>{
+ const admin={role:'leader',band:{name:'Banda'}};
+ assert.deepEqual(route('cultos',['pastas']),['folders:']);
+ assert.deepEqual(route('cultos',['pastas'],admin),['folders:']);
+ assert.deepEqual(route('setlists'),['folders:']);
+ assert.deepEqual(route('sequencia',['folder'],admin),['folders:folder']);
 });
