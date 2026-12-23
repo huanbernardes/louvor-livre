@@ -33,8 +33,14 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
  async function saveSession(sid,userId){const entry={userId,expires:Date.now()+604800000};if(!storage){sessions.set(sid,entry);return}await transaction(next=>{next.sessions||={};for(const [key,value] of Object.entries(next.sessions))if(value.expires<Date.now())delete next.sessions[key];next.sessions[sessionKey(sid)]=entry})}
  const json=(value,status=200,headers={})=>Response.json(value,{status,headers:{'cache-control':'no-store',...headers}});
  function authenticate(request){const sid=request.headers.get('cookie')?.match(/(?:^|;\s*)louvor_session=([a-f0-9]{48})(?:;|$)/)?.[1],session=storage?database.sessions?.[sessionKey(sid||'')]:sessions.get(sid);if(!session||session.expires<Date.now()){if(!storage)sessions.delete(sid);throw fail(401,'Entre na sua conta da banda.')}const user=database.users.find(u=>u.id===session.userId),band=database.bands.find(b=>b.id===user?.bandId);if(!user||!band)throw fail(401,'Sessão inválida.');return {user,band,sid}}
- function view(user,band){return {user:{id:user.id,name:user.name,email:user.email},role:band.leader===user.id?'leader':'member',band:{id:band.id,name:band.name,invite:band.leader===user.id?band.invite:undefined},capabilities:{editChurch:band.id===database.churchHomeBandId&&band.leader===user.id,directUploads:Boolean(storage),maximumAudioBytes:storage?.maximumAudioBytes||150*1024*1024}}}
- function leader(user,band){if(user.id!==band.leader)throw fail(403,'Somente o líder pode fazer esta alteração.')}
+ function managesBand(user,band){
+  return band.leader===user.id || (Array.isArray(band.adminIds)&&band.adminIds.includes(user.id));
+ }
+ function view(user,band){
+  const admin=managesBand(user,band);
+  return {user:{id:user.id,name:user.name,email:user.email},role:admin?'leader':'member',band:{id:band.id,name:band.name,invite:admin?band.invite:undefined},capabilities:{editChurch:band.id===database.churchHomeBandId&&admin,directUploads:Boolean(storage),maximumAudioBytes:storage?.maximumAudioBytes||150*1024*1024}};
+ }
+ function leader(user,band){if(!managesBand(user,band))throw fail(403,'Somente um administrador pode fazer esta alteração.')}
  function cookie(sid,request,remove=false){return 'louvor_session='+sid+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+(remove?'0':'604800')+(new URL(request.url).protocol==='https:'?'; Secure':'')}
  async function rateLimit(key){if(storage){const id=sessionKey('rate:'+key);await transaction(next=>{const now=Date.now();next.attempts||={};for(const [name,value] of Object.entries(next.attempts))if(value.until<now)delete next.attempts[name];const value=next.attempts[id];if(value?.until>now){if(value.count>=20)throw fail(429,'Muitas tentativas. Aguarde 15 minutos.');value.count++}else next.attempts[id]={count:1,until:now+900000}});return}const now=Date.now();if(attempts.size>10000)for(const [k,v] of attempts)if(v.until<now)attempts.delete(k);const current=attempts.get(key);if(current&&current.until>now){if(current.count>=20)throw fail(429,'Muitas tentativas. Aguarde 15 minutos.');current.count++}else attempts.set(key,{count:1,until:now+900000})}
  return async function handle(request){
@@ -61,7 +67,7 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
     throw fail(404,'Recurso indisponível.');
    }
    const sharedWrite=!['GET','HEAD'].includes(method)&&/^\/(?:open-songs|open-plans|open-song-sync|open-plan-sync|open-sync|open-history|open-import)(?:\/|$)/.test(route);
-   if(sharedWrite){const access=authenticate(request);if(access.band.id!==database.churchHomeBandId||access.band.leader!==access.user.id)throw fail(403,'Somente o responsável pelo acervo pode publicar alterações.');}
+   if(sharedWrite){const access=authenticate(request);if(access.band.id!==database.churchHomeBandId||!managesBand(access.user,access.band))throw fail(403,'Somente o responsável pelo acervo pode publicar alterações.');}
    if(route.startsWith('/church/'))return await churchRequest({route,request,database,storage,directory});
    if(route==='/reader-stage'||route.startsWith('/reader-stage/'))return json({error:'A rolagem compartilhada foi removida.'},410);
    if(route.startsWith('/open-import/')&&method==='POST')return await openImportRequest({route,request,body,database,transaction,storage,json,rateLimit});
@@ -124,7 +130,7 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
    if(route==='/stage'&&method==='GET'){
     const planId=new URL(request.url).searchParams.get('planId');
     const plan=band.state.plans.find(p=>p.id===planId);
-    if(!plan||(user.id!==band.leader&&!plan.team.includes(user.id)))throw fail(403,'Palco disponível para a equipe escalada.');
+    if(!plan||(!managesBand(user,band)&&!plan.team.includes(user.id)))throw fail(403,'Palco disponível para a equipe escalada.');
     return json(band.stage?.planId===planId?band.stage:null);
    }
    if(route==='/stage'&&method==='POST'){
@@ -173,7 +179,7 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
     await transaction(next=>{const b=next.bands.find(b=>b.id===band.id),p=b.state.plans.find(p=>p.id===data.planId);if(!p?.team.includes(user.id)||!p.items.some(i=>i.id===data.itemId))throw fail(403,'Você precisa estar escalado para marcar esta música.');b.rehearsals=(b.rehearsals||[]).filter(r=>!(r.userId===user.id&&r.planId===p.id&&r.itemId===data.itemId));if(data.done)b.rehearsals.push({userId:user.id,planId:p.id,itemId:data.itemId,signature:rehearsalSignature(b.state,p.id,data.itemId),updated:new Date().toISOString()})});return json({ok:true});
    }
    const mediaPurpose=value=>{const purpose=String(value||'');if(!['','guide-sample','guide-render'].includes(purpose))throw fail(400,'Tipo de faixa inválido.');return purpose};
-   const allowed=media=>!media.pending&&media.bandId===band.id&&(!media.vocal||media.approved||media.owner===user.id||band.leader===user.id);
+   const allowed=media=>!media.pending&&media.bandId===band.id&&(!media.vocal||media.approved||media.owner===user.id||managesBand(user,band));
    if(route==='/media/prepare'&&method==='POST'&&storage){
     const data=await body(),songId=text(data.songId,100),vocal=text(data.vocal||'',100,false);if(!band.state.songs.some(s=>s.id===songId))throw fail(400,'Música não encontrada.');const purpose=mediaPurpose(data.purpose);if(!vocal||purpose)leader(user,band);if(purpose&&vocal)throw fail(400,'Amostras da guia não são vozes pendentes.');if(purpose==='guide-sample'&&data.size>10000000)throw fail(400,'Amostras da guia podem ter até 10 MB.');
     if(!Number.isInteger(data.size)||data.size<1||data.size>storage.maximumAudioBytes)throw fail(400,'Na nuvem, cada faixa pode ter até '+Math.floor(storage.maximumAudioBytes/1000000)+' MB.');

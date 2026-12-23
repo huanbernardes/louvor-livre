@@ -10,7 +10,7 @@ function accountPage(){
  if(accountRecoveryToken){const el=document.createElement('form');el.innerHTML=field('Nova senha','password','','type="password" minlength="10" required autocomplete="new-password"')+'<button class="primary">Salvar nova senha</button><p role="status"></p>';page.append(el);el.onsubmit=async event=>{event.preventDefault();const button=el.querySelector('button'),status=el.querySelector('p');button.disabled=true;try{const result=await bandApi('/account/password',{method:'POST',body:{accessToken:accountRecoveryToken,password:el.elements.password.value}});accountRecoveryToken='';accountPage();notice(result.message)}catch(error){status.textContent=error.message}finally{button.disabled=false}};return}
  if(bandSession){const card=node('section','','accountIdentity');card.append(node('h2',bandSession.user.name),node('p',bandSession.user.email),node('strong',canEditShared()?'Administrador do acervo':'Conta de músico'));page.append(card);setlistStore.mountStatus(page);const settings=node('a','Preferências e ferramentas','button');settings.href='#ajustes';const home=node('a','Ir para o Início','button');home.href='#inicio';const out=node('button','Sair da conta');out.onclick=async()=>{try{await logoutBandSession();location.hash='conta';render()}catch(error){notice(error.message)}};page.append(settings,home,out);return}
  const tabs=node('div','','accountTabs'),host=node('div');page.append(tabs,host);let mode='login';
- function draw(){host.replaceChildren();for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.dataset.mode===mode));const el=document.createElement('form');el.className='accountForm';el.innerHTML=(mode==='signup'?field('Seu nome','name','','required maxlength="160" autocomplete="name"'):'')+field('E-mail','email','','type="email" required autocomplete="email"')+(mode==='recover'?'':field('Senha','password','','type="password" required '+(mode==='signup'?'minlength="10" autocomplete="new-password"':'autocomplete="current-password"')))+'<button class="primary">'+({login:'Entrar',admin:'Entrar como administrador',signup:'Criar conta',recover:'Recuperar senha'}[mode])+'</button><p role="status"></p>';host.append(el);if(mode==='login'||mode==='admin'){const forgot=node('button','Esqueci minha senha');forgot.type='button';forgot.onclick=()=>{mode='recover';draw()};host.append(forgot)}if(mode==='admin')host.append(node('p','O acesso de administrador é liberado apenas para a conta responsável pelo acervo.','accountHint'));
+ function draw(){host.replaceChildren();for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.dataset.mode===mode));const el=document.createElement('form');el.className='accountForm';el.innerHTML=(mode==='signup'?field('Seu nome','name','','required maxlength="160" autocomplete="name"'):'')+field('E-mail','email','','type="email" required autocomplete="email"')+(mode==='recover'?'':field('Senha','password','','type="password" required '+(mode==='signup'?'minlength="10" autocomplete="new-password"':'autocomplete="current-password"')))+'<button class="primary">'+({login:'Entrar',signup:'Criar conta',recover:'Recuperar senha'}[mode])+'</button><p role="status"></p>';host.append(el);if(mode==='login'){const forgot=node('button','Esqueci minha senha');forgot.type='button';forgot.onclick=()=>{mode='recover';draw()};host.append(forgot)}
   el.onsubmit=async event=>{
    event.preventDefault();
    const submittedMode=mode;
@@ -30,8 +30,7 @@ function accountPage(){
     if(!await initializeBand())throw Error('Não foi possível confirmar a sessão. Tente entrar novamente.');
     void setlistStore.connect();
     if(page.isConnected)render();
-    if(submittedMode==='admin'&&!canEditShared())notice('Conta conectada como músico. Para administrar o acervo, entre com a conta responsável.');
-    else if(bandSnapshot)notice('Conta conectada.');
+    if(bandSnapshot)notice('Conta conectada.');
    }catch(error){status.textContent=error.message}
    finally{
     button.disabled=false;
@@ -40,5 +39,5 @@ function accountPage(){
   };
 
  }
- for(const [id,label] of [['login','Entrar'],['signup','Criar conta'],['admin','Administrador']]){const button=node('button',label);button.type='button';button.dataset.mode=id;button.onclick=()=>{mode=id;draw()};tabs.append(button)}draw();document.title='Conta · Louvor Livre';
+ for(const [id,label] of [['login','Entrar'],['signup','Criar conta']]){const button=node('button',label);button.type='button';button.dataset.mode=id;button.onclick=()=>{mode=id;draw()};tabs.append(button)}draw();document.title='Conta · Louvor Livre';
 }
