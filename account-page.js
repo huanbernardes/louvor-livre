@@ -9,6 +9,13 @@ function accountPage(){
  const page=node('section','','accountPage');main.replaceChildren(page);page.append(node('h1','Conta'),node('p','Entre para organizar seu repertório.'));
  if(accountRecoveryToken){const el=document.createElement('form');el.innerHTML=field('Nova senha','password','','type="password" minlength="10" required autocomplete="new-password"')+'<button class="primary">Salvar nova senha</button><p role="status"></p>';page.append(el);el.onsubmit=async event=>{event.preventDefault();const button=el.querySelector('button'),status=el.querySelector('p');button.disabled=true;try{const result=await bandApi('/account/password',{method:'POST',body:{accessToken:accountRecoveryToken,password:el.elements.password.value}});accountRecoveryToken='';accountPage();notice(result.message)}catch(error){status.textContent=error.message}finally{button.disabled=false}};return}
  if(bandSession){const card=node('section','','accountIdentity');card.append(node('h2',bandSession.user.name),node('p',bandSession.user.email),node('strong',canEditShared()?'Administrador do acervo':'Conta de músico'));page.append(card);setlistStore.mountStatus(page);const settings=node('a','Preferências e ferramentas','button');settings.href='#ajustes';const home=node('a','Ir para o Início','button');home.href='#inicio';const out=node('button','Sair da conta');out.onclick=async()=>{try{await logoutBandSession();location.hash='conta';render()}catch(error){notice(error.message)}};page.append(settings,home,out);return}
+ if(setlistStore.ownerId){
+  setlistStore.mountStatus(page);
+  const out=node('button','Sair da conta neste aparelho');
+  out.onclick=()=>logoutBandSession().catch(error=>notice(error.message));
+  page.append(out);
+  return;
+ }
  const tabs=node('div','','accountTabs'),host=node('div');page.append(tabs,host);let mode='login';
  function draw(){host.replaceChildren();for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.dataset.mode===mode));const el=document.createElement('form');el.className='accountForm';el.innerHTML=(mode==='signup'?field('Seu nome','name','','required maxlength="160" autocomplete="name"'):'')+field('E-mail','email','','type="email" required autocomplete="email"')+(mode==='recover'?'':field('Senha','password','','type="password" required '+(mode==='signup'?'minlength="10" autocomplete="new-password"':'autocomplete="current-password"')))+'<button class="primary">'+({login:'Entrar',signup:'Criar conta',recover:'Recuperar senha'}[mode])+'</button><p role="status"></p>';host.append(el);if(mode==='login'){const forgot=node('button','Esqueci minha senha');forgot.type='button';forgot.onclick=()=>{mode='recover';draw()};host.append(forgot)}
   el.onsubmit=async event=>{

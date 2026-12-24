@@ -52,7 +52,8 @@ async function openSetlistSong(folderId,songId){
  const host=node('div','Abrindo cifra…');
  main.replaceChildren(host);
  const session=bandSession;
- const isCurrent=()=>host.isConnected&&bandSession===session;
+ const owner=setlistStore.ownerId;
+ const isCurrent=()=>host.isConnected&&bandSession===session&&setlistStore.ownerId===owner;
  try{
   folderId=decodeURIComponent(folderId);
   songId=decodeURIComponent(songId);

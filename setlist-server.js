@@ -1,3 +1,4 @@
+import {isDeepStrictEqual} from 'node:util';
 import {cleanAccountFolder,moveSetlistSong,validateAccountFolders,validSetlistId} from './setlist-model.js';
 
 async function moveAccountSong({data,ownerId,transaction,json}){
@@ -13,7 +14,13 @@ async function moveAccountSong({data,ownerId,transaction,json}){
   if(!source||!destination)return {error:'Pasta indisponível nesta conta.',status:404};
   if(source.lastWriteId===writeId&&destination.lastWriteId===writeId)return {folders:[source,destination]};
   if(source.revision!==fromRevision||destination.revision!==toRevision){
-   return {error:'Uma das pastas mudou em outro aparelho. Atualize e tente novamente.',status:409};
+   return {error:'Uma das pastas mudou em outro aparelho. A transferência será tentada novamente.',retry:true,status:409};
+  }
+  if(data.expectedSnapshot){
+   const snapshot=source.folder.songs.find(song=>song.id===songId)?.snapshot;
+   if(!isDeepStrictEqual(snapshot,data.expectedSnapshot)){
+    return {error:'A cifra de origem mudou em outro aparelho. Confira as duas pastas antes de mover.',status:409};
+   }
   }
   try{
    const moved=moveSetlistSong(source.folder,destination.folder,songId).map(cleanAccountFolder);
@@ -26,7 +33,7 @@ async function moveAccountSong({data,ownerId,transaction,json}){
    return {folders:updated};
   }catch(error){return {error:error.message,status:409}}
  });
- if(result.error)return json({error:result.error},result.status);
+ if(result.error)return json({error:result.error,retry:result.retry},result.status);
  return json({ownerId,folders:result.folders});
 }
 

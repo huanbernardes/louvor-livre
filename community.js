@@ -15,13 +15,18 @@ async function initializeBand(){
    localStorage.removeItem('louvor.offline.logoutPending');
   }
   const response=await fetch('/api/band/session');
-  if(response.status===401){await offlineForget().catch(()=>{});return}
+  if(response.status===401){
+   if(typeof setlistStore!=='undefined')setlistStore.clearOfflineAccount();
+   await offlineForget().catch(()=>{});
+   return;
+  }
   if(!response.ok)throw Error('Servidor indisponível.');
   session=await response.json();
   if(!session.user)return;
  }catch(error){
   if(!bandSession){
    try{if(await offlineRestore()){notice('Ensaio offline: usando as músicas baixadas neste aparelho.');return}}catch{}
+   if(typeof setlistStore!=='undefined'&&setlistStore.restoreOfflineAccount())return;
    notice('Não foi possível confirmar a sessão. '+error.message);
   }
   return;

@@ -100,3 +100,80 @@ test('failed account moves preserve both folders when the destination already ha
  assert.equal(f.db.accountSetlists.a.original.folder.songs.length,1);
  assert.equal(f.db.accountSetlists.a.destination.folder.songs.length,0);
 });
+
+test('offline moves survive reload, keep the full saved copy and sync in order on reconnect',async()=>{
+ const f=fixture(),phone=f.device(),tablet=f.device();
+ await phone.store.saveMany([folder('start'),{...folder('middle'),songs:[]},{...folder('end'),songs:[]}]);
+ phone.online();
+ await phone.store.connect();
+ tablet.online();
+ await tablet.store.connect();
+ phone.offline();
+ assert.equal(await phone.store.moveSong('start','middle','song'),true);
+ const reloaded=f.device('a',phone.localStorage);
+ reloaded.env.bandSession=null; // The cookie persists, but boot could not reach the session API.
+ assert.equal(reloaded.store.restoreOfflineAccount(),true);
+ assert.equal(reloaded.store.read('start').songs.length,0);
+ assert.deepEqual(structuredClone(reloaded.store.read('middle').songs[0].snapshot),snapshot);
+ assert.equal(await reloaded.store.moveSong('middle','end','song'),true);
+ assert.equal(f.db.accountSetlists.a.start.folder.songs.length,1);
+ await tablet.store.change('end',p=>p.title='Renomeada no tablet');
+ await tablet.store.sync();
+ reloaded.online();
+ await reloaded.store.sync();
+ await tablet.store.sync();
+ assert.equal(tablet.store.read('start').songs.length,0);
+ assert.equal(tablet.store.read('middle').songs.length,0);
+ assert.equal(tablet.store.read('end').title,'Renomeada no tablet');
+ assert.deepEqual(structuredClone(tablet.store.read('end').songs[0].snapshot),snapshot);
+ assert.doesNotMatch(reloaded.store.message(),/aguardando|revisão/);
+ reloaded.store.clearOfflineAccount();
+ assert.equal(reloaded.store.restoreOfflineAccount(),false);
+ assert.equal(reloaded.store.read('end'),null);
+});
+
+test('moving offline preserves a conflicting remote chart and never overwrites a destination copy',async()=>{
+ const f=fixture(),phone=f.device(),tablet=f.device();
+ await phone.store.saveMany([folder('start'),{...folder('end'),songs:[]}]);
+ phone.online();
+ await phone.store.connect();
+ tablet.online();
+ await tablet.store.connect();
+ phone.offline();
+ await phone.store.moveSong('start','end','song');
+ await tablet.store.change('start',p=>p.songs[0].snapshot.capo=5);
+ await tablet.store.sync();
+ phone.online();
+ await phone.store.sync();
+ assert.match(phone.store.message(),/precisa de revisão/);
+ assert.equal(phone.store.read('start').songs[0].snapshot.capo,5);
+ assert.equal(phone.store.read('end').songs.length,0);
+ assert.equal(f.db.accountSetlists.a.start.folder.songs[0].snapshot.capo,5);
+ assert.equal(f.db.accountSetlists.a.end.folder.songs.length,0);
+});
+
+test('a pending move waits for offline folder writes and resumes after a lost response without duplicating music',async()=>{
+ const f=fixture(),phone=f.device();
+ await phone.store.saveMany([folder('start'),{...folder('end'),songs:[]}]);
+ await phone.store.change('start',p=>p.songs[0].snapshot.target='F');
+ assert.equal(await phone.store.moveSong('start','end','song'),true);
+ let lost=false;
+ phone.transport(async(url,options,call)=>{
+  const response=await call();
+  if(options.method==='POST'&&!lost){
+   lost=true;
+   throw new TypeError('lost reply');
+  }
+  return response;
+ });
+ phone.online();
+ await phone.store.sync();
+ assert.equal(lost,true);
+ assert.match(phone.store.message(),/aguardando confirmação/);
+ await phone.store.sync();
+ assert.equal(f.db.accountSetlists.a.start.revision,2);
+ assert.equal(f.db.accountSetlists.a.end.revision,2);
+ assert.equal(f.db.accountSetlists.a.end.folder.songs.length,1);
+ assert.equal(phone.store.read('end').songs[0].snapshot.target,'F');
+ assert.doesNotMatch(phone.store.message(),/aguardando confirmação/);
+});

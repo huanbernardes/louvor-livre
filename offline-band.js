@@ -66,7 +66,9 @@ async function offlineRefreshAccess(session){
 }
 async function offlineRemoveSong(songId){const manifest=await offlineSongManifest(songId);if(!manifest)return;const epoch=await offlineEpoch();await offlineGuarded(epoch,tx=>{tx.objectStore('songs').delete(manifest.id);for(const key of manifest.keys)if(key)tx.objectStore('media').delete(key)})}
 async function logoutBandSession(){
- localStorage.setItem('louvor.offline.logoutPending','1');await offlineForget();
+ localStorage.setItem('louvor.offline.logoutPending','1');
+ if(typeof setlistStore!=='undefined')setlistStore.clearOfflineAccount();
+ await offlineForget();
  try{const response=await fetch('/api/band/logout',{method:'POST',credentials:'same-origin'});if(response.ok)localStorage.removeItem('louvor.offline.logoutPending')}catch{}
  bandSession=null;bandSnapshot=null;stored=localStorage.getItem(storageKey);try{db=stored?validate(JSON.parse(stored)):emptyState();storageFault=false}catch{db=emptyState();storageFault=true}render();
 }

@@ -52,7 +52,7 @@ function editSetlistFolder(folder){
 }
 
 function openSetlistSongMove(sourceId,song){
- const accountId=bandSession?.user.id;
+ const accountId=setlistStore.ownerId;
  const folders=personalPlaylists();
  const destinations=folders.filter(folder=>folder.id!==sourceId)
   .map(folder=>({folder,path:playlistPath(folder,folders)}))
@@ -66,11 +66,11 @@ function openSetlistSongMove(sourceId,song){
  }).join('');
  const fields='<p>'+esc(song.title)+'</p>'+picker('Mover para','toId',first+options);
  const editor=form('Mover música',fields,async ({toId})=>{
-  if(bandSession?.user.id!==accountId)throw Error('A conta mudou. Reabra a pasta.');
-  await setlistStore.moveSong(sourceId,toId,song.id);
+  if(setlistStore.ownerId!==accountId)throw Error('A conta mudou. Reabra a pasta.');
+  const pending=await setlistStore.moveSong(sourceId,toId,song.id);
   dialog.close();
   render();
-  notice('Música movida para '+(readPlaylist(toId)?.title||'a pasta escolhida')+'.');
+  notice('Música movida para '+(readPlaylist(toId)?.title||'a pasta escolhida')+'.'+(pending?' Aguardando sincronização com a conta.':''));
  },'Mover');
  editor.elements.toId.required=true;
 }
