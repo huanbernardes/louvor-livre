@@ -15,6 +15,12 @@ const plain=html=>{
  const walk=n=>n.nodeName==='#text'?n.value:(n.childNodes||[]).map(walk).join('');
  return walk(parseFragment(html||''));
 };
+const searchCategory=tag=>{
+ const value=normalizedSongText(tag);
+ if(value==='louvor')return 'Louvor';
+ if(value==='adoracao')return 'Adoração';
+ return '';
+};
 function readerSong(source,tracks){
  const version=source.versions[source.version],other=source.version==='main'?'simple':source.version==='simple'?'main':null,alt=source.versions[other];
  const song={id:source.id,title:source.title,artist:source.artist,key:version.key||'',chart:plain(version.pre),target:source.target,capo:source.capo||0,versionName:source.version==='simple'?'Simplificada':'Principal',tracks};
@@ -34,7 +40,7 @@ export async function churchRequest({route,request,database,storage,directory}){
  const tracks=songId=>database.media.filter(m=>m.bandId===band.id&&m.songId===songId&&publicMedia(database,{mediaId:m.id,bandId:band.id,songId})).map(m=>({name:m.name,hash:m.id,size:m.size}));
  if(!action){
   const terms=normalizedSongText(new URL(request.url).searchParams.get('search')?.slice(0,200)).split(/\s+/).filter(Boolean);
-  const songs=band.state.songs.map((s,index)=>({source:s,id:s.id,title:s.title,artist:s.artist,key:s.target||s.versions[s.version].key||'',kind:s.versions[s.version].pre.trim()?'chart':'media',audioCount:tracks(s.id).length,addedOrder:index})).filter(s=>{if(!terms.length)return true;const text=normalizedSongText(s.title+' '+s.artist+' '+Object.values(s.source.versions).map(v=>plain(v.pre)).join(' '));return terms.every(term=>text.includes(term))}).map(({source,...song})=>song);
+  const songs=band.state.songs.map((s,index)=>({source:s,id:s.id,title:s.title,artist:s.artist,key:s.target||s.versions[s.version].key||'',kind:s.versions[s.version].pre.trim()?'chart':'media',audioCount:tracks(s.id).length,addedOrder:index,category:searchCategory(s.tag)})).filter(s=>{if(!terms.length)return true;const text=normalizedSongText(s.title+' '+s.artist+' '+Object.values(s.source.versions).map(v=>plain(v.pre)).join(' '));return terms.every(term=>text.includes(term))}).map(({source,...song})=>song);
   return json({title:'Louvores da igreja',uploads:token==='home'&&Boolean(storage),songs});
  }
  if(action==='song'){

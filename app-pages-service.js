@@ -76,11 +76,23 @@ function createAppPageModel(page, selectedPlan) {
    return data.plans.filter(plan=>plan.date+plan.time>=today+clock).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(plan=>({...plan,dateLabel:date(plan)}));
   },
   async loadCatalog() {
+   if(currentPage==='favorites'){
+    const [publication,church]=await Promise.allSettled([catalogApi(''),sharedList('/church/home')]);
+    if(publication.status==='rejected'&&church.status==='rejected')throw publication.reason;
+    const scope='igreja-home';
+    const shared=church.value?.data.songs.filter(song=>storedFavorite(song,scope)).map(song=>({
+     ...song,scope,href:'#igreja/home/'+encodeURIComponent(song.id),favorite:true
+    }))||[];
+    const publicFavorites=(publication.value||[]).filter(song=>storedFavorite(song,'publica')).map(song=>({
+     ...song,scope:'publica',href:'#publicada/'+encodeURIComponent(song.id),favorite:true
+    }));
+    return [...shared,...publicFavorites,...localSongs().filter(song=>song.favorite)];
+   }
    const published = await catalogApi('');
    const ids = new Set(published.map(song=>song.id));
    return [
     ...published.map(song=>({...song,scope:'publica',href:'#publicada/'+encodeURIComponent(song.id),favorite:storedFavorite(song,'publica')})),
-    ...localSongs().filter(song=>currentPage==='favorites'||!ids.has(song.id))
+    ...localSongs().filter(song=>!ids.has(song.id))
    ];
   },
   toggleFavorite(song) {

@@ -69,6 +69,11 @@ function openSharedPlanEditor(plan,songs,options={}){
  if(!requestSharedEditor())return;
  let saving=false;
  const items=(plan?.items||[]).map(i=>({id:i.id,songId:i.songId})),lookup=new Map(songs.map(s=>[s.id,s]));
+ if(options.songId&&!items.some(item=>item.songId===options.songId)){
+  if(!lookup.has(options.songId))throw Error('Esta música saiu do acervo. Atualize a busca e tente novamente.');
+  if(items.length>=200)throw Error('Este repertório já tem 200 músicas.');
+  items.push({id:uid(),songId:options.songId});
+ }
  const el=form(plan?'Editar repertório':'Novo repertório',
   '<p class="churchEditorIntro">Escolha as músicas e organize a ordem. As alterações são salvas e compartilhadas pelo site. Abra o repertório com conexão para acompanhar a cifra e tocar as multitracks.</p>'+field('Nome do repertório','title',plan?.title||'','required maxlength="200"')+'<div class="churchEditorGrid">'+field('Data','date',plan?.date||nowDate(),'type="date" required')+field('Horário','time',plan?.time||'19:00','type="time" required')+'</div>'+picker('Tipo de encontro','type',opt('Culto','Culto',plan?.type||'Culto')+opt('Ensaio','Ensaio',plan?.type||'Culto'))+'<section id="sharedPlanAdd"></section><p id="sharedPlanDraftCount" role="status"></p><ol id="sharedPlanDraft" class="sharedPlanDraft"></ol>',
   async values=>{

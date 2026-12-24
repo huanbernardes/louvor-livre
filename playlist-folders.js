@@ -141,10 +141,14 @@ function mountSetlistSearch(folders,tree){
 }
 
 async function addReaderToPlaylist(song,published,context){
- if(bandSession&&!personalPlaylists().length)await setlistStore.connect();
+ const owner=setlistStore.ownerId;
+ const route=context.route||location.hash.slice(1);
+ if(owner&&!personalPlaylists().length)await setlistStore.connect();
+ if(owner!==setlistStore.ownerId||context.active?.()===false)return;
  const choices=personalPlaylists(),content='<p class="readerSetlistHint">Escolha uma ou mais setlists para <strong>'+esc(song.title)+'</strong>.</p><div class="readerSetlistSelectTools"><button type="button" data-new-setlist>Criar setlist +</button><label class="check"><input type="checkbox" data-select-all>Selecionar todas</label></div><div class="readerNewSetlist" '+(choices.length?'hidden':'')+'>'+field('Nome da nova setlist','title','','maxlength="150"')+'</div><div class="readerSetlistChoices">'+choices.map(p=>{const added=p.songs.some(s=>s.id===song.id);return '<label class="readerSetlistChoice"><input type="checkbox" name="playlist" value="'+esc(p.id)+'" '+(added?'checked disabled':'')+'><span><strong>'+esc(p.title)+'</strong><small>'+esc(p.parentId?playlistPath(p,choices):p.songs.length+' músicas')+(added?' · Já adicionada':'')+'</small></span></label>'}).join('')+'</div>';
- const el=form('Adicionar a outras setlists',content,async(f,formElement)=>{
-  const route=location.hash.slice(1),entry={id:song.id,title:song.title,artist:song.artist||'',snapshot:setlistSnapshot(song),route:/^(musicas|publicada|igreja|cultos|palco)\//.test(route)?route:(published?'publicada/':'musicas/')+song.id};
+ const el=form(context.title||'Adicionar a outras setlists',content,async(f,formElement)=>{
+  if(owner!==setlistStore.ownerId)throw Error('A conta mudou. Abra o seletor novamente.');
+  const entry={id:song.id,title:song.title,artist:song.artist||'',snapshot:setlistSnapshot(song),route:/^(musicas|publicada|igreja|cultos|palco)\//.test(route)?route:(published?'publicada/':'musicas/')+song.id};
   const selected=new FormData(formElement).getAll('playlist'),title=f.title.trim();if(!selected.length&&!title)throw Error('Selecione uma setlist ou crie uma nova.');
   for(const id of selected)await changePlaylist(id,p=>{if(!p.songs.some(s=>s.id===song.id))p.songs.push(entry)});
   if(title){const id=uid();await savePlaylist({id,title,songs:[entry]})}
