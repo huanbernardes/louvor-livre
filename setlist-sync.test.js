@@ -11,6 +11,40 @@ test('folders, subfolders, chart copies, tuning and order appear on a second dev
  b.offline();await b.store.change('child',p=>{p.songs[0].snapshot.chart='Bb\nEditada no tablet';p.songs[0].snapshot.capo=2});b.online();await b.store.sync();await a.store.sync();assert.equal(a.store.read('child').songs[0].snapshot.chart,'Bb\nEditada no tablet');assert.equal(a.store.read('child').songs[0].snapshot.capo,2);
  a.switchAccount('b');await a.store.connect();assert.equal(a.store.list().length,0);assert.equal(a.store.read('parent'),null);assert.equal((await f.call('b','/api/band/setlists/parent')).status,404);assert.equal((await f.call('b','/api/band/setlists?accountId=a')).status,409);assert.equal((await f.call(null,'/api/band/setlists')).status,401);a.switchAccount('a');await a.store.connect();assert.equal(a.store.list().length,2);
 });
+test('renaming and moving a subfolder syncs its hierarchy and leaves chart copies intact',async()=>{
+ const f=fixture(),phone=f.device(),tablet=f.device();
+ await phone.store.saveMany([
+  {...folder('original'),title:'Original'},
+  {...folder('destination'),title:'Destino'},
+  {...folder('child'),title:'Subpasta',parentId:'original'},
+  {...folder('grandchild'),title:'Filha',parentId:'child'}
+ ]);
+ phone.online();
+ await phone.store.sync();
+ tablet.online();
+ await tablet.store.connect();
+ const folders=readFileSync(new URL('./playlist-folders.js',import.meta.url),'utf8');
+ let submit;
+ const edit=vm.runInNewContext(folders+'\neditSetlistFolder',{
+  bandSession:{user:{id:'a'}},
+  personalPlaylists:()=>phone.store.list(),
+  changePlaylist:(id,change)=>phone.store.change(id,change),
+  opt:(value,label)=>label,field:()=>'',picker:()=>'',requiredText:value=>value.trim(),
+  form:(title,fields,callback)=>{submit=callback},
+  dialog:{close(){}},render(){},notice(){}
+ });
+ edit(phone.store.read('child'));
+ await assert.rejects(submit({title:'Nova',parentId:'grandchild'}),/destino/);
+ assert.equal(phone.store.read('child').parentId,'original');
+ await submit({title:'Nova',parentId:'destination'});
+ await phone.store.sync();
+ await tablet.store.sync();
+ const child=tablet.store.read('child');
+ assert.equal(child.title,'Nova');
+ assert.equal(child.parentId,'destination');
+ assert.equal(tablet.store.read('grandchild').parentId,'child');
+ assert.deepEqual(JSON.parse(JSON.stringify(child.songs[0].snapshot)),snapshot);
+});
 test('legacy folders import once, preserve originals, hydrate chart copies and are not reassigned to another account',async()=>{
  const f=fixture(),local=memory(),legacy={...folder('legacy'),songs:[{id:'song',title:'Cifra',route:'musicas/song'}]};local.setItem('louvor.repertorio.publico.v1.legacy',JSON.stringify(legacy));const a=f.device('a',local);a.online();await a.store.connect();assert.equal(f.db.accountSetlists.a.legacy.folder.songs[0].snapshot.chart,snapshot.chart);assert.equal(local.getItem('louvor.repertorio.publico.v1.legacy'),JSON.stringify(legacy));
  a.switchAccount('b');await a.store.connect();assert.equal(a.store.list().length,0);assert.equal(f.db.accountSetlists.b,undefined);a.switchAccount(null);assert.equal(a.store.list().length,0);

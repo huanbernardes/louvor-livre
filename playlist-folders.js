@@ -2,6 +2,51 @@ function playlistPath(plan,plans=personalPlaylists()){
  const names=[plan.title],seen=new Set([plan.id]);let parent=plan.parentId;
  while(parent&&!seen.has(parent)){seen.add(parent);const p=plans.find(p=>p.id===parent);if(!p)break;names.unshift(p.title);parent=p.parentId}return names.join(' / ');
 }
+function setlistMoveDestinations(id,folders){
+ const byId=new Map(folders.map(folder=>[folder.id,folder]));
+ return folders.filter(folder=>{
+  const visited=new Set();
+  for(let current=folder;current;current=byId.get(current.parentId)){
+   if(current.id===id||visited.has(current.id))return false;
+   visited.add(current.id);
+  }
+  return true;
+ });
+}
+
+function editSetlistFolder(folder){
+ const accountId=bandSession?.user.id;
+ const folders=personalPlaylists();
+ const currentParent=folder.parentId||'';
+ const destinations=setlistMoveDestinations(folder.id,folders)
+  .map(destination=>({id:destination.id,path:playlistPath(destination,folders)}))
+  .sort((a,b)=>a.path.localeCompare(b.path,'pt-BR'));
+ const unavailableParent=currentParent&&!destinations.some(destination=>destination.id===currentParent);
+ const options=opt('','Minhas pastas (nível principal)',currentParent)
+  +(unavailableParent?opt(currentParent,'Manter destino atual',currentParent):'')
+  +destinations.map(destination=>opt(destination.id,destination.path,currentParent)).join('');
+ const fields=field('Nome da pasta','title',folder.title,'required maxlength="150"')
+  +picker('Mover para','parentId',options);
+
+ form('Editar pasta',fields,async values=>{
+  if(bandSession?.user.id!==accountId)throw Error('A conta mudou. Reabra a pasta antes de salvar.');
+  const title=requiredText(values.title,'o nome da pasta');
+  const rename=title!==folder.title;
+  const move=values.parentId!==currentParent;
+  if(!rename&&!move){dialog.close();return}
+  await changePlaylist(folder.id,current=>{
+   if(move&&values.parentId&&!setlistMoveDestinations(current.id,personalPlaylists()).some(destination=>destination.id===values.parentId)){
+    throw Error('Escolha outra pasta de destino. A organização das suas pastas mudou.');
+   }
+   if(rename)current.title=title;
+   if(move)current.parentId=values.parentId||null;
+  });
+  dialog.close();
+  render();
+  notice('Alterações da pasta guardadas.');
+ });
+}
+
 function findSetlistEntries(folders,query){
  const terms=songSearchText(query).split(/\s+/).filter(Boolean);
  if(!terms.length)return [];
@@ -112,6 +157,12 @@ function playlistFoldersPage(id){
  if(id&&!selected){page.append(node('h1','Setlist ainda não disponível. Aguarde a sincronização ou confira a conta conectada.'));setlistStore.mountStatus(page);return}
  const back=node('a',selected?(selected.parentId?'Pasta anterior':'Minhas pastas'):'Repertórios','back');back.href=selected?(selected.parentId?'#sequencia/'+encodeURIComponent(selected.parentId):'#cultos/pastas'):'#cultos';const hero=node('header','','readerSetlistHero'),identity=node('div');identity.append(node('h1',selected?selected.title:'Repertórios'),node('p',selected?selected.songs.length+(selected.songs.length===1?' música':' músicas'):'Guarde e organize suas cifras em pastas.'));if(selected)hero.append(back);hero.append(identity);page.append(hero);if(!selected)mountRepertoireSections(page,'folders');setlistStore.mountStatus(page);
  const tools=node('div','','tools'),create=node('button',selected?'+ Subpasta':'+ Pasta','primary'),share=node('button','Compartilhar pastas'),load=node('input'),loadLabel=node('label','Importar setlists');load.type='file';load.accept='.json,application/json';loadLabel.append(load);const sharing=node('details','','readerSetlistSharing');sharing.append(node('summary','Compartilhar / importar'),share,loadLabel,node('p','O arquivo leva as pastas e a ordem. As músicas precisam estar no acervo dos outros músicos.'));tools.append(create,sharing);page.append(tools);
+ if(selected){
+  const edit=node('button','Editar pasta');
+  edit.type='button';
+  edit.onclick=()=>editSetlistFolder(readPlaylist(id)||selected);
+  tools.insertBefore(edit,sharing);
+ }
  create.onclick=()=>form(selected?'Criar subpasta':'Criar pasta',field('Nome da pasta','title','','required maxlength="150"'),async f=>{const title=requiredText(f.title,'o nome'),folderId=uid();await savePlaylist({id:folderId,title,parentId:id||null,songs:[]});dialog.close();render()},'Criar');
  share.onclick=async()=>{try{const data=exportPlaylistTree(id),file=new File([JSON.stringify(data,null,2)],'louvor-setlists.json',{type:'application/json'});if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:selected?.title||'Setlists'});return}const url=URL.createObjectURL(file),a=node('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice('Arquivo de setlists baixado para compartilhar.')}catch(error){if(error.name!=='AbortError')notice(error.message)}};
  load.onchange=async()=>{try{const first=await importPlaylistFile(load.files[0]);location.hash='sequencia/'+first}catch(error){notice(error.message)}};
