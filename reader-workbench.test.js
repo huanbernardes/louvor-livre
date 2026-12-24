@@ -6,6 +6,22 @@ import {createBandHandler} from './band-server.js';
 const source=name=>readFileSync(new URL(name,import.meta.url),'utf8');
 const theory=vm.runInNewContext(source('chart.js')+source('reader-theory.js')+'\n({readerChord,readerDegree,readerHarmony,readerFingering,readerChordFormation,readerChordDescription,readerSubstitutions})');
 const plain=value=>JSON.parse(JSON.stringify(value));
+test('search across setlists finds nested folders and keeps separate copies of the same song',()=>{
+ const {findSetlistEntries}=vm.runInNewContext(source('song-search.js')+'\n'+source('playlist-folders.js')+'\n({findSetlistEntries})');
+ const song={id:'song',title:'A Bênção',artist:'Equipe Exemplo'};
+ const folders=[
+  {id:'root',title:'Celebrações',songs:[]},
+  {id:'morning',title:'Manhã',parentId:'root',songs:[song]},
+  {id:'evening',title:'Noite',parentId:'root',songs:[song]}
+ ];
+ assert.deepEqual(plain(findSetlistEntries(folders,'exemplo bencao').map(entry=>[entry.folder.id,entry.path])),[
+  ['morning','Celebrações / Manhã'],['evening','Celebrações / Noite']
+ ]);
+ assert.deepEqual(plain(findSetlistEntries(folders,'celebracoes manha').map(entry=>[entry.folder.id,Boolean(entry.song)])),[
+  ['morning',false],['morning',true]
+ ]);
+ assert.equal(findSetlistEntries(folders,'inexistente').length,0);
+});
 test('chord notes preserve extensions, bass, suspended and diminished qualities',()=>{
  for(const [name,notes] of [['C',[0,4,7]],['Am7',[9,0,4,7]],['F7M',[5,9,0,4]],['Bø7',[11,2,5,9]],['Dsus4',[2,7,9]],['Cadd9',[0,4,7,2]],['G7(b9)',[7,11,2,5,8]]])assert.deepEqual(plain(theory.readerChord(name).pitches),notes,name);
  assert.equal(theory.readerChord('C/E').bass,4);assert.equal(theory.readerChord('nonsense'),null);

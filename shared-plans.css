@@ -166,6 +166,28 @@
  }
  html :is(.readerFolderRow,.readerSetlistSongLink) small {font-size:13px;color:var(--ui-muted)}
  html .readerSetlistPage :is(.tools > button,.readerSetlistSongLink) {min-height:48px}
+ .setlistSearchField {
+  display:grid;
+  gap:6px;
+  margin-top:20px;
+  font-size:14px;
+  font-weight:650;
+  color:var(--ui-ink);
+ }
+ html .readerSetlistPage .setlistSearchField input[type=search] {
+  min-height:48px;
+  padding:10px 12px;
+  margin-bottom:0;
+  border:1px solid var(--ui-line);
+  border-radius:10px;
+  background:var(--ui-panel);
+  color:var(--ui-ink);
+  font-size:16px;
+ }
+ .readerSetlistPage .setlistSearchStatus {margin:8px 0 12px}
+ .setlistSearchStatus:empty {display:none}
+ .setlistSearchResults {margin-top:8px}
+ .setlistSearchResults .readerFolderRow > span:nth-child(2) {min-width:0;overflow-wrap:anywhere}
  @media(max-width:480px){
   html .readerSetlistHero {gap:12px;flex-wrap:wrap}
  }

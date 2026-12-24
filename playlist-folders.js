@@ -2,6 +2,71 @@ function playlistPath(plan,plans=personalPlaylists()){
  const names=[plan.title],seen=new Set([plan.id]);let parent=plan.parentId;
  while(parent&&!seen.has(parent)){seen.add(parent);const p=plans.find(p=>p.id===parent);if(!p)break;names.unshift(p.title);parent=p.parentId}return names.join(' / ');
 }
+function findSetlistEntries(folders,query){
+ const terms=songSearchText(query).split(/\s+/).filter(Boolean);
+ if(!terms.length)return [];
+ const matches=(...values)=>{
+  const text=songSearchText(values.filter(Boolean).join(' '));
+  return terms.every(term=>text.includes(term));
+ };
+ const results=[];
+ for(const folder of folders){
+  const path=playlistPath(folder,folders);
+  if(matches(path))results.push({folder,path});
+  for(const song of folder.songs){
+   if(matches(song.title,song.artist,path))results.push({folder,path,song});
+  }
+ }
+ return results;
+}
+
+function mountSetlistSearch(folders,tree){
+ const controls=node('label','Buscar em minhas pastas','setlistSearchField');
+ const input=node('input'),status=node('p','','setlistSearchStatus');
+ const results=node('div','','readerFolderList setlistSearchResults');
+ input.type='search';
+ input.placeholder='Nome da pasta, música ou artista';
+ input.autocomplete='off';
+ status.setAttribute('role','status');
+ controls.append(input);
+ tree.before(controls,status,results);
+ const pageSize=40;
+ let visible=pageSize;
+ function draw(){
+  const searching=Boolean(input.value.trim());
+  tree.hidden=searching;
+  results.hidden=!searching;
+  status.textContent='';
+  results.replaceChildren();
+  if(!searching)return;
+  const entries=findSetlistEntries(folders,input.value);
+  status.textContent=entries.length
+   ?entries.length+(entries.length===1?' resultado':' resultados')
+   :'Nenhuma pasta ou cifra encontrada.';
+  for(const {folder,path,song} of entries.slice(0,visible)){
+   const row=node('a','','readerFolderRow');
+   const folderId=encodeURIComponent(folder.id);
+   row.href=song?'#setlist-song/'+folderId+'/'+encodeURIComponent(song.id):'#sequencia/'+folderId;
+   const icon=node('span',song?'♫':'▱','readerFolderIcon');
+   icon.setAttribute('aria-hidden','true');
+   const identity=node('span');
+   identity.append(node('strong',song?.title||folder.title));
+   identity.append(node('small',song?[song.artist,path].filter(Boolean).join(' · '):path));
+   const arrow=node('span','›');arrow.setAttribute('aria-hidden','true');
+   row.append(icon,identity,arrow);
+   results.append(row);
+  }
+  if(entries.length>visible){
+   const more=node('button','Mostrar mais resultados');
+   more.type='button';
+   more.onclick=()=>{visible+=pageSize;draw();results.children[visible-pageSize]?.focus()};
+   results.append(more);
+  }
+ }
+ input.oninput=()=>{visible=pageSize;draw()};
+ draw();
+}
+
 async function addReaderToPlaylist(song,published,context){
  if(bandSession&&!personalPlaylists().length)await setlistStore.connect();
  const choices=personalPlaylists(),content='<p class="readerSetlistHint">Escolha uma ou mais setlists para <strong>'+esc(song.title)+'</strong>.</p><div class="readerSetlistSelectTools"><button type="button" data-new-setlist>Criar setlist +</button><label class="check"><input type="checkbox" data-select-all>Selecionar todas</label></div><div class="readerNewSetlist" '+(choices.length?'hidden':'')+'>'+field('Nome da nova setlist','title','','maxlength="150"')+'</div><div class="readerSetlistChoices">'+choices.map(p=>{const added=p.songs.some(s=>s.id===song.id);return '<label class="readerSetlistChoice"><input type="checkbox" name="playlist" value="'+esc(p.id)+'" '+(added?'checked disabled':'')+'><span><strong>'+esc(p.title)+'</strong><small>'+esc(p.parentId?playlistPath(p,choices):p.songs.length+' músicas')+(added?' · Já adicionada':'')+'</small></span></label>'}).join('')+'</div>';
@@ -45,17 +110,17 @@ function playlistFoldersPage(id){
  if(id)try{id=decodeURIComponent(id)}catch{}
  const plans=personalPlaylists(),selected=id?readPlaylist(id):null,page=node('section','','readerSetlistPage');main.replaceChildren(page);
  if(id&&!selected){page.append(node('h1','Setlist ainda não disponível. Aguarde a sincronização ou confira a conta conectada.'));setlistStore.mountStatus(page);return}
- const back=node('a',selected?(selected.parentId?'Pasta anterior':'Minhas pastas'):'Repertórios','back');back.href=selected?(selected.parentId?'#sequencia/'+selected.parentId:'#cultos/pastas'):'#cultos';const hero=node('header','','readerSetlistHero'),identity=node('div');identity.append(node('h1',selected?selected.title:'Repertórios'),node('p',selected?selected.songs.length+(selected.songs.length===1?' música':' músicas'):'Guarde e organize suas cifras em pastas.'));if(selected)hero.append(back);hero.append(identity);page.append(hero);if(!selected)mountRepertoireSections(page,'folders');setlistStore.mountStatus(page);
+ const back=node('a',selected?(selected.parentId?'Pasta anterior':'Minhas pastas'):'Repertórios','back');back.href=selected?(selected.parentId?'#sequencia/'+encodeURIComponent(selected.parentId):'#cultos/pastas'):'#cultos';const hero=node('header','','readerSetlistHero'),identity=node('div');identity.append(node('h1',selected?selected.title:'Repertórios'),node('p',selected?selected.songs.length+(selected.songs.length===1?' música':' músicas'):'Guarde e organize suas cifras em pastas.'));if(selected)hero.append(back);hero.append(identity);page.append(hero);if(!selected)mountRepertoireSections(page,'folders');setlistStore.mountStatus(page);
  const tools=node('div','','tools'),create=node('button',selected?'+ Subpasta':'+ Pasta','primary'),share=node('button','Compartilhar pastas'),load=node('input'),loadLabel=node('label','Importar setlists');load.type='file';load.accept='.json,application/json';loadLabel.append(load);const sharing=node('details','','readerSetlistSharing');sharing.append(node('summary','Compartilhar / importar'),share,loadLabel,node('p','O arquivo leva as pastas e a ordem. As músicas precisam estar no acervo dos outros músicos.'));tools.append(create,sharing);page.append(tools);
  create.onclick=()=>form(selected?'Criar subpasta':'Criar pasta',field('Nome da pasta','title','','required maxlength="150"'),async f=>{const title=requiredText(f.title,'o nome'),folderId=uid();await savePlaylist({id:folderId,title,parentId:id||null,songs:[]});dialog.close();render()},'Criar');
  share.onclick=async()=>{try{const data=exportPlaylistTree(id),file=new File([JSON.stringify(data,null,2)],'louvor-setlists.json',{type:'application/json'});if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:selected?.title||'Setlists'});return}const url=URL.createObjectURL(file),a=node('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice('Arquivo de setlists baixado para compartilhar.')}catch(error){if(error.name!=='AbortError')notice(error.message)}};
  load.onchange=async()=>{try{const first=await importPlaylistFile(load.files[0]);location.hash='sequencia/'+first}catch(error){notice(error.message)}};
  const folders=node('div','','readerFolderList');page.append(folders);
- for(const p of plans.filter(p=>id?p.parentId===id:!p.parentId)){const a=node('a','','readerFolderRow'),identity=node('span');a.href='#sequencia/'+p.id;identity.append(node('strong',p.title),node('small',p.songs.length+' músicas'));a.append(node('span','▱','readerFolderIcon'),identity,node('span','›'));folders.append(a)}
- if(folders.children.length)folders.prepend(node('h2',selected?'Subsetlists':'Pastas'));if(!selected){if(!folders.children.length){const empty=node('section','','readerSetlistEmpty'),first=node('button','Criar primeira pasta','primary');empty.append(node('h2','Organize seu primeiro repertório'),node('p','Crie uma pasta e adicione as músicas pelo ícone de pasta no leitor.'),first);first.onclick=()=>create.click();page.append(empty)}return;}
+ for(const p of plans.filter(p=>id?p.parentId===id:!p.parentId)){const a=node('a','','readerFolderRow'),identity=node('span');a.href='#sequencia/'+encodeURIComponent(p.id);identity.append(node('strong',p.title),node('small',p.songs.length+' músicas'));a.append(node('span','▱','readerFolderIcon'),identity,node('span','›'));folders.append(a)}
+ if(folders.children.length)folders.prepend(node('h2',selected?'Subpastas':'Pastas'));if(!selected){if(plans.length)mountSetlistSearch(plans,folders);if(!plans.length){const empty=node('section','','readerSetlistEmpty'),first=node('button','Criar primeira pasta','primary');empty.append(node('h2','Organize seu primeiro repertório'),node('p','Crie uma pasta e adicione as músicas pelo ícone de pasta no leitor.'),first);first.onclick=()=>create.click();page.append(empty)}return;}
  const search=node('input');search.type='search';search.placeholder='Buscar cifra na setlist…';search.setAttribute('aria-label','Buscar nesta setlist');page.insertBefore(search,folders);const list=node('div','','readerSetlistSongs');page.append(list);
  function draw(){list.replaceChildren();for(const [index,song] of selected.songs.entries()){
-  if(![song.title,song.artist].join(' ').toLocaleLowerCase('pt-BR').includes(search.value.toLocaleLowerCase('pt-BR')))continue;
+  if(!songSearchText([song.title,song.artist].join(' ')).includes(songSearchText(search.value)))continue;
   const row=node('div','','readerSetlistSong'),a=node('a','','readerSetlistSongLink'),identity=node('span');a.href='#setlist-song/'+encodeURIComponent(id)+'/'+encodeURIComponent(song.id);identity.append(node('strong',song.title),node('small',song.artist||''));a.append(node('span',String(index+1),'readerSongPosition'),identity);row.append(a);
   songOrderHandle(list,row,index,song.title,async(from,to)=>{await changePlaylist(id,p=>{const current=p.songs.findIndex(entry=>entry.id===song.id),target=p.songs.findIndex(entry=>entry.id===selected.songs[to]?.id);if(current<0||target<0)throw Error('A pasta mudou. Atualize a lista antes de reordenar.');moveSongEntry(p.songs,current,target)});render()});const remove=node('button','×','readerOrderControl');remove.setAttribute('aria-label','Retirar '+song.title);remove.onclick=async()=>{try{await changePlaylist(id,p=>{const current=p.songs.findIndex(entry=>entry.id===song.id);if(current>=0)p.songs.splice(current,1)});render()}catch(error){notice(error.message)}};row.append(remove);list.append(row)
  }}search.oninput=draw;draw();
