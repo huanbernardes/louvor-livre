@@ -46,7 +46,7 @@ export async function sitePagesRequest({route,method,body,database,transaction,j
   if(previous.revision!==data?.revision)throw fail(409,'A página mudou em outro aparelho. Atualize o painel antes de tentar novamente.');
   if(method==='DELETE'){
    pages.splice(position,1);
-   removeSitePageFromNavigation(owner,slug);
+   removeSitePageFromNavigation(owner,slug,true);
    return {ok:true};
   }
   const page={...previous,...fields,revision:previous.revision+1};

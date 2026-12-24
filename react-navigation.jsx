@@ -1,20 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {defaultSiteNavigation} from './site-navigation-model.js';
+import {defaultSiteNavigation,siteNavigationIcons} from './site-navigation-model.js';
 
-const paths={
- home:'M3 11 12 3l9 8v10h-6v-7H9v7H3Z',
- calendar:'M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z',
- search:'M16 16l5 5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z',
- headphones:'M3 14v-3a9 9 0 0 1 18 0v3M3 13h4v8H3zM17 13h4v8h-4z',
- account:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 22v-2a8 8 0 0 1 16 0v2',
- heart:'M12 20S3 14.5 3 8.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 1.5C21 14.5 12 20 12 20Z',
- page:'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6',
- users:'M15 20v-2c0-5-12-5-12 0v2M9 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm9-6a3 3 0 0 1 0 6m0 3c2 0 3 1 3 3v2',
- print:'M7 8V3h10v5M7 17H3V9h18v8h-4M7 14h10v7H7z',
- settings:'M4 7h16m-12-3v6M4 12h16m-4-3v6M4 17h16m-10-3v6',
- more:'M5 12h.01m6.99 0h.01m6.99 0h.01'
-};
 const cacheKey='louvor.site-navigation.v1';
 const currentRoute=()=>location.hash.slice(1)||'inicio';
 function validNavigation(data){
@@ -37,7 +24,7 @@ function destinationFor(route,items){
  return page;
 }
 function NavigationIcon({name}){
- return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={name==='more'?3:1.7} strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]||paths.page}/></svg>;
+ return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={name==='more'?3:1.7} strokeLinecap="round" strokeLinejoin="round"><path d={name==='more'?'M5 12h.01m6.99 0h.01m6.99 0h.01':siteNavigationIcons[name]?.path||siteNavigationIcons.page.path}/></svg>;
 }
 function Navigation(){
  const [route,setRoute]=useState(currentRoute);

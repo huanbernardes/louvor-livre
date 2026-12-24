@@ -53,7 +53,7 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
    if(['POST','PUT','PATCH'].includes(method)&&Number(request.headers.get('content-length')||0)>160*1024*1024)throw fail(413,'Arquivo grande demais.');
    const body=async()=>{const raw=await request.text();if(Buffer.byteLength(raw)>16000000)throw fail(413,'Dados grandes demais.');try{return JSON.parse(raw)}catch{throw fail(400,'JSON inválido.')}};
    if(route==='/search-history')return await searchHistoryRequest({method,body,database,transaction,json,rateLimit,request});
-   if(route==='/site-navigation'||route==='/site-pages'||route.startsWith('/site-pages/')){
+   if(route==='/site-navigation'||route==='/site-navigation/manage'||route==='/site-pages'||route.startsWith('/site-pages/')){
     const authorize=state=>{
      const {user}=authenticate(request);
      const actor=state.users.find(entry=>entry.id===user.id);
@@ -63,7 +63,7 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
      }
      return church;
     };
-    const handler=route==='/site-navigation'?siteNavigationRequest:sitePagesRequest;
+    const handler=route.startsWith('/site-navigation')?siteNavigationRequest:sitePagesRequest;
     return await handler({route,method,body,database,transaction,json,authorize});
    }
    if(route==='/account/provider'&&method==='GET')return json({supabase:Boolean(authProvider)});
