@@ -1,4 +1,24 @@
 @media screen {
+ .setlistSongSequence {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  margin-block:8px 16px;
+  padding:10px;
+  border:1px solid var(--ui-line);
+  border-radius:12px;
+  background:var(--ui-panel);
+ }
+ .setlistSongSequence span {
+  grid-column:1/-1;
+  min-width:0;
+  color:var(--ui-muted);
+  font-size:13px;
+  overflow-wrap:anywhere;
+ }
+ .setlistSongSequence .button {min-height:44px;grid-row:2}
+ .setlistSongSequence .isPrevious {grid-column:1}
+ .setlistSongSequence .isNext {grid-column:2}
  html .shell:has(.songScreen){grid-template-columns:minmax(0,1fr)}
  html .shell:has(.songScreen)>.sidebar{display:none}
  html .workspace:has(.songScreen){margin-left:0;background:var(--song-paper)}

@@ -41,6 +41,13 @@ async function loadSetlistSnapshot(entry){
  return setlistSnapshot((await cultRead('/church/home/song/'+id)).data);
 }
 
+function setlistSequence(folder,songId){
+ const index=folder.songs.findIndex(song=>song.id===songId);
+ if(index<0||folder.songs.length<2)return null;
+ const link=song=>song?{title:song.title,href:setlistSongHref(folder.id,song.id)}:null;
+ return {title:folder.title,position:index+1,total:folder.songs.length,previous:link(folder.songs[index-1]),next:link(folder.songs[index+1])};
+}
+
 async function openSetlistSong(folderId,songId){
  const host=node('div','Abrindo cifra…');
  main.replaceChildren(host);
@@ -51,7 +58,8 @@ async function openSetlistSong(folderId,songId){
   songId=decodeURIComponent(songId);
   if(session&&!readPlaylist(folderId))await setlistStore.connect();
   if(!isCurrent())return;
-  const entry=readPlaylist(folderId)?.songs.find(song=>song.id===songId);
+  const folder=readPlaylist(folderId);
+  const entry=folder?.songs.find(song=>song.id===songId);
   if(!entry)throw Error('Esta música não está nesta setlist.');
   const snapshot=await loadSetlistSnapshot(entry);
   if(!isCurrent())return;
@@ -66,7 +74,7 @@ async function openSetlistSong(folderId,songId){
   if(!isCurrent())return;
   const scope='setlist-'+folderId;
   const tuningScope=scope+'.'+snapshot.key+'.'+snapshot.target+'.'+snapshot.capo;
-  mountSongScreen(snapshot,true,{host,scope,tuningScope,back:{href:'#sequencia/'+encodeURIComponent(folderId),label:'Voltar à setlist'},audioBase:'/api/band/church/home/audio/',editChart:displayed=>editSetlistSong(folderId,snapshot,displayed)});
+  mountSongScreen(snapshot,true,{host,scope,tuningScope,setlistSequence:setlistSequence(readPlaylist(folderId)||folder,songId),back:{href:'#sequencia/'+encodeURIComponent(folderId),label:'Voltar à pasta'},audioBase:'/api/band/church/home/audio/',editChart:displayed=>editSetlistSong(folderId,snapshot,displayed)});
  }catch(error){if(isCurrent())host.replaceChildren(node('p',error.message))}
 }
 function editSetlistSong(folderId,snapshot,displayed){

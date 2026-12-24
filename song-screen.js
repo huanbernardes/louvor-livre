@@ -33,6 +33,19 @@ function mountSongScreen(original, published = false, context = {}) {
  const makeLink=(element,text,href)=>{
   const a=node('a',text,'button');a.href=href;element.append(a);return a;
  };
+ const mountSetlistNavigation=element=>{
+  const {title,position,total,previous,next}=context.setlistSequence;
+  const nav=node('nav','','songSequence setlistSongSequence');
+  nav.setAttribute('aria-label','Sequência da pasta');
+  nav.append(node('span',title+' · '+position+' de '+total));
+  for(const [label,entry,positionClass] of [['Anterior',previous,'isPrevious'],['Próxima',next,'isNext']]){
+   if(!entry)continue;
+   const link=makeLink(nav,label,entry.href);
+   link.classList.add(positionClass);
+   link.setAttribute('aria-label',label+' música: '+entry.title);
+  }
+  element.append(nav);
+ };
 
  const model={
   title:original.title,artist:original.artist,bpm:original.bpm,version:initial,sharedTone,queuedSettings:false,performance:Boolean(context.performance),
@@ -169,8 +182,10 @@ function mountSongScreen(original, published = false, context = {}) {
     if(song.path){const club=node('details'),summary=node('summary','Referências da música'),content=node('div');club.append(summary,content);element.append(club);clubPanel(song,content)}
    }
   },
+  mountBottomNavigation:context.setlistSequence?mountSetlistNavigation:null,
   mountNavigation(element){
    if(context.performance)return;
+   if(context.setlistSequence){mountSetlistNavigation(element);return}
    if(context.sharedPlan){
     const {plan,index}=context.sharedPlan,nav=node('nav','','songSequence');nav.setAttribute('aria-label','Sequência do repertório');
     if(index>0)makeLink(nav,'Anterior','#cultos/'+plan.id+'/musica/'+plan.items[index-1].id);

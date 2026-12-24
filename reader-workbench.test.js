@@ -6,6 +6,19 @@ import {createBandHandler} from './band-server.js';
 const source=name=>readFileSync(new URL(name,import.meta.url),'utf8');
 const theory=vm.runInNewContext(source('chart.js')+source('reader-theory.js')+'\n({readerChord,readerDegree,readerHarmony,readerFingering,readerChordFormation,readerChordDescription,readerSubstitutions})');
 const plain=value=>JSON.parse(JSON.stringify(value));
+test('the rehearsal sequence uses the saved folder order and has no link past either end',()=>{
+ const sequence=vm.runInNewContext(source('playlist-folders.js')+'\n'+source('setlist-copies.js')+'\nsetlistSequence');
+ const folder={id:'culto / noite',title:'Ensaio',songs:[{id:'b',title:'Segunda'},{id:'a',title:'Primeira'},{id:'c',title:'Terceira'}]};
+ const first=sequence(folder,'b');
+ assert.equal(first.previous,null);
+ assert.equal(first.next.href,'#setlist-song/culto%20%2F%20noite/a');
+ const middle=sequence(folder,'a');
+ assert.equal(middle.position,2);
+ assert.equal(middle.previous.title,'Segunda');
+ assert.equal(middle.next.title,'Terceira');
+ assert.equal(sequence(folder,'c').next,null);
+ assert.equal(sequence(folder,'missing'),null);
+});
 test('search across setlists finds nested folders and keeps separate copies of the same song',()=>{
  const {findSetlistEntries}=vm.runInNewContext(source('song-search.js')+'\n'+source('playlist-folders.js')+'\n({findSetlistEntries})');
  const song={id:'song',title:'A Bênção',artist:'Equipe Exemplo'};

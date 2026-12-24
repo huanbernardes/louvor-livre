@@ -164,6 +164,7 @@ function SongScreen({model}) {
           <Slot key={'references/'+version} mount={element=>model.mountReferences(element,chart)}/>
         </div>}
     </section>
+    {model.mountBottomNavigation&&<Slot mount={model.mountBottomNavigation}/>}
     <p className="songFeedback" role="status">{message}</p>
 
     {selectedChord&&<SongDialog key={selectedChord} className="readerChordModal" title={selectedChord} close={()=>setSelectedChord('')}><Slot key={selectedChord} mount={element=>model.mountChord(element,selectedChord,chart,{instrument,onInstrumentChange:setInstrument,onChooseChord:setSelectedChord,onChooseTone:()=>{setSelectedChord('');setPanel('tone')}})}/></SongDialog>}
