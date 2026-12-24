@@ -1,4 +1,10 @@
 export function normalizedSongText(value){return String(value||'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('pt-BR').replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
+export function songCategory(tag){
+ const value=normalizedSongText(tag);
+ if(value==='louvor')return 'Louvor';
+ if(value==='adoracao')return 'Adoração';
+ return '';
+}
 export function songIdentity(song){return normalizedSongText(song.title)+'|'+normalizedSongText(song.artist)}
 export function duplicateSong(songs,song,excluded=song.id){const identity=songIdentity(song);return songs.find(other=>other.id!==excluded&&songIdentity(other)===identity)}
 export function assertUniqueSong(songs,song,excluded=song.id){const duplicate=duplicateSong(songs,song,excluded);if(duplicate)throw Object.assign(Error('Esta música já existe: '+duplicate.title+'. Abra a existente para reunir as versões.'),{status:409,code:'DUPLICATE_SONG',duplicate:{id:duplicate.id,title:duplicate.title,artist:duplicate.artist}})}

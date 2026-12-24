@@ -86,6 +86,7 @@ function Home({model}) {
     <a href="#favoritos"><Icon name="heart"/><span><strong>Favoritos</strong><small>Músicas salvas neste aparelho</small></span><Icon name="arrow"/></a>
     <a href="#cultos"><Icon name="layers"/><span><strong>Repertórios e medleys</strong><small>Prepare a sequência do culto</small></span><Icon name="arrow"/></a>
     <a href={model.session?'#musicas':'#cultos/pastas'}><Icon name="folder"/><span><strong>{model.session?'Minha biblioteca':'Minhas pastas'}</strong><small>{model.session?'Cifras e áudios importados':'Pastas e sequência das músicas'}</small></span><Icon name="arrow"/></a>
+    <a href="#paginas"><Icon name="layers"/><span><strong>Páginas</strong><small>Avisos e informações da igreja</small></span><Icon name="arrow"/></a>
    </div>
   </section>
  </>;

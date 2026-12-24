@@ -2,13 +2,13 @@ import {createHash} from 'node:crypto';
 import {parseFragment} from 'parse5';
 import {validate,encodeChart} from './dist/server/validate.js';
 import {recordRecovery,chartSnapshot} from './recovery-history.js';
-import {assertUniqueSong,soundingSongKey} from './song-identity.js';
+import {assertUniqueSong,soundingSongKey,songCategory} from './song-identity.js';
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
 const plain=html=>{const walk=n=>n.nodeName==='#text'?n.value:(n.childNodes||[]).map(walk).join('');return walk(parseFragment(html||''))};
-const canonical=value=>({title:value.title,artist:value.artist,version:value.version,versions:Object.fromEntries(Object.keys(value.versions).sort().map(id=>[id,{key:value.versions[id].key,chart:value.versions[id].chart}]))});
+const canonical=value=>({title:value.title,artist:value.artist,version:value.version,...(value.category?{category:value.category}:{}),versions:Object.fromEntries(Object.keys(value.versions).sort().map(id=>[id,{key:value.versions[id].key,chart:value.versions[id].chart}]))});
 const revision=value=>createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex');
 export function sharedSongEditor(song){
- const result={id:song.id,title:song.title,artist:song.artist,capo:song.capo||0,version:song.version,target:song.target||'',versions:Object.fromEntries(Object.entries(song.versions).map(([id,v])=>[id,{key:v.key,chart:plain(v.pre)}]))};
+ const result={id:song.id,title:song.title,artist:song.artist,category:songCategory(song.category??song.tag),capo:song.capo||0,version:song.version,target:song.target||'',versions:Object.fromEntries(Object.entries(song.versions).map(([id,v])=>[id,{key:v.key,chart:plain(v.pre)}]))};
  return {...result,revision:revision(result)};
 }
 export async function cultSongRequest({route,method,body,database,transaction,json}){
@@ -16,7 +16,8 @@ export async function cultSongRequest({route,method,body,database,transaction,js
  if(method==='GET'){const song=band.state.songs.find(s=>s.id===id);if(!song)fail(404,'Música indisponível.');return json(sharedSongEditor(song));}
  if(method!=='POST')fail(405,'Método inválido.');const data=await body();if(!data||typeof data!=='object')fail(400,'Música inválida.');
  const {opId,value,baseRevision,changedFields,changedVersions}=data;
- if(!/^[\w-]{1,100}$/.test(id||'')||typeof opId!=='string'||!/^[\w-]{16,100}$/.test(opId)||baseRevision!==null&&(typeof baseRevision!=='string'||baseRevision.length>100)||!value||value.id!==id||typeof value.title!=='string'||!value.title.trim()||value.title.length>250||typeof value.artist!=='string'||value.artist.length>250||!Number.isInteger(value.capo)||value.capo<0||value.capo>11||!value.versions||typeof value.versions!=='object'||Array.isArray(value.versions)||!Array.isArray(changedFields)||changedFields.some(k=>!['title','artist','capo'].includes(k))||!Array.isArray(changedVersions)||changedVersions.some(k=>!['main','simple'].includes(k))||baseRevision===null&&!['main','simple'].includes(value.version))fail(400,'Confira o título, a versão e o capotraste.');
+ if(!/^[\w-]{1,100}$/.test(id||'')||typeof opId!=='string'||!/^[\w-]{16,100}$/.test(opId)||baseRevision!==null&&(typeof baseRevision!=='string'||baseRevision.length>100)||!value||value.id!==id||typeof value.title!=='string'||!value.title.trim()||value.title.length>250||typeof value.artist!=='string'||value.artist.length>250||!Number.isInteger(value.capo)||value.capo<0||value.capo>11||!value.versions||typeof value.versions!=='object'||Array.isArray(value.versions)||!Array.isArray(changedFields)||changedFields.some(k=>!['title','artist','capo','category'].includes(k))||!Array.isArray(changedVersions)||changedVersions.some(k=>!['main','simple'].includes(k))||baseRevision===null&&!['main','simple'].includes(value.version))fail(400,'Confira o título, a versão e o capotraste.');
+ if((value.category!==undefined||changedFields.includes('category'))&&!['','Louvor','Adoração'].includes(value.category))fail(400,'Escolha uma categoria válida.');
  for(const key of changedVersions){const v=value.versions[key];if(!v||typeof v.chart!=='string'||!v.chart.trim()||v.chart.length>680000||typeof v.key!=='string')fail(400,'Preencha a letra e os acordes da versão editada.');}
  if(baseRevision===null&&(!changedVersions.includes(value.version)||!value.versions[value.version]))fail(400,'Escolha uma cifra para a música nova.');
  const fingerprint=createHash('sha256').update(JSON.stringify(['song',id,baseRevision,value,changedFields,changedVersions])).digest('hex');

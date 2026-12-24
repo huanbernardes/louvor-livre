@@ -1,10 +1,10 @@
-const cultSongValue=editor=>({id:editor.id,title:editor.title,artist:editor.artist||'',capo:editor.capo||0,version:editor.version,target:editor.target||'',versions:structuredClone(editor.versions)});
+const cultSongValue=editor=>({id:editor.id,title:editor.title,artist:editor.artist||'',category:editor.category||'',capo:editor.capo||0,version:editor.version,target:editor.target||'',versions:structuredClone(editor.versions)});
 const cultSongSync={
  async editorFromReader(reader){
   const version=reader.versionName==='Simplificada'?'simple':'main',versions={[version]:{key:reader.key||'',chart:reader.chart||''}};
   if(reader.alternative)versions[reader.alternative.name==='Simplificada'?'simple':'main']={key:reader.alternative.key||'',chart:reader.alternative.chart||''};
-  const editor={id:reader.id,title:reader.title,artist:reader.artist||'',capo:reader.capo||0,version,target:reader.target||'',versions};
-  const canonical={title:editor.title,artist:editor.artist,version,versions:Object.fromEntries(Object.keys(versions).sort().map(id=>[id,versions[id]]))};
+  const editor={id:reader.id,title:reader.title,artist:reader.artist||'',category:reader.category||'',capo:reader.capo||0,version,target:reader.target||'',versions};
+  const canonical={title:editor.title,artist:editor.artist,version,...(editor.category?{category:editor.category}:{}),versions:Object.fromEntries(Object.keys(versions).sort().map(id=>[id,versions[id]]))};
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(canonical)));editor.revision=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');return editor;
  },
  async editor(id){
@@ -22,7 +22,7 @@ const cultSongSync={
  },
  reader(editor,previous={}){
   const main=editor.versions[editor.version],other=editor.version==='simple'?'main':'simple',alternative=editor.versions[other];
-  const result={...previous,id:editor.id,title:editor.title,artist:editor.artist,key:main.key,chart:main.chart,target:previous.target??editor.target,capo:previous.capo??editor.capo,versionName:editor.version==='simple'?'Simplificada':'Principal',tracks:previous.tracks||[]};
+  const result={...previous,id:editor.id,title:editor.title,artist:editor.artist,category:editor.category||'',key:main.key,chart:main.chart,target:previous.target??editor.target,capo:previous.capo??editor.capo,versionName:editor.version==='simple'?'Simplificada':'Principal',tracks:previous.tracks||[]};
   if(alternative)result.alternative={name:other==='simple'?'Simplificada':'Principal',...alternative};else delete result.alternative;return result;
  },
  studio(editor,previous){
@@ -31,7 +31,7 @@ const cultSongSync={
  },
  choice(editor,previous={}){
   const key=editor.target||editor.versions[editor.version]?.key||'',capo=editor.capo||0,chart=Boolean(editor.versions[editor.version]?.chart?.trim()),audio=previous.materials?.audio||{ready:false,label:'Sem multitrack',count:0,missing:0};
-  return {...previous,id:editor.id,title:editor.title,artist:editor.artist,key,capo,kind:chart?'chart':'media',audioCount:previous.audioCount||0,materials:{chart:{ready:chart,label:chart?'Cifra disponível':'Adicionar cifra'},key:{ready:Boolean(key),label:key?'Tom '+key:'Definir tom'},capo:{ready:true,label:capo?'Capo '+capo+'ª casa':'Sem capo'},audio,complete:chart&&Boolean(key)&&audio.ready}};
+  return {...previous,id:editor.id,title:editor.title,artist:editor.artist,category:editor.category||'',key,capo,kind:chart?'chart':'media',audioCount:previous.audioCount||0,materials:{chart:{ready:chart,label:chart?'Cifra disponível':'Adicionar cifra'},key:{ready:Boolean(key),label:key?'Tom '+key:'Definir tom'},capo:{ready:true,label:capo?'Capo '+capo+'ª casa':'Sem capo'},audio,complete:chart&&Boolean(key)&&audio.ready}};
  },
  async localChoices(){
   const [saved,changes,bundles,catalog]=await Promise.all([cultSync.list('songDrafts'),cultSync.list(),cultOffline.all(),cultSync.list('catalog')]),lookup=new Map(),metadata=new Map([...bundles.flatMap(b=>b.choices),...(catalog[0]?.songs||[])].map(s=>[s.id,s]));
@@ -66,13 +66,13 @@ const cultSongSync={
  async queue(existing,values){
   const id=existing?.id||crypto.randomUUID(),value=existing?cultSongValue(existing):{id,title:values.title,artist:values.artist||'',capo:Number(values.capo),version:values.version,target:values.target??soundingSongKey(values.key,values.capo),versions:structuredClone(values.copyVersions||{})};
   if(values.applyVersions)Object.assign(value.versions,structuredClone(values.applyVersions));
-  Object.assign(value,{id,title:values.title,artist:values.artist||'',capo:Number(values.capo)});value.versions[values.version]={key:values.key,chart:values.chart};
+  Object.assign(value,{id,title:values.title,artist:values.artist||'',capo:Number(values.capo)});value.category=values.category??value.category??'';value.versions[values.version]={key:values.key,chart:values.chart};
   const result=await cultSync.tx((data,stores)=>{
    const key=id+'/song/',prior=data.changes.find(c=>c.id===key),head=data.heads.find(h=>h.id===key),cached=data.songDrafts.find(s=>s.id===id);
    if(prior&&prior.opId!==existing?.localEditToken)throw Error('Esta cifra mudou em outra aba. Seus campos continuam aqui; use Salvar como nova para preservar sua versão.');
    if(!prior&&existing?.localEditToken&&head?.opId&&head.opId!==existing.localEditToken)throw Error('Outra versão foi sincronizada. Use Salvar como nova para preservar sua cifra.');
    const baseRevision=prior?prior.baseRevision:existing?.localEditToken&&head?.opId===existing.localEditToken?head.revision:existing?.revision||null;
-   const changedFields=[...new Set([...(prior?.changedFields||[]),...['title','artist','capo'].filter(k=>!existing||value[k]!==existing[k])])],changedVersions=[...new Set([...(prior?.changedVersions||[]),...Object.keys(values.copyVersions||values.applyVersions||{[values.version]:value.versions[values.version]}).filter(version=>!existing||JSON.stringify(existing.versions[version])!==JSON.stringify(value.versions[version]))])];
+   const changedFields=[...new Set([...(prior?.changedFields||[]),...['title','artist','capo','category'].filter(k=>!existing||value[k]!== (k==='category'?existing.category||'':existing[k]))])],changedVersions=[...new Set([...(prior?.changedVersions||[]),...Object.keys(values.copyVersions||values.applyVersions||{[values.version]:value.versions[values.version]}).filter(version=>!existing||JSON.stringify(existing.versions[version])!==JSON.stringify(value.versions[version]))])];
    if(existing&&baseRevision!==null&&changedFields.includes('capo')){
     const capKey=id+'/capo/',cap=data.changes.find(c=>c.id===capKey);stores.changes.put({id:capKey,songId:id,kind:'capo',title:value.title,base:cap?cap.base:existing.capo||0,value:value.capo,opId:crypto.randomUUID(),editorId:typeof bandSession!=='undefined'?bandSession?.user.id:null,updatedAt:Date.now(),state:'pending'});changedFields.splice(changedFields.indexOf('capo'),1);
    }
@@ -112,6 +112,6 @@ const cultSongSync={
   else if(choice==='remote'){stores.archive.put({...current,id:crypto.randomUUID(),archivedAt:Date.now()});if(current.state==='conflict'){this.acceptEditor(data,stores,current.remote,current.remoteServerRevision);stores.heads.put({id:current.id,value:current.remote,revision:current.remoteRevision,serverRevision:current.remoteServerRevision,opId:crypto.randomUUID()});}else stores.songDrafts.delete(current.songId);stores.changes.delete(current.id);}
   else if(choice==='retry')stores.changes.put({...current,state:'pending'});
  },
- async reapply(saved){const editor=await cultOnline('/open-song-sync/'+encodeURIComponent(saved.songId)),version=saved.changedVersions[0]||editor.version;return this.queue(editor,{title:saved.changedFields.includes('title')?saved.value.title:editor.title,artist:saved.changedFields.includes('artist')?saved.value.artist:editor.artist,capo:saved.changedFields.includes('capo')?saved.value.capo:editor.capo,version,...(saved.value.versions[version]||editor.versions[version]),applyVersions:Object.fromEntries(saved.changedVersions.map(id=>[id,saved.value.versions[id]]))});},
- async copy(saved){const version=saved.value.version;return this.queue(null,{title:(saved.value.title+' (cópia)').slice(0,250),artist:saved.value.artist,capo:saved.value.capo,version,target:saved.value.target,...saved.value.versions[version],copyVersions:saved.value.versions});}
+ async reapply(saved){const editor=await cultOnline('/open-song-sync/'+encodeURIComponent(saved.songId)),version=saved.changedVersions[0]||editor.version;return this.queue(editor,{title:saved.changedFields.includes('title')?saved.value.title:editor.title,artist:saved.changedFields.includes('artist')?saved.value.artist:editor.artist,capo:saved.changedFields.includes('capo')?saved.value.capo:editor.capo,category:saved.changedFields.includes('category')?saved.value.category:editor.category,version,...(saved.value.versions[version]||editor.versions[version]),applyVersions:Object.fromEntries(saved.changedVersions.map(id=>[id,saved.value.versions[id]]))});},
+ async copy(saved){const version=saved.value.version;return this.queue(null,{title:(saved.value.title+' (cópia)').slice(0,250),artist:saved.value.artist,capo:saved.value.capo,category:saved.value.category,version,target:saved.value.target,...saved.value.versions[version],copyVersions:saved.value.versions});}
 };

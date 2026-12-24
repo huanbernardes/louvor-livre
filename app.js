@@ -3,7 +3,7 @@ Object.assign(paths,{heart:'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.
 function icon(k){return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]||paths.music}"/></svg>`}
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
 const main=$('content'),dialog=$('dialog'),body=$('dialogBody');
-const labels={buscar:'Buscar',conta:'Conta',inicio:'Início',louvores:'Louvores',ajustes:'Ajustes',favoritos:'Meus favoritos',visao:'Visão geral',musicas:'Músicas',cultos:'Repertório',estudio:'Estúdio',equipe:'Equipe',aprender:'Aprender',livros:'E-books',imprimir:'Imprimir',ajuda:'Ajuda'};
+const labels={admin:'Administração',paginas:'Páginas',buscar:'Buscar',conta:'Conta',inicio:'Início',louvores:'Louvores',ajustes:'Ajustes',favoritos:'Meus favoritos',visao:'Visão geral',musicas:'Músicas',cultos:'Repertório',estudio:'Estúdio',equipe:'Equipe',aprender:'Aprender',livros:'E-books',imprimir:'Imprimir',ajuda:'Ajuda'};
 const btn=(label,action,style='',ic='')=>`<button type="button" data-act="${esc(action)}" class="${style}">${ic?icon(ic):''}${esc(label)}</button>`;
 const link=(text,url,cls='')=>`<a class="${cls}" href="#${url}">${esc(text)}</a>`;
 const opt=(v,label,sel)=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(label)}</option>`;
@@ -118,6 +118,8 @@ function render(){
  if(['','inicio','visao'].includes(page))reactAppPage(page||'inicio',p);
  else if(page==='buscar'||page==='louvores')searchPage();
  else if(page==='conta')accountPage();
+ else if(page==='admin')siteAdminPage();
+ else if(page==='paginas')sitePagesPage(id);
  else if(page==='setlist-song')openSetlistSong(id,index);
  else if(page==='cultos'&&id==='pastas'&&!index)legacyReactPage(()=>playlistFoldersPage());
  else if(page==='musicas'&&(usesSharedLibrary||id&&!s))churchPage('home',id,{fallback:()=>s&&id?mountSongScreen(s):reactAppPage(page,p)});

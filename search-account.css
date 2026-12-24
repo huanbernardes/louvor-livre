@@ -34,3 +34,20 @@
 @media screen{.setlistSyncStatus{padding:12px 14px;margin:12px 0 20px;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-panel);font-size:12px;color:var(--ui-muted)}.setlistSyncStatus p{margin:0 0 8px;line-height:1.5}.setlistSyncStatus>div{display:flex;gap:10px;align-items:center}.setlistSyncStatus button{font-size:12px;min-height:36px}.setlistConflictAction{display:block;margin-top:10px;white-space:normal;text-align:left}.setlistSyncStatus a{color:var(--ui-blue)}}
 
 @media screen{main:has(.searchPage,.accountPage){padding-bottom:112px}}
+
+@media screen{
+ .siteAdminPage,.sitePages{max-width:720px}
+ .siteAdminTools,.siteAdminHeader,.sitePageControls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+ .siteAdminTools{margin:0 0 24px}
+ .siteAdminHeader{justify-content:space-between}
+ .siteAdminHeader h2{margin:0;font-size:19px}
+ .sitePageList{list-style:none;padding:0;display:grid;gap:8px}
+ .sitePageList li{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0;padding:12px 14px}
+ .sitePageList li>div:first-child{min-width:0;overflow-wrap:anywhere}
+ .sitePageList small{display:block;margin-top:4px;color:var(--ui-muted)}
+ .sitePageList a,.sitePageList button,.siteAdminTools a,.siteAdminHeader button{min-height:44px}
+ .sitePages li>a{display:flex;align-items:center;width:100%;color:var(--ui-blue)}
+ .sitePageContent{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;padding:16px}
+ .sitePageEditor .sitePageVisibility{display:flex;align-items:center;gap:8px;min-height:44px}
+ .sitePageVisibility input[type=checkbox]{width:18px;height:18px;min-height:18px}
+}

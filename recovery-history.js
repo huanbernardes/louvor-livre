@@ -2,11 +2,12 @@ import {createHash,randomUUID} from 'node:crypto';
 import {parseFragment} from 'parse5';
 import {validate,packageFileInfo} from './dist/server/validate.js';
 import {publicMedia} from './band-publication.js';
+import {songCategory} from './song-identity.js';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
 const clone=value=>structuredClone(value);
 const text=html=>{const walk=n=>n.nodeName==='#text'?n.value:(n.childNodes||[]).map(walk).join('');return walk(parseFragment(html||''))};
-export function chartSnapshot(song){return {title:song.title,artist:song.artist,version:song.version,target:song.target||'',capo:song.capo||0,versions:Object.fromEntries(Object.entries(song.versions).map(([id,v])=>[id,{key:v.key,pre:v.pre}]))}}
+export function chartSnapshot(song){return {title:song.title,artist:song.artist,category:songCategory(song.category??song.tag),version:song.version,target:song.target||'',capo:song.capo||0,versions:Object.fromEntries(Object.entries(song.versions).map(([id,v])=>[id,{key:v.key,pre:v.pre}]))}}
 export function planSnapshot(plan){return {title:plan.title,date:plan.date,time:plan.time,type:plan.type,items:plan.items.map(i=>({id:i.id,songId:i.songId,version:i.version,key:i.key,note:i.note||''}))}}
 function mixTracks(database,bandId,songId){return database.media.filter(m=>publicMedia(database,{mediaId:m.id,bandId,songId})&&m.bandId===bandId&&m.songId===songId)}
 export function mixSnapshot(database,band,song){
@@ -39,6 +40,10 @@ function visible(snapshot,kind,band){
  return clone(snapshot);
 }
 function restoreChart(song,snapshot){
+ if(typeof snapshot.category==='string'){
+  if(snapshot.category===songCategory(song.tag))delete song.category;
+  else song.category=snapshot.category;
+ }
  Object.assign(song,{title:snapshot.title,artist:snapshot.artist,version:snapshot.version,target:snapshot.target,capo:snapshot.capo});
  for(const [id,v] of Object.entries(snapshot.versions))song.versions[id]={...song.versions[id],...clone(v)};
 }

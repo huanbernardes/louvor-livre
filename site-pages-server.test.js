@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {createBandHandler} from './band-server.js';
+
+test('only church administrators can manage pages and visitors can only read published content',async()=>{
+ const tokens={owner:'a'.repeat(48),member:'b'.repeat(48),other:'c'.repeat(48)};
+ const sessions=Object.fromEntries(Object.entries(tokens).map(([userId,token])=>[
+  createHash('sha256').update(token).digest('hex'),{userId,expires:Date.now()+3600000}
+ ]));
+ const church={id:'church',leader:'owner'},other={id:'other-band',leader:'other'};
+ let database={format:1,churchHomeBandId:church.id,bands:[church,other],media:[],sessions,
+  users:[{id:'owner',bandId:church.id},{id:'member',bandId:church.id},{id:'other',bandId:other.id}]};
+ const storage={load:async()=>structuredClone(database),transaction:async mutate=>{
+  const next=structuredClone(database),value=await mutate(next);database=next;
+  return {database:next,value};
+ }};
+ const handler=await createBandHandler({storage});
+ const call=(path,method='GET',actor,value)=>handler(new Request('https://louvor.test/api/band/site-pages'+path,{
+  method,headers:{origin:'https://louvor.test',...(actor?{cookie:'louvor_session='+tokens[actor]}:{})},
+  body:value===undefined?undefined:JSON.stringify(value)
+ }));
+ const fields={title:'Avisos de ensaio',content:'Texto para ensaio.',published:false};
+ assert.equal((await call('/manage')).status,401);
+ for(const actor of ['member','other']){
+  assert.equal((await call('/manage','GET',actor)).status,403);
+  assert.equal((await call('','POST',actor,fields)).status,403);
+ }
+ const created=await call('','POST','owner',fields);
+ assert.equal(created.status,201);
+ const draft=await created.json(),route='/'+draft.slug;
+ assert.deepEqual((await (await call('')).json()).pages,[]);
+ assert.equal((await call(route)).status,404);
+ const published=await (await call(route,'PUT','owner',{...draft,title:'Orientações',published:true})).json();
+ assert.equal(published.slug,draft.slug);
+ assert.equal((await (await call(route)).json()).content,fields.content);
+ assert.deepEqual((await (await call('')).json()).pages,[{slug:draft.slug,title:'Orientações'}]);
+ assert.equal((await call(route,'DELETE','member',{revision:published.revision})).status,403);
+ assert.equal((await call(route,'DELETE','owner',{revision:draft.revision})).status,409);
+ const hidden=await (await call(route,'PUT','owner',{...published,published:false})).json();
+ assert.equal((await call(route)).status,404);
+ assert.equal((await (await call('/manage','GET','owner')).json()).pages[0].content,fields.content);
+ assert.equal((await call(route,'DELETE','owner',{revision:hidden.revision})).status,200);
+ assert.deepEqual((await (await call('/manage','GET','owner')).json()).pages,[]);
+});

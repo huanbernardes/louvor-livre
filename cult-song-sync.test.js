@@ -19,6 +19,26 @@ async function fixture(){
  return {...client,make,call,get db(){return database},change:fn=>fn(database),transport:value=>transport=value};
 }
 const values={title:'Música nova',artist:'Equipe de teste',capo:1,version:'main',key:'G',chart:'  G          C\nTexto novo & símbolos < preservados\n\nD       G'};
+test('category-only editing survives an offline reload and updates the public search without replacing chart metadata',async()=>{
+ const f=await fixture();
+ f.change(db=>{db.bands[0].state.songs[0].tag='Multitrack'});
+ const editor=(await f.cultRead('/open-song-sync/a')).data;
+ await f.cultSongSync.queue(editor,{...editor,category:'Adoração',...editor.versions.main});
+ const reloaded=f.make();
+ assert.equal((await reloaded.cultRead('/open-song-sync/a')).data.category,'Adoração');
+ assert.deepEqual(Array.from((await reloaded.cultSync.list())[0].changedFields),['category']);
+ reloaded.env.navigator.onLine=true;
+ await reloaded.cultSync.sync();
+ const song=f.db.bands[0].state.songs[0];
+ assert.equal(song.tag,'Multitrack');
+ assert.equal(song.versions.main.bandNotes[0].text,'Nota privada');
+ const result=await (await f.call('/church/home?search=canção')).json();
+ assert.equal(result.songs[0].category,'Adoração');
+ const live=await (await f.call('/open-song-sync/a')).json();
+ await reloaded.cultSongSync.queue(live,{...live,category:'',...live.versions.main});
+ await reloaded.cultSync.sync();
+ assert.equal((await (await f.call('/church/home?search=canção')).json()).songs[0].category,'');
+});
 test('new lyrics and chords survive reload, edits to both versions and sync without duplicate music',async()=>{
  const f=await fixture(),created=await f.cultSongSync.queue(null,values),reload=f.make();let editor=(await reload.cultRead('/open-song-sync/'+created.id)).data;
  assert.equal(editor.versions.main.chart,values.chart);await reload.cultSongSync.queue(editor,{...values,title:'Título final',version:'simple',key:'C',chart:'C   G\nSimplificada de teste'});

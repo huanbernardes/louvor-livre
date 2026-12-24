@@ -13,7 +13,7 @@ function destinationFor(page){
  if(['cultos','medley','montar-medley','medley-palco','palco'].includes(page))return 'cultos';
  if(['buscar','louvores','musicas','favoritos','publicada','igreja'].includes(page))return 'buscar';
  if(['estudio','equipe'].includes(page))return 'estudio';
- if(['conta','ajustes','ajuda','imprimir','aprender','livros'].includes(page))return 'conta';
+ if(['conta','admin','ajustes','ajuda','imprimir','aprender','livros'].includes(page))return 'conta';
  return 'inicio';
 }
 function Navigation(){
