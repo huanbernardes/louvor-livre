@@ -40,10 +40,12 @@ async function siteAdminPage(){
   const link=node('a',title,'button');link.href=href;tools.append(link);
  }
  const header=node('div','','siteAdminHeader'),create=node('button','Nova página','primary');
+ const navigation=node('button','Barra inferior');
+ navigation.type='button';navigation.disabled=true;
  create.type='button';create.disabled=true;header.append(node('h2','Páginas do site'),create);
  const status=node('p','Carregando páginas…');status.setAttribute('role','status');
  const list=node('ul','','sitePageList');
- page.append(tools,header,status,list);
+ page.append(tools,navigation,header,status,list);
  const edit=item=>{
   const fields=field('Título','title',item?.title||'','required maxlength="100"')
    +area('Conteúdo','content',item?.content||'',12000,10)
@@ -53,6 +55,7 @@ async function siteAdminPage(){
    if(!active())throw Error('A sessão mudou. Reabra a administração.');
    const data={title:values.title,content:values.content,published:values.published==='yes',revision:item?.revision};
    await bandApi('/site-pages'+(item?'/'+item.slug:''),{method:item?'PUT':'POST',body:data});
+   window.dispatchEvent(new Event('louvor-site-navigation-refresh'));
    if(!active()||!isOpen())return;
    dialog.close();
    await siteAdminPage();
@@ -65,6 +68,8 @@ async function siteAdminPage(){
   const {pages}=await bandApi('/site-pages/manage');
   if(!active())return;
   create.disabled=false;
+  navigation.disabled=false;
+  navigation.onclick=()=>openSiteNavigationEditor(pages,active).catch(error=>notice(error.message));
   status.textContent=pages.length?'':'Crie páginas para avisos, orientações ou informações da igreja.';
   for(const item of pages){
    const row=node('li','','panel'),details=node('div'),controls=node('div','','sitePageControls');
@@ -78,6 +83,7 @@ async function siteAdminPage(){
     const isOpen=saveContext();
     if(!active())throw Error('A sessão mudou. Reabra a administração.');
     await bandApi('/site-pages/'+item.slug,{method:'DELETE',body:{revision:item.revision}});
+    window.dispatchEvent(new Event('louvor-site-navigation-refresh'));
     if(!active()||!isOpen())return;
     dialog.close();
     await siteAdminPage();

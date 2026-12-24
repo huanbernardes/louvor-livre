@@ -1,4 +1,5 @@
 import {normalizedSongText} from './song-identity.js';
+import {removeSitePageFromNavigation} from './site-navigation-server.js';
 
 const fail=(status,message)=>Object.assign(Error(message),{status});
 const pagesOf=band=>band?.sitePages||[];
@@ -43,9 +44,14 @@ export async function sitePagesRequest({route,method,body,database,transaction,j
   if(position<0)throw fail(404,'Esta página já foi removida.');
   const previous=pages[position];
   if(previous.revision!==data?.revision)throw fail(409,'A página mudou em outro aparelho. Atualize o painel antes de tentar novamente.');
-  if(method==='DELETE'){pages.splice(position,1);return {ok:true}}
+  if(method==='DELETE'){
+   pages.splice(position,1);
+   removeSitePageFromNavigation(owner,slug);
+   return {ok:true};
+  }
   const page={...previous,...fields,revision:previous.revision+1};
   pages[position]=page;
+  if(!page.published)removeSitePageFromNavigation(owner,slug);
   return page;
  });
  return json(result,method==='POST'?201:200);

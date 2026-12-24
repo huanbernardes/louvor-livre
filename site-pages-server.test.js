@@ -21,25 +21,46 @@ test('only church administrators can manage pages and visitors can only read pub
   body:value===undefined?undefined:JSON.stringify(value)
  }));
  const fields={title:'Avisos de ensaio',content:'Texto para ensaio.',published:false};
+ const navigation=(method='GET',actor,value)=>handler(new Request('https://louvor.test/api/band/site-navigation',{
+  method,headers:{origin:'https://louvor.test',...(actor?{cookie:'louvor_session='+tokens[actor]}:{})},
+  body:value===undefined?undefined:JSON.stringify(value)
+ }));
+ const defaultBar=await (await navigation()).json();
+ assert.deepEqual(defaultBar.items.map(item=>item.id),['inicio','cultos','buscar','estudio','conta']);
+ assert.equal(defaultBar.revision,0);
  assert.equal((await call('/manage')).status,401);
  for(const actor of ['member','other']){
   assert.equal((await call('/manage','GET',actor)).status,403);
   assert.equal((await call('','POST',actor,fields)).status,403);
+  assert.equal((await navigation('PUT',actor,{ids:['conta'],revision:0})).status,403);
  }
  const created=await call('','POST','owner',fields);
  assert.equal(created.status,201);
  const draft=await created.json(),route='/'+draft.slug;
+ const pageId='paginas/'+draft.slug;
+ assert.equal((await navigation('PUT','owner',{ids:[pageId],revision:0})).status,409);
+ assert.equal((await navigation('PUT','owner',{ids:['buscar','buscar'],revision:0})).status,400);
  assert.deepEqual((await (await call('')).json()).pages,[]);
  assert.equal((await call(route)).status,404);
  const published=await (await call(route,'PUT','owner',{...draft,title:'Orientações',published:true})).json();
  assert.equal(published.slug,draft.slug);
  assert.equal((await (await call(route)).json()).content,fields.content);
  assert.deepEqual((await (await call('')).json()).pages,[{slug:draft.slug,title:'Orientações'}]);
+ const ids=[pageId,'buscar','conta'];
+ const bar=await (await navigation('PUT','owner',{ids,revision:0})).json();
+ assert.deepEqual(bar.items.map(item=>item.id),ids);
+ assert.equal(bar.items[0].label,'Orientações');
+ assert.deepEqual(await (await navigation()).json(),bar);
+ assert.equal((await navigation('PUT','owner',{ids:['inicio'],revision:0})).status,409);
  assert.equal((await call(route,'DELETE','member',{revision:published.revision})).status,403);
  assert.equal((await call(route,'DELETE','owner',{revision:draft.revision})).status,409);
  const hidden=await (await call(route,'PUT','owner',{...published,published:false})).json();
+ const remaining=await (await navigation()).json();
+ assert.deepEqual(remaining.items.map(item=>item.id),['buscar','conta']);
+ assert.equal(remaining.revision,bar.revision+1);
  assert.equal((await call(route)).status,404);
  assert.equal((await (await call('/manage','GET','owner')).json()).pages[0].content,fields.content);
  assert.equal((await call(route,'DELETE','owner',{revision:hidden.revision})).status,200);
  assert.deepEqual((await (await call('/manage','GET','owner')).json()).pages,[]);
+ assert.deepEqual(await (await navigation()).json(),remaining);
 });

@@ -11,7 +11,9 @@
 @media screen{
  html .appBottomNavigation{
   display:none;
-  grid-template-columns:repeat(5,minmax(0,1fr));
+  grid-auto-flow:column;
+  grid-auto-columns:minmax(58px,1fr);
+  overflow-x:auto;
   position:fixed;
   inset:auto 0 0;
   z-index:40;
@@ -26,7 +28,7 @@
   font-family:var(--shell-font);
  }
  html body:has(.songScreen,.searchPage,.accountPage) .appBottomNavigation{display:grid}
- .appBottomNavigation a{
+ .appBottomNavigation a,html .appBottomNavigation .appNavigationMore{
   display:flex;
   flex-direction:column;
   align-items:center;
@@ -44,6 +46,8 @@
   text-decoration:none;
   white-space:nowrap;
  }
+ html .appBottomNavigation .appNavigationMore{background:none;border:0;box-shadow:none}
+ .appBottomNavigation span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
  .appBottomNavigation a[aria-current=page]{color:var(--shell-accent);background:var(--shell-selected)}
  .appBottomNavigation svg{width:23px;height:23px}
  .appBottomNavigation .searchDestination svg{
@@ -52,7 +56,13 @@
   color:white;
   border-radius:50%;
  }
- .appBottomNavigation a:focus-visible{outline:3px solid var(--shell-accent);outline-offset:-2px}
+ .appBottomNavigation :is(a,button):focus-visible{outline:3px solid var(--shell-accent);outline-offset:-2px}
+ .appNavigationMoreLinks{
+  position:fixed;right:max(8px,calc((100vw - 704px)/2));bottom:calc(74px + env(safe-area-inset-bottom,0px));
+  z-index:41;min-width:140px;padding:4px;border:1px solid var(--shell-line);border-radius:12px;background:var(--shell-paper);
+ }
+ .appNavigationMoreLinks[hidden]{display:none}
+ .appNavigationMoreLinks a{display:flex;align-items:center;min-height:44px;padding:0 12px;color:var(--shell-ink)}
  html .workspace:has(.appPage)>.top,html .workspace:has(.medleyScreen)>.top{display:none}
  html .workspace:has(.churchCollection,.sharedPlans)>.top{display:none}
  html .brand em,html .sidebar .brand em,html .openSourceTag,html .openSourceTag span{font-size:12px;letter-spacing:0;text-transform:none}

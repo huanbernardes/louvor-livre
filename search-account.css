@@ -50,4 +50,12 @@
  .sitePageContent{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;padding:16px}
  .sitePageEditor .sitePageVisibility{display:flex;align-items:center;gap:8px;min-height:44px}
  .sitePageVisibility input[type=checkbox]{width:18px;height:18px;min-height:18px}
+ .siteAdminPage>.siteAdminHeader{margin-top:22px}
+ .siteNavigationOrder{list-style:none;margin:12px 0;padding:0;display:grid;gap:6px}
+ .siteNavigationOrder li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;margin:0;padding:6px 8px}
+ .siteNavigationOrder strong{overflow-wrap:anywhere}
+ .siteNavigationOrder button{min-height:44px}
+ .siteNavigationPicker{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+ .siteNavigationPicker select{width:100%;min-width:0;min-height:44px}
+ .siteNavigationPicker button{min-height:44px}
 }
