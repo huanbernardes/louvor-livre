@@ -51,6 +51,30 @@ function editSetlistFolder(folder){
  });
 }
 
+function openSetlistSongMove(sourceId,song){
+ const accountId=bandSession?.user.id;
+ const folders=personalPlaylists();
+ const destinations=folders.filter(folder=>folder.id!==sourceId)
+  .map(folder=>({folder,path:playlistPath(folder,folders)}))
+  .sort((a,b)=>a.path.localeCompare(b.path,'pt-BR'));
+ if(!destinations.length){notice('Crie outra pasta para poder mover a música.');return}
+ const first='<option value="" disabled selected>Escolha a pasta de destino</option>';
+ const options=destinations.map(({folder,path})=>{
+  const exists=folder.songs.some(entry=>entry.id===song.id);
+  if(exists)return '<option disabled>'+esc(path)+' (já contém a música)</option>';
+  return opt(folder.id,path);
+ }).join('');
+ const fields='<p>'+esc(song.title)+'</p>'+picker('Mover para','toId',first+options);
+ const editor=form('Mover música',fields,async ({toId})=>{
+  if(bandSession?.user.id!==accountId)throw Error('A conta mudou. Reabra a pasta.');
+  await setlistStore.moveSong(sourceId,toId,song.id);
+  dialog.close();
+  render();
+  notice('Música movida para '+(readPlaylist(toId)?.title||'a pasta escolhida')+'.');
+ },'Mover');
+ editor.elements.toId.required=true;
+}
+
 function findSetlistEntries(folders,query){
  const terms=songSearchText(query).split(/\s+/).filter(Boolean);
  if(!terms.length)return [];
@@ -183,7 +207,13 @@ function playlistFoldersPage(id){
  function draw(){list.replaceChildren();for(const [index,song] of selected.songs.entries()){
   if(!songSearchText([song.title,song.artist].join(' ')).includes(songSearchText(search.value)))continue;
   const row=node('div','','readerSetlistSong'),a=node('a','','readerSetlistSongLink'),identity=node('span');a.href=setlistSongHref(id,song.id);identity.append(node('strong',song.title),node('small',song.artist||''));a.append(node('span',String(index+1),'readerSongPosition'),identity);row.append(a);
-  songOrderHandle(list,row,index,song.title,async(from,to)=>{await changePlaylist(id,p=>{const current=p.songs.findIndex(entry=>entry.id===song.id),target=p.songs.findIndex(entry=>entry.id===selected.songs[to]?.id);if(current<0||target<0)throw Error('A pasta mudou. Atualize a lista antes de reordenar.');moveSongEntry(p.songs,current,target)});render()});const remove=node('button','×','readerOrderControl');remove.setAttribute('aria-label','Retirar '+song.title);remove.onclick=async()=>{try{await changePlaylist(id,p=>{const current=p.songs.findIndex(entry=>entry.id===song.id);if(current>=0)p.songs.splice(current,1)});render()}catch(error){notice(error.message)}};row.append(remove);list.append(row)
+  songOrderHandle(list,row,index,song.title,async(from,to)=>{await changePlaylist(id,p=>{const current=p.songs.findIndex(entry=>entry.id===song.id),target=p.songs.findIndex(entry=>entry.id===selected.songs[to]?.id);if(current<0||target<0)throw Error('A pasta mudou. Atualize a lista antes de reordenar.');moveSongEntry(p.songs,current,target)});render()});
+  const move=node('button','Mover','setlistSongMove');
+  move.type='button';
+  move.setAttribute('aria-label','Mover '+song.title);
+  move.onclick=()=>openSetlistSongMove(id,song);
+  row.append(move);
+  const remove=node('button','×','readerOrderControl');remove.setAttribute('aria-label','Retirar '+song.title);remove.onclick=async()=>{try{await changePlaylist(id,p=>{const current=p.songs.findIndex(entry=>entry.id===song.id);if(current>=0)p.songs.splice(current,1)});render()}catch(error){notice(error.message)}};row.append(remove);list.append(row)
  }}search.oninput=draw;draw();
  const add=node('button','+ Adicionar música','primary');add.onclick=async()=>{try{const songs=bandSession?.role==='leader'?db.songs:(await sharedList('/church/home')).data.songs;modal('Adicionar música à setlist','<section id="folderSongPicker"></section><button type="button" data-act="close">Fechar</button>');mountSongPicker($('folderSongPicker'),songs,async song=>{await changePlaylist(id,p=>{if(p.songs.some(s=>s.id===song.id))throw Error('Esta música já está na setlist.');p.songs.push({id:song.id,title:song.title,artist:song.artist||'',route:'musicas/'+song.id})});dialog.close();render();notice('Música adicionada à setlist.')}).focus()}catch(error){notice(error.message)}};page.append(add);
 }

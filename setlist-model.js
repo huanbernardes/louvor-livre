@@ -21,3 +21,15 @@ export function validateAccountFolders(folders){
  for(const folder of folders){const seen=new Set([folder.id]);let parent=folder.parentId;while(parent){if(!ids.has(parent)||seen.has(parent))throw Error('A hierarquia de pastas é inválida.');seen.add(parent);parent=folders.find(f=>f.id===parent).parentId}}
  return folders;
 }
+
+export function moveSetlistSong(source,destination,songId){
+ if(!source||!destination||source.id===destination.id)throw Error('Escolha outra pasta de destino.');
+ const matches=source.songs.filter(song=>song.id===songId);
+ if(!matches.length)throw Error('A música já saiu da pasta de origem.');
+ if(matches.length>1)throw Error('Há mais de uma cópia desta música na origem.');
+ if(destination.songs.some(song=>song.id===songId))throw Error('A pasta de destino já contém esta música.');
+ return [
+  {...source,songs:source.songs.filter(song=>song.id!==songId)},
+  {...destination,songs:[...destination.songs,matches[0]]}
+ ];
+}

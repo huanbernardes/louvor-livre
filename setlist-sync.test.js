@@ -1,9 +1,9 @@
-import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';import {createBandHandler} from './band-server.js';import {cleanAccountFolder,validateAccountFolders} from './setlist-model.js';
+import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';import {createBandHandler} from './band-server.js';import {cleanAccountFolder,moveSetlistSong,validateAccountFolders} from './setlist-model.js';
 const source=readFileSync(new URL('./setlist-store.js',import.meta.url),'utf8'),snapshot={id:'song',title:'Cifra',artist:'Equipe',key:'Bb',target:'Db',capo:3,chart:'Bb\nOriginal',tracks:[],video:''},folder=(id='folder')=>({id,title:'Pasta',parentId:null,songs:[{id:'song',title:'Cifra',artist:'Equipe',route:'musicas/song',snapshot:structuredClone(snapshot)}]});
 function memory(){const map=new Map();return {map,get length(){return map.size},key:i=>[...map.keys()][i]??null,getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,String(value)),removeItem:key=>map.delete(key)}}
 function fixture(){const tokens={a:'a'.repeat(48),b:'b'.repeat(48)};let database={format:1,users:['a','b'].map(id=>({id,name:id,bandId:id})),bands:['a','b'].map(id=>({id,leader:null,state:{format:3,songs:[],plans:[],people:[]}})),media:[],sessions:Object.fromEntries(Object.entries(tokens).map(([id,token])=>[createHash('sha256').update(token).digest('hex'),{userId:id,expires:Date.now()+3600000}]))},chain=Promise.resolve();const storage={load:async()=>structuredClone(database),transaction(fn){const work=chain.then(async()=>{const next=structuredClone(database),value=await fn(next);database=next;return {database:next,value}});chain=work.catch(()=>{});return work}};
  const call=async(owner,url,options={})=>{const handler=await createBandHandler({storage});return handler(new Request('https://louvor.test'+url,{method:options.method||'GET',headers:{origin:'https://louvor.test','content-type':'application/json',...(owner?{cookie:'louvor_session='+tokens[owner]}:{})},body:options.body}))};
- function device(owner='a',localStorage=memory()){let transport,cookieOwner=owner;const env={crypto,structuredClone,cleanAccountFolder,validateAccountFolders,localStorage,bandSession:owner?{user:{id:owner}}:null,navigator:{onLine:false},loadSetlistSnapshot:async()=>structuredClone(snapshot)};env.fetch=(url,options)=>{if(!env.navigator.onLine)throw new TypeError('offline');return transport?transport(url,options,()=>call(cookieOwner,url,options)):call(cookieOwner,url,options)};vm.createContext(env);const store=vm.runInContext(source+'\nsetlistStore',env);return {store,env,localStorage,online:()=>env.navigator.onLine=true,offline:()=>env.navigator.onLine=false,transport:fn=>transport=fn,switchAccount(id){cookieOwner=id;env.bandSession=id?{user:{id}}:null}}}
+ function device(owner='a',localStorage=memory()){let transport,cookieOwner=owner;const env={crypto,structuredClone,cleanAccountFolder,moveSetlistSong,validateAccountFolders,localStorage,bandSession:owner?{user:{id:owner}}:null,navigator:{onLine:false},loadSetlistSnapshot:async()=>structuredClone(snapshot)};env.fetch=(url,options)=>{if(!env.navigator.onLine)throw new TypeError('offline');return transport?transport(url,options,()=>call(cookieOwner,url,options)):call(cookieOwner,url,options)};vm.createContext(env);const store=vm.runInContext(source+'\nsetlistStore',env);return {store,env,localStorage,online:()=>env.navigator.onLine=true,offline:()=>env.navigator.onLine=false,transport:fn=>transport=fn,switchAccount(id){cookieOwner=id;env.bandSession=id?{user:{id}}:null}}}
  return {device,call,get db(){return database}};
 }
 test('folders, subfolders, chart copies, tuning and order appear on a second device and are private to the account',async()=>{
@@ -69,4 +69,34 @@ test('an offline restored account resumes when online and a failed local import 
  const f=fixture(),a=f.device();a.env.bandSession.offline=true;await a.store.save(folder());a.online();await a.store.sync();assert.equal(f.db.accountSetlists.a.folder.folder.title,'Pasta');
  const guest=f.device(null),existing=folder('old');await guest.store.save(existing);const write=guest.localStorage.setItem;let fail=true;guest.localStorage.setItem=(key,value)=>{if(fail&&key.endsWith('.new')){fail=false;throw Error('QuotaExceeded')}return write(key,value)};
  await assert.rejects(guest.store.saveMany([{...folder('old'),title:'Não aplicar'},folder('new')]),/QuotaExceeded/);assert.equal(guest.store.read('old').title,'Pasta');assert.equal(guest.store.read('new'),null);
+});
+
+
+test('moving a song synchronizes both folders together and keeps its saved chart and tuning',async()=>{
+ const f=fixture(),phone=f.device(),tablet=f.device();
+ await phone.store.saveMany([folder('original'),{...folder('destination'),songs:[]}]);
+ phone.online();
+ await phone.store.sync();
+ tablet.online();
+ await tablet.store.connect();
+ await phone.store.moveSong('original','destination','song');
+ await tablet.store.sync();
+ assert.equal(tablet.store.read('original').songs.length,0);
+ assert.deepEqual(JSON.parse(JSON.stringify(tablet.store.read('destination').songs[0].snapshot)),snapshot);
+});
+
+test('failed account moves preserve both folders when the destination already has the music or the revision changed',async()=>{
+ const f=fixture(),phone=f.device();
+ await phone.store.saveMany([folder('original'),folder('duplicate'),{...folder('destination'),songs:[]}]);
+ phone.online();
+ await phone.store.sync();
+ await assert.rejects(phone.store.moveSong('original','duplicate','song'),/já contém/);
+ const move=(actor,fromRevision,toRevision)=>f.call(actor,'/api/band/setlists',{
+  method:'POST',
+  body:JSON.stringify({accountId:actor,fromId:'original',toId:'destination',songId:'song',fromRevision,toRevision,writeId:crypto.randomUUID()})
+ });
+ assert.equal((await move('a',1,2)).status,409);
+ assert.equal((await move('b',1,1)).status,404);
+ assert.equal(f.db.accountSetlists.a.original.folder.songs.length,1);
+ assert.equal(f.db.accountSetlists.a.destination.folder.songs.length,0);
 });

@@ -1,4 +1,35 @@
-import {cleanAccountFolder,validateAccountFolders,validSetlistId} from './setlist-model.js';
+import {cleanAccountFolder,moveSetlistSong,validateAccountFolders,validSetlistId} from './setlist-model.js';
+
+async function moveAccountSong({data,ownerId,transaction,json}){
+ const {fromId,toId,songId,fromRevision,toRevision,writeId}=data;
+ if(!validSetlistId(fromId)||!validSetlistId(toId)||fromId===toId||!validSetlistId(songId,150)||
+   ![fromRevision,toRevision].every(revision=>Number.isSafeInteger(revision)&&revision>0)||
+   typeof writeId!=='string'||!/^[\w-]{16,100}$/.test(writeId)){
+  return json({error:'Dados da transferência inválidos.'},400);
+ }
+ const result=await transaction(next=>{
+  const own=next.accountSetlists?.[ownerId];
+  const source=own?.[fromId],destination=own?.[toId];
+  if(!source||!destination)return {error:'Pasta indisponível nesta conta.',status:404};
+  if(source.lastWriteId===writeId&&destination.lastWriteId===writeId)return {folders:[source,destination]};
+  if(source.revision!==fromRevision||destination.revision!==toRevision){
+   return {error:'Uma das pastas mudou em outro aparelho. Atualize e tente novamente.',status:409};
+  }
+  try{
+   const moved=moveSetlistSong(source.folder,destination.folder,songId).map(cleanAccountFolder);
+   const others=Object.values(own).map(record=>record.folder).filter(folder=>folder.id!==fromId&&folder.id!==toId);
+   validateAccountFolders([...others,...moved]);
+   const updated=moved.map((folder,index)=>({
+    folder,revision:(index===0?source:destination).revision+1,lastWriteId:writeId
+   }));
+   for(const record of updated)own[record.folder.id]=record;
+   return {folders:updated};
+  }catch(error){return {error:error.message,status:409}}
+ });
+ if(result.error)return json({error:result.error},result.status);
+ return json({ownerId,folders:result.folders});
+}
+
 export async function accountSetlistRequest({route,method,body,database,transaction,json,user,url}){
  let id;try{id=route.split('/')[2]?decodeURIComponent(route.split('/')[2]):undefined}catch{return json({error:'Pasta inválida.'},400)}
  if(id&&!validSetlistId(id))return json({error:'Pasta inválida.'},400);const ownerId=user.id,records=database.accountSetlists?.[ownerId]||{};
@@ -7,8 +38,9 @@ export async function accountSetlistRequest({route,method,body,database,transact
   if(!id)return json({ownerId,folders:Object.values(records).map(record=>({folder:record.folder,revision:record.revision,lastWriteId:record.lastWriteId}))});
   return records[id]?json({ownerId,...records[id]}):json({error:'Pasta indisponível nesta conta.'},404);
  }
- if(method!=='PUT'||!id)return json({error:'Método inválido.'},405);
+ if(!(method==='PUT'&&id)&&!(method==='POST'&&!id))return json({error:'Método inválido.'},405);
  const data=await body();if(data.accountId!==ownerId)return json({error:'A conta mudou. Seu rascunho foi preservado.'},409);
+ if(method==='POST')return moveAccountSong({data,ownerId,transaction,json});
  if(typeof data.writeId!=='string'||! /^[\w-]{16,100}$/.test(data.writeId)||!Number.isSafeInteger(data.expectedRevision)||data.expectedRevision<0||data.folder?.id!==id)return json({error:'Revisão da pasta inválida.'},400);
  let folder;try{folder=cleanAccountFolder(data.folder)}catch(error){return json({error:error.message},400)}
  const result=await transaction(next=>{

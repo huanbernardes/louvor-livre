@@ -41,9 +41,47 @@ const setlistStore=(()=>{
   const task=(navigator.locks?navigator.locks.request(base+owner+'.sync',run):run()).finally(()=>runs.delete(owner));runs.set(owner,task);return task;
  }
  async function connect(){const owner=account();if(!owner){state='idle';lastError='';connectedId='';notify();return}await sync()}
+ async function moveSong(fromId,toId,songId){
+  const owner=account();
+  const checked=()=>{
+   if(!current(owner))throw Error('A conta mudou. Reabra a pasta.');
+   return moveSetlistSong(read(fromId),read(toId),songId);
+  };
+  if(owner){
+   if(navigator.onLine===false)throw Error('Conecte-se à internet para mover músicas entre pastas da conta.');
+   await sync();
+  }
+  const lock=(key,fn)=>navigator.locks?navigator.locks.request(key,fn):fn();
+  const keys=[fromId,toId].sort().map(id=>prefix(owner)+id);
+  if(fromId===toId)throw Error('Escolha outra pasta de destino.');
+  const transfer=()=>lock(keys[0],()=>lock(keys[1],async()=>{
+   const moved=checked();
+   if(!owner){await saveMany(moved);return}
+   const source=record(fromId,owner),destination=record(toId,owner);
+   if([source,destination].some(record=>!record?.revision||record.dirty||record.conflict)){
+    throw Error('Sincronize as duas pastas e resolva as pendências antes de mover a música.');
+   }
+   const result=await request(owner,'',{method:'POST',body:{
+    accountId:owner,fromId,toId,songId,fromRevision:source.revision,toRevision:destination.revision,writeId:crypto.randomUUID()
+   }});
+   if(!current(owner))return;
+   for(const saved of result.folders){
+    const latest=record(saved.folder.id,owner);
+    if(latest?.dirty){
+     putRecord(owner,{...latest,conflict:saved.revision});
+    }else if(!latest||latest.revision<saved.revision){
+     putRecord(owner,{...saved,dirty:false});
+    }
+   }
+   notify(true);
+  }));
+  if(!owner){await transfer();return}
+  try{await lock(base+owner+'.sync',transfer)}
+  catch(error){if(current(owner))void sync();throw error}
+ }
  async function resolveCopy(id){const owner=account(),saved=record(id,owner);if(!owner||!saved?.conflict)throw Error('Esta pasta não tem conflito pendente.');const remote=await request(owner,'/'+encodeURIComponent(id));if(!current(owner))throw Error('A conta mudou.');const copy={...saved.folder,id:crypto.randomUUID(),title:(saved.folder.title+' (minha edição)').slice(0,150)};await localWrite(owner,copy);putRecord(owner,{folder:remote.folder,revision:remote.revision,dirty:false});notify();await sync();return copy.id}
  function mountStatus(host){const panel=node('section','','setlistSyncStatus'),status=node('p'),actions=node('div'),refresh=node('button','Atualizar'),login=node('a','Entrar na conta');refresh.type='button';login.href='#conta';panel.append(status,actions);actions.append(refresh,login);host.append(panel);const draw=()=>{status.textContent=message();refresh.hidden=!account();refresh.disabled=state==='syncing';login.hidden=Boolean(account());panel.querySelectorAll('.setlistConflictAction').forEach(e=>e.remove());if(account())for(const value of entries().filter(r=>r.conflict)){const button=node('button','Guardar minha edição de “'+value.folder.title+'” como nova pasta','setlistConflictAction');button.type='button';button.onclick=async()=>{button.disabled=true;try{await resolveCopy(value.folder.id);render()}catch(error){notice(error.message);button.disabled=false}};panel.append(button)}};refresh.onclick=()=>void sync();window.addEventListener('louvor-setlists-changed',draw);draw();const observer=new MutationObserver(()=>{if(!panel.isConnected){window.removeEventListener('louvor-setlists-changed',draw);observer.disconnect()}});observer.observe(document.body,{childList:true,subtree:true});void sync();}
  function isFolderPage(){const [page,id]=location.hash.slice(1).split('/');return ['setlists','sequencia'].includes(page)||page==='cultos'&&id==='pastas'}
  if(typeof window!=='undefined'){let refreshFrame=0;window.addEventListener('louvor-setlists-changed',event=>{if(!event.detail?.data||!isFolderPage()||dialog.open||document.activeElement?.matches('input,textarea,select'))return;if(!refreshFrame)refreshFrame=requestAnimationFrame(()=>{refreshFrame=0;render()})});window.addEventListener('online',()=>void sync());window.addEventListener('focus',()=>{if(account())void sync()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&account())void sync()});window.addEventListener('storage',event=>{if(event.key?.startsWith(base)||event.key?.startsWith(legacy))notify(true)});setInterval(()=>{if(!document.hidden&&account()&&(isFolderPage()||location.hash.startsWith('#setlist-song/')))void sync()},30000)}
- return {read,list,save,saveMany,change,sync,connect,resolveCopy,mountStatus,message,get connected(){return Boolean(account()&&connectedId===account())}};
+ return {read,list,save,saveMany,change,moveSong,sync,connect,resolveCopy,mountStatus,message,get connected(){return Boolean(account()&&connectedId===account())}};
 })();
