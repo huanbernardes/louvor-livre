@@ -205,6 +205,10 @@ function mountSongScreen(original, published = false, context = {}) {
   },
   mountActions(element){
    element.className='songActionList';
+   if(original.category)element.append(node('span',original.category,'songCategoryChip'));
+   const voice=node('button','Comandos de voz');voice.onclick=()=>toggleVoiceCommands(voice);element.append(voice);
+   const lyrics=node('button','Exportar letra');lyrics.onclick=exportLyricsTxt;element.append(lyrics);
+   const sync=node('button','Rolar com a música');sync.onclick=()=>toggleSyncedScroll(sync);element.append(sync);
    if(published){
    if(context.churchToken){if(context.churchToken==='home'&&canEditShared()){const edit=node('button','Editar música e cifra');edit.onclick=()=>openChurchEditor(original.id);element.append(edit);}const print=node('button','Imprimir cifra');print.onclick=()=>printOptions([displayed]);element.append(print);}
    else{const add=node('button','Adicionar ao repertório');add.onclick=()=>addPublicToPlaylist(original);element.append(add);}
