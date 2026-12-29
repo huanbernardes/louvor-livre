@@ -35,7 +35,9 @@ function prefetchSharedLists(){
  if('requestIdleCallback'in window)requestIdleCallback(run,{timeout:2500});
  else setTimeout(run,1200);
 }
-if(document.readyState==='complete')prefetchSharedLists();
-else addEventListener('load',prefetchSharedLists,{once:true});
+if(typeof document!=='undefined'){
+ if(document.readyState==='complete')prefetchSharedLists();
+ else addEventListener('load',prefetchSharedLists,{once:true});
+}
 window.addEventListener('louvor-plan-synced',invalidateSharedLists);
 window.addEventListener('louvor-shared-updated',invalidateSharedLists);
