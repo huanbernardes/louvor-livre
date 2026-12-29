@@ -106,3 +106,10 @@ body.llDark .panel{background:#0d1017;border-color:#1f2937;color:#f8fafc}
   padding:12px;width:52px;height:52px;margin-top:-26px;box-shadow:var(--ll-glow)}
 .songScreen .backLink,a.backPill{background:var(--ll-blue);color:#fff!important;border-radius:999px;
   padding:8px 18px;font-weight:700}
+
+/* Fluidez (spec 004) */
+*{touch-action:manipulation}
+html{scroll-behavior:smooth}
+.songRow,.searchResult,.panel{content-visibility:auto;contain-intrinsic-size:auto 72px}
+button,a{-webkit-tap-highlight-color:transparent}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
