@@ -103,3 +103,8 @@
  .chordFinderRow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
  #installApp{margin-top:8px}
 }
+
+.rehearsal-controls{flex-wrap:wrap;gap:.5rem}
+#voiceBtn{border-radius:999px}
+#lyricsBtn{border-radius:999px}
+@media (max-width:640px){.rehearsal-controls label{flex:1 1 42%}.rehearsal-controls button{flex:1 1 42%}}

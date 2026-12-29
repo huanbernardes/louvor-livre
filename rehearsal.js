@@ -30,6 +30,8 @@ function bindScoreControls(chart) {
     score.style.setProperty('--chart-size', rehearsalFontSize + 'px');
   };
   $('speed').onchange = ({target}) => { rehearsalSpeed = Number(target.value); };
+  $('voiceBtn').onclick = ({target}) => toggleVoiceCommands(target);
+  $('lyricsBtn').onclick = exportLyricsTxt;
   $('scrollBtn').onclick = () => {
     if (rehearsalTimer) return stopRehearsalScroll();
     $('scrollBtn').textContent = 'Pausar rolagem';
@@ -46,7 +48,7 @@ function bindScoreControls(chart) {
 function scoreControlsMarkup() {
   const sizes = [16,20,24,28,32].map(v => opt(v, v + ' px', rehearsalFontSize)).join('');
   const speeds = ['Lenta','Média','Rápida'].map((v,i) => opt(i + 1, v, rehearsalSpeed)).join('');
-  return `<div class="tools rehearsal-controls"><label>Letra<select id="fontSize">${sizes}</select></label><label>Velocidade<select id="speed">${speeds}</select></label><label id="jumpLabel">Ir para a parte<select id="jump"></select></label><button class="primary" id="scrollBtn">Iniciar rolagem</button></div><div id="score" class="paper"></div>`;
+  return `<div class="tools rehearsal-controls"><label>Letra<select id="fontSize">${sizes}</select></label><label>Velocidade<select id="speed">${speeds}</select></label><label id="jumpLabel">Ir para a parte<select id="jump"></select></label><button class="primary" id="scrollBtn">Iniciar rolagem</button><button id="voiceBtn">Comandos de voz</button><button id="lyricsBtn">Exportar letra</button></div><div id="score" class="paper"></div>`;
 }
 
 function stagePage(song, program, position) {

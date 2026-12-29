@@ -12,7 +12,7 @@ scripts.push((await readFile('setlist-model.js','utf8')).replace(/\bexport /g,''
 scripts.push(await readFile('setlist-store.js','utf8'));
 scripts.push(await readFile('search-page.js','utf8'),await readFile('account-page.js','utf8'),await readFile('setlist-copies.js','utf8'));
 scripts.push(await readFile('church-access.js','utf8'));
-scripts.push(await readFile('site-pages.js','utf8'),await readFile('category-bulk.js','utf8'),await readFile('chord-finder.js','utf8'),await readFile('pwa-install.js','utf8'));
+scripts.push(await readFile('site-pages.js','utf8'),await readFile('category-bulk.js','utf8'),await readFile('chord-finder.js','utf8'),await readFile('pwa-install.js','utf8'),await readFile('voice-commands.js','utf8'));
 scripts.push((await readFile('site-navigation-model.js','utf8')).replace(/\bexport /g,''),await readFile('site-navigation-admin.js','utf8'));
 scripts.push((await readFile('song-identity.js','utf8')).replace(/\bexport /g,''));
 scripts.push(await readFile('shared-list-cache.js','utf8'),await readFile('reader-insets.js','utf8'));
