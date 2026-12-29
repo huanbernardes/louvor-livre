@@ -29,7 +29,7 @@
 @media screen{.setlistCopyChoices{padding:16px;margin:20px 0;border:1px solid var(--ui-line);border-radius:12px}.setlistCopyChoices h3{font-size:16px}.setlistCopyChoices p{font-size:12px;color:var(--ui-muted)}.setlistCopyChoices label.check{display:flex;align-items:center;gap:10px;font-size:13px;min-height:38px}.setlistCopyChoices input[type=checkbox]{width:18px;height:18px;min-height:18px}.setlistChartEditor textarea{font:14px/1.8 ui-monospace,monospace;white-space:pre;overflow:auto}body:has(.searchPage,.accountPage) .topActions{display:none}}
 
 
-@media screen{html .shell:has(.searchPage,.accountPage){grid-template-columns:minmax(0,1fr)}html .shell:has(.searchPage,.accountPage)>.sidebar{display:none}html .workspace:has(.searchPage,.accountPage){margin-left:0}html .workspace:has(.searchPage,.accountPage)>.top{display:none}}
+@media screen and (max-width:900px){html .shell:has(.searchPage,.accountPage){grid-template-columns:minmax(0,1fr)}html .shell:has(.searchPage,.accountPage)>.sidebar{display:none}html .workspace:has(.searchPage,.accountPage){margin-left:0}html .workspace:has(.searchPage,.accountPage)>.top{display:none}}
 
 @media screen{.setlistSyncStatus{padding:12px 14px;margin:12px 0 20px;border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-panel);font-size:12px;color:var(--ui-muted)}.setlistSyncStatus p{margin:0 0 8px;line-height:1.5}.setlistSyncStatus>div{display:flex;gap:10px;align-items:center}.setlistSyncStatus button{font-size:12px;min-height:36px}.setlistConflictAction{display:block;margin-top:10px;white-space:normal;text-align:left}.setlistSyncStatus a{color:var(--ui-blue)}}
 
@@ -111,3 +111,6 @@
 
 .songCategoryChip{display:inline-block;padding:.2rem .6rem;border-radius:999px;background:var(--accent,#2563eb);color:#fff;font-size:.8rem;font-weight:600}
 main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+
+#qaLoading{position:fixed;top:0;left:0;right:0;z-index:9999;padding:.45rem 1rem;text-align:center;background:#111b2f;color:#d9f99d;font-size:.9rem;font-weight:600}
+.searchMatchReason{font-style:normal;opacity:.75}

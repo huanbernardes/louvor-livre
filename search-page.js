@@ -71,6 +71,9 @@ async function searchPage(){
   const link=node('a','','searchSongIdentity');
   link.href='#igreja/home/'+encodeURIComponent(song.id)+'/busca';
   link.append(node('strong',song.title),node('small',song.artist||'Artista não informado'));
+  const term=normalizedSongText(searchPageQuery);
+  if(term&&!normalizedSongText(song.title).includes(term)&&!normalizedSongText(song.artist).includes(term))
+   link.append(node('small',' · trecho da letra','searchMatchReason'));
   link.onclick=()=>{
    void fetch('/api/band/search-history',{method:'POST',credentials:'same-origin',keepalive:true,
     headers:{'content-type':'application/json'},body:JSON.stringify({songId:song.id})}).catch(()=>{});
@@ -133,8 +136,10 @@ async function searchPage(){
    rows=data.songs;
    if(term){
     const artist=normalizedSongText(term);
-    rows.sort((a,b)=>Number(normalizedSongText(b.artist)===artist)-Number(normalizedSongText(a.artist)===artist)
-     ||a.title.localeCompare(b.title,'pt-BR',{numeric:true}));
+    const score=song=>{const title=normalizedSongText(song.title),who=normalizedSongText(song.artist);
+     if(title.startsWith(artist))return 0;if(title.includes(artist))return 1;
+     if(who===artist)return 2;if(who.includes(artist))return 3;return 4};
+    rows.sort((a,b)=>score(a)-score(b)||a.title.localeCompare(b.title,'pt-BR',{numeric:true}));
    }
    status.textContent=term
     ?(rows.length?rows.length+(rows.length===1?' música encontrada':' músicas encontradas'):'Nenhuma música encontrada. Tente outro nome ou artista.')
