@@ -95,3 +95,11 @@
  .categoryBulkRow:has(input:checked){border-color:var(--ui-blue);background:var(--ui-blue-soft)}
  .siteAdminPage>h2{margin:26px 0 10px;font-size:19px}
 }
+
+@media screen{
+ .chordFinderForm{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+ .chordFinderForm input{flex:1 1 260px;min-height:44px}
+ .chordFinderResults{display:grid;gap:12px;margin-top:14px}
+ .chordFinderRow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+ #installApp{margin-top:8px}
+}

@@ -119,6 +119,7 @@ function render(){
  else if(page==='buscar'||page==='louvores')searchPage();
  else if(page==='conta')accountPage();
  else if(page==='admin'&&id==='categorias')categoryBulkPage();
+ else if(page==='admin'&&id==='buscar-cifra')chordFinderPage();
  else if(page==='admin')siteAdminPage();
  else if(page==='paginas')sitePagesPage(id);
  else if(page==='setlist-song')openSetlistSong(id,index);

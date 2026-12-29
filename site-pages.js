@@ -108,7 +108,7 @@ async function siteAdminPage(){
  const active=()=>page.isConnected&&bandSession===session&&canEditShared();
  const tools=node('nav','','siteAdminTools');
  tools.setAttribute('aria-label','Gerenciar acervo');
- for(const [title,href] of [['Cifras','#igreja/home'],['Categorizar músicas','#admin/categorias'],['Repertórios','#cultos'],['Multitracks','#estudio'],['Equipe','#equipe']]){
+ for(const [title,href] of [['Cifras','#igreja/home'],['Categorizar músicas','#admin/categorias'],['Buscar cifra nova','#admin/buscar-cifra'],['Repertórios','#cultos'],['Multitracks','#estudio'],['Equipe','#equipe']]){
   const link=node('a',title,'button');link.href=href;tools.append(link);
  }
  const header=node('div','','siteAdminHeader'),create=node('button','Nova página','primary');
@@ -116,15 +116,17 @@ async function siteAdminPage(){
  const undoNavigation=node('button','Desfazer alteração da barra');
  const exportBackup=node('button','Exportar páginas e barra');
  const importBackup=node('button','Importar backup');
+ const templatePage=node('button','Criar página de avisos (modelo)');
+ const suggestedBar=node('button','Usar barra sugerida');
  const importFile=node('input');importFile.type='file';
  importFile.accept='application/json,.json';importFile.hidden=true;
  importFile.setAttribute('aria-label','Arquivo de backup de páginas');
- for(const button of [navigation,undoNavigation,exportBackup,importBackup]){
+ for(const button of [navigation,undoNavigation,exportBackup,importBackup,templatePage,suggestedBar]){
   button.type='button';button.disabled=true;
  }
  create.type='button';create.disabled=true;header.append(node('h2','Páginas do site'),create);
  const siteTools=node('div','','siteAdminTools');
- siteTools.append(navigation,undoNavigation,exportBackup,importBackup,importFile);
+ siteTools.append(navigation,suggestedBar,undoNavigation,exportBackup,importBackup,templatePage,importFile);
  const status=node('p','Carregando páginas…');status.setAttribute('role','status');
  const list=node('ul','','sitePageList');
  const trashHeader=node('h2','Páginas excluídas');
@@ -158,6 +160,28 @@ async function siteAdminPage(){
    await siteAdminPage();
    notice('Barra inferior restaurada para a configuração anterior.');
   }catch(error){if(active()){notice(error.message);undoNavigation.disabled=false}}
+ };
+ templatePage.onclick=async()=>{
+  templatePage.disabled=true;
+  try{
+   await bandApi('/site-pages',{method:'POST',body:{title:'Avisos',published:false,
+    content:'# Avisos da equipe\n\n## Próximo culto\n- Chegada da equipe: **1 hora antes**\n- Passagem de som antes do culto\n\n## Escala\n- Vocal: \n- Violão: \n- Teclado: \n- Bateria: \n- Baixo: \n\n## Lembretes\n- Confira o repertório e o tom das músicas durante a semana.\n- Avise o líder com antecedência se não puder servir.'}});
+   if(!active())return;
+   await siteAdminPage();
+   notice('Modelo de avisos criado como rascunho. Edite e publique quando estiver pronto.');
+  }catch(error){if(active()){notice(error.message);templatePage.disabled=false}}
+ };
+ suggestedBar.onclick=async()=>{
+  suggestedBar.disabled=true;
+  try{
+   const current=await bandApi('/site-navigation/manage');
+   const saved=await bandApi('/site-navigation',{method:'PUT',body:{
+    ids:['inicio','buscar','cultos','paginas','conta'],revision:current.revision,appearance:[]}});
+   window.dispatchEvent(new CustomEvent('louvor-site-navigation-refresh',{detail:saved}));
+   if(!active())return;
+   await siteAdminPage();
+   notice('Barra sugerida aplicada: Início, Buscar, Repertórios, Páginas e Conta. Dá para desfazer no painel.');
+  }catch(error){if(active()){notice(error.message);suggestedBar.disabled=false}}
  };
  exportBackup.onclick=async()=>{
   exportBackup.disabled=true;
@@ -202,6 +226,8 @@ async function siteAdminPage(){
   exportBackup.disabled=false;
   importBackup.disabled=false;
   undoNavigation.disabled=!bar.canUndo;
+  templatePage.disabled=pages.some(item=>item.slug==='avisos');
+  suggestedBar.disabled=false;
   navigation.onclick=()=>openSiteNavigationEditor(pages,active).catch(error=>notice(error.message));
   status.textContent=pages.length?'':'Crie páginas para avisos, orientações ou informações da igreja.';
   for(const item of pages){

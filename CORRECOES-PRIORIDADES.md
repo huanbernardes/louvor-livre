@@ -63,3 +63,9 @@ Validação: 293 testes automatizados, incluindo permissão de visitante/membro/
 Páginas ganharam formatação segura (títulos, negrito, itálico, listas e links https, sem HTML cru), cópia offline no aparelho e entradas de Páginas e Administração no menu lateral do desktop. Excluir página move para a lixeira do painel, com restauração como rascunho ou apagar definitivo. A barra inferior guarda as últimas configurações e pode desfazer a última alteração. Administração exporta/importa JSON com páginas, lixeira e barra. Pedal Bluetooth (PageUp/PageDown e setas) rola a cifra na leitura e no palco.
 
 Validação: 295 testes automatizados, incluindo lixeira/restauração, desfazer da barra, ida e volta do backup, permissões e contrato de interface do painel, do editor da barra e das ações da busca.
+
+## PWA, busca de cifra e modelos (28/12, noite)
+
+O app virou PWA instalável: manifesto, ícones, botão de instalar (com orientação no iPhone) e registro do modo offline já na abertura, com manifesto e ícones no cache. Administração ganhou **Buscar cifra nova** (`#admin/buscar-cifra`): por nome ou link do YouTube, confere duplicidade no acervo, identifica título/artista pelo vídeo, abre referências (Cifra Club, Songsterr, YouTube) e cadastra já preenchido, sem copiar banco de cifra de outro site. O painel também cria página de avisos a partir de modelo (rascunho) e aplica uma barra inferior sugerida, com desfazer disponível.
+
+Validação: 296 testes automatizados. Teste físico pendente: instalar no celular e abrir o repertório em modo avião.

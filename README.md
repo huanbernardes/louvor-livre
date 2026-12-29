@@ -85,6 +85,10 @@ Use **Adicionar cifra** ou **Editar cifra** na própria fila para colar o texto 
 
 Com a conta responsável, **Conta → Administração** reúne: categorizar músicas em lote (Louvor/Adoração/sem categoria, com busca e seleção de visíveis), páginas personalizadas do site (rascunho ou publicada, com formatação simples `# título`, `**negrito**`, `*itálico*`, listas e links https), lixeira de páginas excluídas com restauração, barra inferior configurável (ordem, nomes e ícones, com desfazer da última alteração) e exportação/importação em JSON das páginas e da barra. Páginas publicadas ficam em **Páginas** no menu e guardam cópia offline no aparelho. Na leitura da cifra e no palco, pedal Bluetooth que envia PageUp/PageDown ou setas rola a página; no palco, setas esquerda/direita trocam de música.
 
+## Instalar como aplicativo
+
+No Android e no computador, use o botão **Instalar aplicativo** no menu (ou a opção do navegador). No iPhone, Compartilhar → Adicionar à Tela de Início. Depois de instalar, abra uma vez com internet e prepare o repertório do culto para usar sem conexão. Em Administração, **Buscar cifra nova** aceita nome ou link do YouTube, confere se a música já existe e prepara o cadastro.
+
 ## GitHub e atualização por push
 
 O repositório é https://github.com/huanbernardes/louvor-livre. A pasta do Git é `C:\Projetos\Musica igreja\site`.
