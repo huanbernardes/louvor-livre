@@ -1,0 +1,54 @@
+/* Camada visual Louvor Livre (28/12): tokens + polimento, sem framework.
+   Carregada por último no build para unificar as telas. */
+:root{
+  --ll-navy:#111b2f; --ll-blue:#2563eb; --ll-lime:#a3e635;
+  --ll-bg:#f4f6fb; --ll-card:#ffffff; --ll-ink:#16213a; --ll-muted:#64748b;
+  --ll-line:#e2e8f0; --ll-radius:16px;
+  --ll-shadow:0 1px 2px rgba(17,27,47,.05),0 8px 24px -12px rgba(17,27,47,.14);
+}
+body{background:var(--ll-bg);color:var(--ll-ink)}
+main{animation:llFade .22s ease both}
+@keyframes llFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* Barra de progresso fina no topo (substitui o bloco "Carregando…") */
+#qaLoading{position:fixed;top:0;left:0;height:3px;width:40%;z-index:9999;
+  padding:0;background:linear-gradient(90deg,var(--ll-blue),var(--ll-lime));
+  border-radius:0 3px 3px 0;animation:llSlide 1s ease-in-out infinite alternate;
+  color:transparent;font-size:0;pointer-events:none}
+@keyframes llSlide{from{transform:translateX(-60%)}to{transform:translateX(220%)}}
+
+/* Topo some no celular: nada de "Visão geral / Enviar multitrack" soltos */
+@media (max-width:900px){
+  html .workspace>.top{display:none!important}
+  html main{padding-top:18px}
+}
+
+/* Cartões e painéis unificados */
+.panel,.churchCard,.searchSongRow,.songrow,.planrow{
+  background:var(--ll-card);border:1px solid var(--ll-line);
+  border-radius:var(--ll-radius);box-shadow:var(--ll-shadow)}
+.searchSongRow{margin-bottom:10px;padding:14px 16px;list-style:none}
+.searchSongRow strong{font-size:1.02rem;letter-spacing:-.01em}
+.searchSongRow small{color:var(--ll-muted)}
+
+/* Busca */
+.searchHero h1{letter-spacing:-.03em}
+.globalSongSearch input{border-radius:14px;border:1px solid var(--ll-line);
+  box-shadow:var(--ll-shadow);padding:14px 16px;font-size:1rem}
+.globalSongSearch button{border-radius:14px}
+
+/* Botões */
+button,.button{border-radius:12px;transition:transform .08s ease,filter .15s ease}
+button:active,.button:active{transform:scale(.97)}
+button.primary,.button.primary{background:var(--ll-blue);color:#fff;border-color:transparent}
+
+/* Barra inferior: vidro fosco, item ativo claro */
+#mobileNavigation{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  background:rgba(255,255,255,.88);border-top:1px solid var(--ll-line)}
+#mobileNavigation a{border-radius:14px;color:var(--ll-muted)}
+#mobileNavigation a[aria-current="page"],#mobileNavigation a.active{
+  color:var(--ll-blue);background:rgba(37,99,235,.1);font-weight:700}
+
+/* Cifra legível */
+.paper{border-radius:var(--ll-radius);box-shadow:var(--ll-shadow)}
+.songCategoryChip{background:var(--ll-navy);color:var(--ll-lime)}

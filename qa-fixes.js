@@ -12,7 +12,7 @@
     }
     if (!bar.isConnected) document.body.append(bar);
     clearTimeout(timer);
-    timer = setTimeout(hide, 4000);
+    timer = setTimeout(hide, 2500);
   }
   function hide() {
     clearTimeout(timer);
@@ -24,7 +24,7 @@
     if (!main) return hide();
     const observer = new MutationObserver(() => {
       observer.disconnect();
-      setTimeout(hide, 350);
+      setTimeout(hide, 150);
     });
     observer.observe(main, {childList: true, subtree: true});
     setTimeout(() => observer.disconnect(), 4000);
