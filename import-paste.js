@@ -31,7 +31,7 @@ function splitPastedBatch(text) {
     .map(part => {
       const [first, ...rest] = part.split('\n');
       const header = first.match(/^(.+?)\s+[-–]\s+(.+)$/);
-      if (header && rest.length > 2) {
+      if (header && rest.length > 1) {
         return {title: header[2].trim(), artist: header[1].trim(), body: rest.join('\n')};
       }
       return {title: '', artist: '', body: part};
