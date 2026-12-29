@@ -108,7 +108,7 @@ async function siteAdminPage(){
  const active=()=>page.isConnected&&bandSession===session&&canEditShared();
  const tools=node('nav','','siteAdminTools');
  tools.setAttribute('aria-label','Gerenciar acervo');
- for(const [title,href] of [['Cifras','#igreja/home'],['Categorizar músicas','#admin/categorias'],['Buscar cifra nova','#admin/buscar-cifra'],['Conciliar cifras','#admin/conciliar'],['Importar cifra colada','#admin/importar'],['Repertórios','#cultos'],['Multitracks','#estudio'],['Equipe','#equipe']]){
+ for(const [title,href] of [['Cifras','#igreja/home'],['Categorizar músicas','#admin/categorias'],['Buscar cifra nova','#admin/buscar-cifra'],['Conciliar cifras','#admin/conciliar'],['Importar cifra colada','#admin/importar'],['Escala da equipe','#escala'],['Estatísticas','#admin/estatisticas'],['Repertórios','#cultos'],['Multitracks','#estudio'],['Equipe','#equipe']]){
   const link=node('a',title,'button');link.href=href;tools.append(link);
  }
  const header=node('div','','siteAdminHeader'),create=node('button','Nova página','primary');

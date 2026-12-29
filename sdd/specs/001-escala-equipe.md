@@ -1,5 +1,5 @@
 # 001 — Escala da equipe com lembretes
-status: proposta
+status: entregue (29/12/2026)
 
 ## Objetivo
 Organizar quem toca/canta em cada culto e avisar a equipe com antecedência.
@@ -13,6 +13,6 @@ Líder (monta a escala), músicos (veem a escala e confirmam presença).
 ## Fora de escopo
 Pagamento, folha de ponto, escalas de outros ministérios.
 ## Critérios de aceite
-- [ ] Líder cria período e escala um culto completo
-- [ ] Músico escalado recebe aviso e confirma
-- [ ] Escala publicada aparece no Início de quem está escalado
+- [x] Líder cria período e escala um culto completo
+- [x] Músico escalado recebe aviso e confirma
+- [x] Escala publicada aparece no Início de quem está escalado
