@@ -1,54 +1,74 @@
-/* Camada visual Louvor Livre (28/12): tokens + polimento, sem framework.
-   Carregada por último no build para unificar as telas. */
+/* Visual Louvor Livre — linguagem de app moderno de cifras:
+   fundo cinza-claro, superfícies brancas, azul vivo como único destaque,
+   cartões arredondados, acordes em azul. Camada carregada por último. */
 :root{
-  --ll-navy:#111b2f; --ll-blue:#2563eb; --ll-lime:#a3e635;
-  --ll-bg:#f4f6fb; --ll-card:#ffffff; --ll-ink:#16213a; --ll-muted:#64748b;
-  --ll-line:#e2e8f0; --ll-radius:16px;
-  --ll-shadow:0 1px 2px rgba(17,27,47,.05),0 8px 24px -12px rgba(17,27,47,.14);
+  --ll-bg:#f5f6f8; --ll-card:#fff; --ll-ink:#111827; --ll-muted:#6b7280;
+  --ll-line:#e5e7eb; --ll-blue:#2563eb; --ll-navy:#05070d;
+  --ll-radius:16px; --ll-shadow:0 1px 3px rgba(0,0,0,.06);
+  --ll-glow:0 8px 30px rgba(37,99,235,.35);
 }
+*{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{background:var(--ll-bg);color:var(--ll-ink)}
 main{animation:llFade .22s ease both}
 @keyframes llFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+h1{font-weight:800;letter-spacing:-.02em}
+h2{font-weight:700;letter-spacing:-.01em}
 
-/* Barra de progresso fina no topo (substitui o bloco "Carregando…") */
-#qaLoading{position:fixed;top:0;left:0;height:3px;width:40%;z-index:9999;
-  padding:0;background:linear-gradient(90deg,var(--ll-blue),var(--ll-lime));
-  border-radius:0 3px 3px 0;animation:llSlide 1s ease-in-out infinite alternate;
-  color:transparent;font-size:0;pointer-events:none}
+/* Progresso fino no topo */
+#qaLoading{position:fixed;top:0;left:0;height:3px;width:40%;z-index:9999;padding:0;
+  background:var(--ll-blue);border-radius:0 3px 3px 0;color:transparent;font-size:0;
+  pointer-events:none;animation:llSlide 1s ease-in-out infinite alternate}
 @keyframes llSlide{from{transform:translateX(-60%)}to{transform:translateX(220%)}}
 
-/* Topo some no celular: nada de "Visão geral / Enviar multitrack" soltos */
-@media (max-width:900px){
-  html .workspace>.top{display:none!important}
-  html main{padding-top:18px}
-}
+/* Topo some no celular */
+@media (max-width:900px){html .workspace>.top{display:none!important}html main{padding-top:18px}}
 
-/* Cartões e painéis unificados */
-.panel,.churchCard,.searchSongRow,.songrow,.planrow{
-  background:var(--ll-card);border:1px solid var(--ll-line);
-  border-radius:var(--ll-radius);box-shadow:var(--ll-shadow)}
-.searchSongRow{margin-bottom:10px;padding:14px 16px;list-style:none}
-.searchSongRow strong{font-size:1.02rem;letter-spacing:-.01em}
-.searchSongRow small{color:var(--ll-muted)}
+/* Cartões e linhas de música */
+.panel,.churchCard,.planrow,.songrow{background:var(--ll-card);border:1px solid var(--ll-line);
+  border-radius:20px;box-shadow:var(--ll-shadow)}
+.searchSongRow{background:var(--ll-card);border:1px solid var(--ll-line);border-radius:var(--ll-radius);
+  box-shadow:var(--ll-shadow);margin-bottom:12px;padding:14px 16px;list-style:none;
+  display:flex;align-items:center;gap:12px}
+.searchSongRow strong{font-size:1rem;font-weight:600}
+.searchSongRow small{color:var(--ll-muted);font-size:.82rem}
+.searchMatchReason{font-style:normal;color:var(--ll-blue)}
 
-/* Busca */
-.searchHero h1{letter-spacing:-.03em}
-.globalSongSearch input{border-radius:14px;border:1px solid var(--ll-line);
-  box-shadow:var(--ll-shadow);padding:14px 16px;font-size:1rem}
-.globalSongSearch button{border-radius:14px}
+/* Busca em pílula */
+.globalSongSearch{display:flex;gap:10px}
+.globalSongSearch input{flex:1;height:54px;border-radius:16px;border:1.5px solid var(--ll-line);
+  background:#fff;padding:0 18px;font-size:1rem;box-shadow:var(--ll-shadow);outline:none}
+.globalSongSearch input:focus{border-color:var(--ll-blue)}
+.globalSongSearch button{width:54px;height:54px;border-radius:16px;background:var(--ll-blue);
+  color:#fff;border:0;box-shadow:var(--ll-glow)}
+.searchHero h1{font-size:1.7rem}
 
 /* Botões */
-button,.button{border-radius:12px;transition:transform .08s ease,filter .15s ease}
+button,.button{border-radius:14px;font-weight:600;transition:transform .08s ease,filter .15s ease}
 button:active,.button:active{transform:scale(.97)}
-button.primary,.button.primary{background:var(--ll-blue);color:#fff;border-color:transparent}
+button.primary,.button.primary,.lime{background:var(--ll-blue)!important;color:#fff!important;
+  border-color:transparent!important;box-shadow:var(--ll-glow)}
 
-/* Barra inferior: vidro fosco, item ativo claro */
-#mobileNavigation{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  background:rgba(255,255,255,.88);border-top:1px solid var(--ll-line)}
-#mobileNavigation a{border-radius:14px;color:var(--ll-muted)}
-#mobileNavigation a[aria-current="page"],#mobileNavigation a.active{
-  color:var(--ll-blue);background:rgba(37,99,235,.1);font-weight:700}
+/* Barra inferior branca, ativo em azul */
+#mobileNavigation{background:#fff;border-top:1px solid var(--ll-line);
+  box-shadow:0 -4px 24px rgba(0,0,0,.05)}
+#mobileNavigation a{color:var(--ll-muted);border-radius:14px;font-size:.72rem;font-weight:500}
+#mobileNavigation a[aria-current="page"],#mobileNavigation a.active{color:var(--ll-blue);font-weight:700}
 
-/* Cifra legível */
-.paper{border-radius:var(--ll-radius);box-shadow:var(--ll-shadow)}
-.songCategoryChip{background:var(--ll-navy);color:var(--ll-lime)}
+/* Menu lateral desktop escuro, como landing premium */
+@media (min-width:901px){
+  html .sidebar{background:var(--ll-navy);color:#fff;border-right:1px solid #1f2937}
+  html .sidebar a{color:#aeb6c2;border-radius:12px}
+  html .sidebar a:hover,html .sidebar a[aria-current="page"]{color:#fff;background:rgba(37,99,235,.18)}
+  html .sidebar .brand{color:#fff}
+}
+
+/* Cifra: acordes azuis em negrito, seções como selos */
+.paper{background:#fff;border:1px solid var(--ll-line);border-radius:20px;box-shadow:var(--ll-shadow);
+  padding:22px 20px;line-height:1.75}
+.paper .chord,.paper b.chord{color:var(--ll-blue);font-weight:700}
+.paper .section{display:inline-block;background:#dbeafe;color:#1e3a8a;font-size:.72rem;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;border-radius:8px;padding:3px 8px;margin:14px 0 6px}
+.songCategoryChip{display:inline-block;background:#dbeafe;color:#1e40af;border-radius:999px;
+  padding:.2rem .7rem;font-size:.8rem;font-weight:700}
+.rehearsal-controls button{border-radius:999px;border:1px solid var(--ll-line);background:#fff}
+.rehearsal-controls button.primary{background:var(--ll-blue);color:#fff}
