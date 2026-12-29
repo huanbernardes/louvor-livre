@@ -122,3 +122,12 @@ button,a{-webkit-tap-highlight-color:transparent}
 .toneControls select,.capoControls select{border:0;background:transparent;color:#2563eb;font-weight:800}
 .chartSection,.sectionLabel{background:#e8f2ff!important;color:#2563eb!important;border-radius:8px;padding:.15rem .5rem;font-weight:700}
 body.llDark .toneControls,body.llDark .capoControls{background:#1e293b}
+
+/* Modo escuro: letra branca de verdade */
+body.llDark,body.llDark main,body.llDark .paper,body.llDark .panel,
+body.llDark .chart,body.llDark pre,body.llDark .lyrics,body.llDark p,
+body.llDark h1,body.llDark h2,body.llDark h3,body.llDark li,body.llDark span{
+ color:#ffffff!important}
+body.llDark .songArtist,body.llDark .readerArtist,body.llDark .muted{color:#cbd5e1!important}
+body.llDark .chord,body.llDark b.chord{color:#60a5fa!important}
+body.llDark .chartSection,body.llDark .sectionLabel{background:#1d4ed8!important;color:#fff!important}
