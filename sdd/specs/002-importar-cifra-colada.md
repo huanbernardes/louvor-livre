@@ -1,5 +1,5 @@
 # 002 — Importar cifra colada
-status: proposta
+status: entregue (29/12/2026)
 
 ## Objetivo
 O músico cola o texto de uma cifra que ele mesmo obteve e o app formata:
@@ -13,5 +13,5 @@ Líder e músicos com permissão de cadastro.
 ## Fora de escopo
 Coleta automática de sites de terceiros.
 ## Critérios de aceite
-- [ ] Colar texto gera prévia com seções e acordes alinhados
-- [ ] Salvar cria música com principal + simplificada conciliadas
+- [x] Colar texto gera prévia com seções e acordes alinhados
+- [x] Salvar cria música com principal + simplificada conciliadas
