@@ -65,4 +65,33 @@
  .siteNavigationPicker{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
  .siteNavigationPicker select{width:100%;min-width:0;min-height:44px}
  .siteNavigationPicker button{min-height:44px}
+ .categoryBulk{max-width:720px}
+ .categoryBulkSummary{color:var(--ui-muted)}
+ .categoryBulkControls,.categoryBulkActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+ .categoryBulkControls input[type=search]{flex:1 1 220px;min-width:0;min-height:44px;font-size:16px}
+ .categoryBulkControls select,.categoryBulkControls button,.categoryBulkActions button{min-height:44px}
+ .categoryBulkActions{position:sticky;top:8px;z-index:5;padding:10px;border:1px solid var(--ui-border,#ddd);border-radius:12px;background:var(--ui-panel,#fff)}
+ .categoryBulkActions span{flex:1 1 160px;font-weight:600}
+ .categoryBulkList{list-style:none;padding:0;display:grid;gap:8px}
+ .categoryBulkRow{margin:0;padding:6px 12px}
+ .categoryBulkChoice{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+ .categoryBulkChoice input[type=checkbox]{width:20px;height:20px;flex:none}
+ .categoryBulkDetails{min-width:0;overflow-wrap:anywhere}
+ .categoryBulkDetails small{display:block;margin-top:2px;color:var(--ui-muted)}
+}
+
+@media screen{
+ .sitePageContent{white-space:normal}
+ .sitePageContent h2{font-size:22px;margin:18px 0 8px}
+ .sitePageContent h3{font-size:18px;margin:16px 0 6px}
+ .sitePageContent h4{font-size:16px;margin:14px 0 6px}
+ .sitePageContent>:first-child{margin-top:0}
+ .sitePageContent p{margin:0 0 12px}
+ .sitePageContent ul,.sitePageContent ol{margin:0 0 12px;padding-left:22px}
+ .sitePageContent li{margin:4px 0}
+ .sitePageContent a{color:var(--ui-blue);overflow-wrap:anywhere}
+ .sitePages .sitePageList li{transition:border-color .15s ease,transform .15s ease}
+ .sitePages .sitePageList li:hover{border-color:var(--ui-blue);transform:translateY(-1px)}
+ .categoryBulkRow:has(input:checked){border-color:var(--ui-blue);background:var(--ui-blue-soft)}
+ .siteAdminPage>h2{margin:26px 0 10px;font-size:19px}
 }

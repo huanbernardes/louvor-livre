@@ -24,7 +24,15 @@ export function removeSitePageFromNavigation(band,slug,forget=false){
  if(linked||customized)config.revision++;
 }
 
-function parseNavigationAppearance(appearance){
+export function rememberNavigation(band){
+ const config=band.siteNavigation;
+ const snapshot=config
+  ?{ids:[...config.ids],appearance:structuredClone(config.appearance||[])}
+  :{ids:defaultSiteNavigation.map(item=>item.id),appearance:[]};
+ band.siteNavigationHistory=[...(band.siteNavigationHistory||[]),{...snapshot,savedAt:new Date().toISOString()}].slice(-10);
+}
+
+export function parseNavigationAppearance(appearance){
  if(!Array.isArray(appearance)||appearance.length>60||appearance.some(item=>
   !item||typeof item.id!=='string'||typeof item.label!=='string'||item.label.length>siteNavigationLabelMax||
   /[\u0000-\u001f\u007f]/.test(item.label)||typeof item.icon!=='string'||
@@ -38,7 +46,22 @@ function parseNavigationAppearance(appearance){
 export async function siteNavigationRequest({route,method,body,database,transaction,json,authorize}){
  if(route==='/site-navigation/manage'&&method==='GET'){
   const band=authorize(database);
-  return json({...publicNavigation(band),appearance:band.siteNavigation?.appearance||[]});
+  return json({...publicNavigation(band),appearance:band.siteNavigation?.appearance||[],
+   canUndo:Boolean(band.siteNavigationHistory?.length)});
+ }
+ if(route==='/site-navigation/undo'){
+  if(method!=='POST')throw fail(405,'Operação indisponível.');
+  authorize(database);
+  const result=await transaction(next=>{
+   const band=authorize(next),history=band.siteNavigationHistory||[];
+   const previous=history[history.length-1];
+   if(!previous)throw fail(409,'Não há alteração da barra para desfazer.');
+   band.siteNavigationHistory=history.slice(0,-1);
+   band.siteNavigation={ids:previous.ids,appearance:previous.appearance||[],
+    revision:(band.siteNavigation?.revision||0)+1};
+   return publicNavigation(band);
+  });
+  return json(result);
  }
  if(route!=='/site-navigation')throw fail(405,'Operação indisponível.');
  if(method==='GET')return json(publicNavigation(database.bands.find(band=>band.id===database.churchHomeBandId)));
@@ -57,6 +80,7 @@ export async function siteNavigationRequest({route,method,body,database,transact
   if(ids.some(id=>!validIds.has(id)))throw fail(409,'Uma das páginas saiu do ar. Atualize o painel e revise as telas selecionadas.');
   const knownIds=new Set([...validIds,...pages.map(page=>'paginas/'+page.slug)]);
   if(customized?.some(item=>!knownIds.has(item.id)))throw fail(409,'Uma página foi excluída. Atualize o painel antes de salvar.');
+  rememberNavigation(band);
   band.siteNavigation={ids,revision:revision+1,appearance:customized??band.siteNavigation?.appearance??[]};
   return publicNavigation(band);
  });

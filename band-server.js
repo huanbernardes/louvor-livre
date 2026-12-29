@@ -17,6 +17,7 @@ import {searchHistoryRequest} from './search-history-server.js';
 import {accountSetlistRequest} from './setlist-server.js';
 import {sitePagesRequest} from './site-pages-server.js';
 import {siteNavigationRequest} from './site-navigation-server.js';
+import {songCategoriesRequest} from './song-categories-server.js';
 import path from 'node:path';
 import {validate,validateAudioEdits} from './dist/server/validate.js';
 const scrypt=promisify(scryptCallback),token=()=>randomBytes(24).toString('hex');
@@ -53,17 +54,17 @@ export async function createBandHandler({directory=path.resolve('.data'),storage
    if(['POST','PUT','PATCH'].includes(method)&&Number(request.headers.get('content-length')||0)>160*1024*1024)throw fail(413,'Arquivo grande demais.');
    const body=async()=>{const raw=await request.text();if(Buffer.byteLength(raw)>16000000)throw fail(413,'Dados grandes demais.');try{return JSON.parse(raw)}catch{throw fail(400,'JSON inválido.')}};
    if(route==='/search-history')return await searchHistoryRequest({method,body,database,transaction,json,rateLimit,request});
-   if(route==='/site-navigation'||route==='/site-navigation/manage'||route==='/site-pages'||route.startsWith('/site-pages/')){
+   if(route==='/site-navigation'||route==='/site-navigation/manage'||route==='/site-navigation/undo'||route==='/site-pages'||route.startsWith('/site-pages/')||route==='/song-categories'){
     const authorize=state=>{
      const {user}=authenticate(request);
      const actor=state.users.find(entry=>entry.id===user.id);
      const church=state.bands.find(entry=>entry.id===state.churchHomeBandId);
      if(!actor||!church||actor.bandId!==church.id||!managesBand(actor,church)){
-      throw fail(403,'Somente administradores do acervo podem gerenciar páginas.');
+      throw fail(403,'Somente administradores do acervo podem fazer esta alteração.');
      }
      return church;
     };
-    const handler=route.startsWith('/site-navigation')?siteNavigationRequest:sitePagesRequest;
+    const handler=route.startsWith('/site-navigation')?siteNavigationRequest:route==='/song-categories'?songCategoriesRequest:sitePagesRequest;
     return await handler({route,method,body,database,transaction,json,authorize});
    }
    if(route==='/account/provider'&&method==='GET')return json({supabase:Boolean(authProvider)});

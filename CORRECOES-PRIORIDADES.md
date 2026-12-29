@@ -45,3 +45,21 @@ Setlists autenticadas agora são salvas no Supabase, com pastas/subpastas, ordem
 A conta comum e o administrador têm o mesmo direito às próprias pastas. Outra conta não consegue ler ou modificar essas setlists. Edições concorrentes geram aviso e podem ser guardadas em uma nova pasta; nenhuma versão é silenciosamente substituída. Alterações offline retomam ao reconectar, inclusive após restauração de sessão offline.
 
 Validação: 278 testes. Sincronização entre duas sessões isoladas do navegador, edição de cifra no tablet recebida no celular, migração de pasta local com hidratação da cifra, tratamento de IDs em conflito e preservação da hierarquia; reconexão, resposta perdida, alteração durante envio e troca de conta. Supabase real confirmou persistência entre duas sessões da mesma conta e negou acesso a outra conta. Dados temporários removidos ao final.
+
+## Repertórios pessoais, categorias, páginas e barra inferior (23–24/12)
+
+Navegação e busca de repertórios unificadas; busca de cifras e subpastas nos repertórios pessoais, com renomear/mover pastas, navegar nas cifras na ordem salva e mover músicas entre pastas da conta mantendo cifra e tom, inclusive com fila offline. A busca de músicas ganhou ações de adicionar ao repertório/setlist e favoritar.
+
+Categorias de música (Louvor, Adoração ou sem categoria) editáveis no editor, com agrupamento na busca. Páginas personalizadas do site (rascunho/publicada) e barra inferior configurável pelo administrador, com ordem, nomes e ícones personalizados; escrita restrita à conta responsável no servidor, com controle de revisão. O menu Mais preserva o acesso a Início e Conta quando eles saem da barra.
+
+## Categorização em lote (28/12)
+
+Administração → Categorizar músicas (`#admin/categorias`): lista o acervo com busca por título/artista e filtro por categoria (abre em Sem categoria), seleção individual ou de todas as visíveis e aplicação de Louvor, Adoração ou remoção de categoria em uma única operação no servidor. Somente a conta responsável acessa; cada música alterada guarda uma cópia no histórico de recuperação antes da mudança, e músicas já na categoria escolhida não são reescritas.
+
+Validação: 293 testes automatizados, incluindo permissão de visitante/membro/outra banda, validações de entrada, contagens, histórico de recuperação e aplicação sem alteração.
+
+## Páginas completas, recuperação e pedal (28/12)
+
+Páginas ganharam formatação segura (títulos, negrito, itálico, listas e links https, sem HTML cru), cópia offline no aparelho e entradas de Páginas e Administração no menu lateral do desktop. Excluir página move para a lixeira do painel, com restauração como rascunho ou apagar definitivo. A barra inferior guarda as últimas configurações e pode desfazer a última alteração. Administração exporta/importa JSON com páginas, lixeira e barra. Pedal Bluetooth (PageUp/PageDown e setas) rola a cifra na leitura e no palco.
+
+Validação: 295 testes automatizados, incluindo lixeira/restauração, desfazer da barra, ida e volta do backup, permissões e contrato de interface do painel, do editor da barra e das ações da busca.

@@ -81,6 +81,10 @@ No modo local, as músicas, os encontros e a equipe ficam no armazenamento do na
 Na aba Imprimir, selecione de uma a oito músicas. As setas também permitem mudar a ordem pelo teclado ou celular. A prévia, a impressão e o PDF usam o mesmo cálculo de duas colunas em A4. No diálogo da impressora, use papel A4, escala de 100% e desative os cabeçalhos e rodapés do navegador, caso estejam ativos.
 
 Use **Adicionar cifra** ou **Editar cifra** na própria fila para colar o texto ou carregar um TXT/HTML salvo. Ao salvar, a prévia mantém a seleção, a ordem, as configurações da folha e os tons de cada ocorrência no repertório. A alteração fica na versão escolhida da música. Um aviso lista as músicas que ainda estão sem cifra local e ficarão fora do PDF.
+## Administração, páginas e categorias
+
+Com a conta responsável, **Conta → Administração** reúne: categorizar músicas em lote (Louvor/Adoração/sem categoria, com busca e seleção de visíveis), páginas personalizadas do site (rascunho ou publicada, com formatação simples `# título`, `**negrito**`, `*itálico*`, listas e links https), lixeira de páginas excluídas com restauração, barra inferior configurável (ordem, nomes e ícones, com desfazer da última alteração) e exportação/importação em JSON das páginas e da barra. Páginas publicadas ficam em **Páginas** no menu e guardam cópia offline no aparelho. Na leitura da cifra e no palco, pedal Bluetooth que envia PageUp/PageDown ou setas rola a página; no palco, setas esquerda/direita trocam de música.
+
 ## GitHub e atualização por push
 
 O repositório é https://github.com/huanbernardes/louvor-livre. A pasta do Git é `C:\Projetos\Musica igreja\site`.

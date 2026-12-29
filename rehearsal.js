@@ -58,7 +58,17 @@ function stagePage(song, program, position) {
 
 document.addEventListener('keydown', event => {
   const [page, id, position] = query();
-  if (page !== 'palco' || dialog.open || event.defaultPrevented || event.target.matches('input,select,textarea') || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (dialog.open || event.defaultPrevented || event.target.matches('input,select,textarea,[contenteditable]') || event.altKey || event.ctrlKey || event.metaKey) return;
+  // Pedais Bluetooth costumam enviar PageUp/PageDown ou setas: rolam a cifra
+  // na tela de leitura e no palco, sem interferir nos campos de texto.
+  const reading = ['palco','musicas','igreja','publicada','setlist-song'].includes(page);
+  if (reading && ['PageDown','PageUp','ArrowDown','ArrowUp'].includes(event.key)) {
+    const amount = innerHeight * (event.key.startsWith('Page') ? 0.8 : 0.35);
+    scrollBy({top: (event.key === 'PageDown' || event.key === 'ArrowDown') ? amount : -amount, behavior: 'smooth'});
+    event.preventDefault();
+    return;
+  }
+  if (page !== 'palco') return;
   const program = plan(id);
   const total = program?.items.length || 1;
   const index = rehearsalPosition(position, total);
