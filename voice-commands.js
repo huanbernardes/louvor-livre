@@ -94,3 +94,41 @@ function exportLyricsTxt() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   notice('Letra exportada em .txt, pronta para o Holyrics ou telão.');
 }
+
+// Rolagem sincronizada: acompanha o áudio da página ou a duração informada.
+function parseDurationSeconds(text) {
+  const match = String(text || '').trim().match(/^(?:(\d+):)?([0-5]?\d)$/);
+  if (!match) return 0;
+  return (Number(match[1]) || 0) * 60 + Number(match[2]);
+}
+
+let syncedScrollTimer;
+function stopSyncedScroll(button) {
+  clearInterval(syncedScrollTimer);
+  syncedScrollTimer = undefined;
+  if (button) button.textContent = 'Rolar com a música';
+}
+
+function toggleSyncedScroll(button) {
+  if (syncedScrollTimer) return stopSyncedScroll(button);
+  stopRehearsalScroll();
+  const audio = [...document.querySelectorAll('audio')].find(item => item.duration > 0);
+  let startedAt = Date.now();
+  let duration = 0;
+  if (audio) {
+    duration = audio.duration;
+    if (audio.paused) audio.play().catch(() => {});
+  } else {
+    duration = parseDurationSeconds(prompt('Duração da música (minutos:segundos), ex.: 4:30'));
+    if (!duration) return notice('Informe a duração como 4:30 para rolar junto com a música.');
+  }
+  const maxScroll = () => Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  button.textContent = 'Parar rolagem sincronizada';
+  syncedScrollTimer = setInterval(() => {
+    const elapsed = audio ? audio.currentTime : (Date.now() - startedAt) / 1000;
+    const progress = Math.min(1, elapsed / duration);
+    window.scrollTo(0, progress * maxScroll());
+    if (progress >= 1 || (audio && audio.ended)) stopSyncedScroll(button);
+  }, 250);
+  notice(audio ? 'Rolando junto com o áudio da página.' : 'Rolando pela duração informada. Toque de novo para parar.');
+}

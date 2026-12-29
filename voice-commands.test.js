@@ -29,3 +29,10 @@ test('voice and lyrics buttons are wired into rehearsal controls', () => {
   assert.match(rehearsal, /id="lyricsBtn"/);
   assert.match(fs.readFileSync('build.js', 'utf8'), /voice-commands\.js/);
 });
+
+test('duration parser for synced scroll', () => {
+  assert.equal(context.parseDurationSeconds('4:30'), 270);
+  assert.equal(context.parseDurationSeconds('45'), 45);
+  assert.equal(context.parseDurationSeconds('abc'), 0);
+  assert.match(fs.readFileSync('rehearsal.js', 'utf8'), /id="syncScrollBtn"/);
+});
