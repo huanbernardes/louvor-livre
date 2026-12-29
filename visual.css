@@ -72,3 +72,23 @@ button.primary,.button.primary,.lime{background:var(--ll-blue)!important;color:#
   padding:.2rem .7rem;font-size:.8rem;font-weight:700}
 .rehearsal-controls button{border-radius:999px;border:1px solid var(--ll-line);background:#fff}
 .rehearsal-controls button.primary{background:var(--ll-blue);color:#fff}
+
+/* Aproximação total: hero escuro premium, miniaturas, FAB de voz */
+.churchHero{background:linear-gradient(135deg,#05070d,#0d1526 60%,#12244d)!important;
+  border:1px solid #1f2937!important;border-radius:24px;padding:40px 36px}
+.churchHero h1{font-weight:800!important;letter-spacing:-.02em!important}
+.churchEyebrow{color:var(--ll-blue)!important;font-weight:700;letter-spacing:.18em;
+  text-transform:uppercase;font-size:.72rem}
+.llThumb{flex:0 0 48px;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;font-weight:800;font-size:1.05rem}
+.searchSongIdentity{flex:1;min-width:0}
+#llFab{position:fixed;right:18px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:900;
+  width:56px;height:56px;border-radius:50%;background:var(--ll-blue);color:#fff;border:0;
+  font-size:1.35rem;box-shadow:0 12px 32px rgba(37,99,235,.45);display:grid;place-items:center}
+.overviewStats>a,.statCard{background:#fff;border:1px solid var(--ll-line);border-radius:20px;
+  box-shadow:var(--ll-shadow)}
+.overviewStats strong{color:var(--ll-blue)}
+input,select,textarea{border-radius:14px!important}
+dialog{border-radius:24px!important;border:1px solid var(--ll-line)}
+.churchFilters button{border-radius:999px!important}
+.churchFilters button[aria-pressed="true"]{background:var(--ll-blue)!important;color:#fff!important}
