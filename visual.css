@@ -113,3 +113,12 @@ html{scroll-behavior:smooth}
 .songRow,.searchResult,.panel{content-visibility:auto;contain-intrinsic-size:auto 72px}
 button,a{-webkit-tap-highlight-color:transparent}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Leitura estilo MeuSet (spec 005) */
+.songTitle,.readerTitle{font-size:1.55rem;font-weight:800;letter-spacing:-.02em}
+.songArtist,.readerArtist{color:var(--ll-muted,#64748b);font-size:.95rem}
+.toneControls,.keyControls,.capoControls{display:inline-flex;align-items:center;gap:.35rem;background:#eef2f7;border-radius:999px;padding:.3rem .6rem;margin:.25rem .25rem .25rem 0}
+.toneControls button,.keyControls button,.capoControls button{background:#fff;border:1px solid #dbe3ee;border-radius:999px;min-width:2rem;height:2rem;font-weight:700;color:#2563eb}
+.toneControls select,.capoControls select{border:0;background:transparent;color:#2563eb;font-weight:800}
+.chartSection,.sectionLabel{background:#e8f2ff!important;color:#2563eb!important;border-radius:8px;padding:.15rem .5rem;font-weight:700}
+body.llDark .toneControls,body.llDark .capoControls{background:#1e293b}
