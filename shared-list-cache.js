@@ -11,6 +11,7 @@ function storeSharedList(route,value){
  try{localStorage.setItem(sharedListStoreKey+route,JSON.stringify(value))}catch{}
 }
 async function sharedList(route){
+ if(!['/church/home','/open-plans'].includes(route))return cultRead(route);
  const cached=sharedListCache.get(route);
  if(cached&&cached.expires>Date.now())return structuredClone(await cached.promise);
  const stored=storedSharedList(route);
@@ -36,3 +37,5 @@ function prefetchSharedLists(){
 }
 if(document.readyState==='complete')prefetchSharedLists();
 else addEventListener('load',prefetchSharedLists,{once:true});
+window.addEventListener('louvor-plan-synced',invalidateSharedLists);
+window.addEventListener('louvor-shared-updated',invalidateSharedLists);
