@@ -81,3 +81,41 @@
   new MutationObserver(() => enhance()).observe(document.body, {childList: true, subtree: true});
   window.addEventListener('hashchange', enhance);
 })();
+
+// "Salvar offline" nas setlists/repertórios, com modal de confirmação.
+(function () {
+  function inject() {
+    const page = (location.hash || '').replace('#', '').split('/')[0];
+    if (!['cultos', 'setlists'].includes(page)) return;
+    if (document.getElementById('llOfflineBtn')) return;
+    const main = document.querySelector('main');
+    if (!main) return;
+    const button = document.createElement('button');
+    button.id = 'llOfflineBtn';
+    button.className = 'primary';
+    button.textContent = 'Salvar offline';
+    button.style.cssText = 'margin:12px 0;border-radius:14px;padding:12px 22px';
+    button.onclick = async () => {
+      if (!confirm('Salvar offline?\n\nAo baixar, as setlists e todas as cifras ficam disponíveis mesmo sem internet.')) return;
+      button.disabled = true;
+      button.textContent = 'Baixando…';
+      try {
+        if ('serviceWorker' in navigator) await navigator.serviceWorker.register('/sw.js');
+        await Promise.all([
+          fetch('/api/band/church/home', {credentials: 'same-origin'}),
+          fetch('/api/band/site-pages', {credentials: 'same-origin'}),
+          fetch('/', {credentials: 'same-origin'})
+        ]);
+        notice('Setlists e cifras salvas para uso offline.');
+      } catch {
+        notice('Não foi possível baixar agora. Verifique a internet e tente de novo.');
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Salvar offline';
+      }
+    };
+    main.prepend(button);
+  }
+  new MutationObserver(inject).observe(document.body, {childList: true, subtree: true});
+  window.addEventListener('hashchange', inject);
+})();

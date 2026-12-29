@@ -92,3 +92,17 @@ input,select,textarea{border-radius:14px!important}
 dialog{border-radius:24px!important;border:1px solid var(--ll-line)}
 .churchFilters button{border-radius:999px!important}
 .churchFilters button[aria-pressed="true"]{background:var(--ll-blue)!important;color:#fff!important}
+
+/* Tela de cifra estilo palco: faixas de seção, tema escuro, controles pílula */
+.paper .section{display:block;text-align:center;background:var(--ll-blue);color:#fff;
+  border-radius:10px;padding:7px 10px;margin:20px -6px 12px;font-size:.8rem;letter-spacing:.14em}
+body.llDark{background:#000}
+body.llDark main,body.llDark .workspace{background:#000;color:#f8fafc}
+body.llDark .paper{background:#000;border-color:#1f2937;color:#f8fafc;box-shadow:none}
+body.llDark .paper .section{background:#1d4ed8}
+body.llDark .panel{background:#0d1017;border-color:#1f2937;color:#f8fafc}
+#mobileNavigation a[href="#buscar"]{position:relative}
+#mobileNavigation a[href="#buscar"] svg{background:var(--ll-blue);color:#fff;border-radius:50%;
+  padding:12px;width:52px;height:52px;margin-top:-26px;box-shadow:var(--ll-glow)}
+.songScreen .backLink,a.backPill{background:var(--ll-blue);color:#fff!important;border-radius:999px;
+  padding:8px 18px;font-weight:700}

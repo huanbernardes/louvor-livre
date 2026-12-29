@@ -33,6 +33,11 @@ function bindScoreControls(chart) {
   $('voiceBtn').onclick = ({target}) => toggleVoiceCommands(target);
   $('lyricsBtn').onclick = exportLyricsTxt;
   $('syncScrollBtn').onclick = ({target}) => toggleSyncedScroll(target);
+  if (localStorage.getItem('louvor.darkStage') === '1') document.body.classList.add('llDark');
+  $('darkBtn').onclick = () => {
+    const on = document.body.classList.toggle('llDark');
+    localStorage.setItem('louvor.darkStage', on ? '1' : '0');
+  };
   $('scrollBtn').onclick = () => {
     if (rehearsalTimer) return stopRehearsalScroll();
     $('scrollBtn').textContent = 'Pausar rolagem';
@@ -48,8 +53,8 @@ function bindScoreControls(chart) {
 
 function scoreControlsMarkup() {
   const sizes = [16,20,24,28,32].map(v => opt(v, v + ' px', rehearsalFontSize)).join('');
-  const speeds = ['Lenta','Média','Rápida'].map((v,i) => opt(i + 1, v, rehearsalSpeed)).join('');
-  return `<div class="tools rehearsal-controls"><label>Letra<select id="fontSize">${sizes}</select></label><label>Velocidade<select id="speed">${speeds}</select></label><label id="jumpLabel">Ir para a parte<select id="jump"></select></label><button class="primary" id="scrollBtn">Iniciar rolagem</button><button id="voiceBtn">Comandos de voz</button><button id="lyricsBtn">Exportar letra</button><button id="syncScrollBtn">Rolar com a música</button></div><div id="score" class="paper"></div>`;
+  const speeds = [0.5,0.75,1,1.25,1.5,1.75,2,2.5,3].map(v => opt(v, v.toFixed(2).replace(/0$/,'') + 'x', rehearsalSpeed)).join('');
+  return `<div class="tools rehearsal-controls"><label>Letra<select id="fontSize">${sizes}</select></label><label>Velocidade<select id="speed">${speeds}</select></label><label id="jumpLabel">Ir para a parte<select id="jump"></select></label><button class="primary" id="scrollBtn">Iniciar rolagem</button><button id="voiceBtn">Comandos de voz</button><button id="lyricsBtn">Exportar letra</button><button id="syncScrollBtn">Rolar com a música</button><button id="darkBtn">Modo palco escuro</button></div><div id="score" class="paper"></div>`;
 }
 
 function stagePage(song, program, position) {
