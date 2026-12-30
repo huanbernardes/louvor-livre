@@ -10,9 +10,9 @@ Gerado por análise de referências em build.js, imports, testes e configs. `Lou
 | `.gitignore` | Configuração da ferramenta/plataforma | ferramenta correspondente | manter | alto se apagar |
 | `.npmrc` | Configuração da ferramenta/plataforma | ferramenta correspondente | manter | alto se apagar |
 | `.vercelignore` | Configuração da ferramenta/plataforma | ferramenta correspondente | manter | alto se apagar |
-| `AGENTS.md` | Documentação | ninguém encontrado | mover para docs/ (exceto README/PROJETO/AGENTS) | baixo |
+| `AGENTS.md` | Regras para agentes | raiz do repositório | manter na raiz | baixo |
 | `ANALISE-LOUVOR-STUDIO.md` | Documentação | ninguém encontrado | mover para docs/ (exceto README/PROJETO/AGENTS) | baixo |
-| `Abrir-Louvor.cmd` | Sem referência encontrada | ninguém encontrado | investigar/apagar (aprovar antes) | médio |
+| `Abrir-Louvor.cmd` | Atalho do Windows para abrir o app | Huan (uso manual) | manter | baixo |
 | `CORRECOES-PRIORIDADES.md` | Documentação | ninguém encontrado | mover para docs/ (exceto README/PROJETO/AGENTS) | baixo |
 | `DEPLOY.md` | Documentação | INTEGRACAO-CIFRALIZE.md | mover para docs/ (exceto README/PROJETO/AGENTS) | baixo |
 | `DESIGN.md` | Documentação | app-pages.css, medley.css, song-screen.css | mover para docs/ (exceto README/PROJETO/AGENTS) | baixo |
@@ -24,8 +24,8 @@ Gerado por análise de referências em build.js, imports, testes e configs. `Lou
 | `LICENSE` | Usado por outros arquivos | vendor/soundtouch-core/README.md, vendor/soundtouch-core/package.json, vendor/soundtouch-lanczos/package.json | manter | médio |
 | `PESQUISA-IMPORTACAO-CIFRAS.md` | Documentação | ninguém encontrado | mover para docs/ (exceto README/PROJETO/AGENTS) | baixo |
 | `PILOTO-10-CIFRAS.md` | Documentação | ninguém encontrado | mover para docs/ (exceto README/PROJETO/AGENTS) | baixo |
-| `PROJETO.md` | Documentação | AGENTS.md, sdd/specs/008-limpeza-repositorio.md | mover para docs/ (exceto README/PROJETO/AGENTS) | baixo |
-| `README.md` | Documentação | AGENTS.md, vendor/soundtouch-core/README.md, vendor/soundtouch-core/package.json | mover para docs/ (exceto README/PROJETO/AGENTS) | baixo |
+| `PROJETO.md` | Resumo do projeto | raiz do repositório | manter na raiz | baixo |
+| `README.md` | Documentação principal | raiz do repositório | manter na raiz | baixo |
 | `account-auth.test.js` | Teste automatizado | node --test (npm test) | manter | baixo |
 | `account-page.js` | Módulo do cliente (entra no build) | build.js | manter | alto se apagar |
 | `api.test.js` | Teste automatizado | node --test (npm test) | manter | baixo |
@@ -73,8 +73,8 @@ Gerado por análise de referências em build.js, imports, testes e configs. `Lou
 | `cult-plan-sync.test.js` | Teste automatizado | node --test (npm test) | manter | baixo |
 | `cult-print.js` | Módulo do cliente (entra no build) | build.js | manter | alto se apagar |
 | `cult-print.test.js` | Teste automatizado | node --test (npm test) | manter | baixo |
-| `cult-ready.css` | Estilos | sdd/specs/008-limpeza-repositorio.md | juntar (spec 007) | médio |
-| `cult-ready.js` | Usado por outros arquivos | sdd/specs/008-limpeza-repositorio.md | manter | médio |
+| `cult-ready.css` | Sem uso em código (só menções em .md, que não contam) | ninguém em código | apagar (aguardando aprovação) | baixo |
+| `cult-ready.js` | Sem uso em código (só menções em .md, que não contam) | ninguém em código | apagar (aguardando aprovação) | baixo |
 | `cult-song-server.js` | Usado por outros arquivos | band-server.js | manter | médio |
 | `cult-song-sync.js` | Módulo do cliente (entra no build) | build.js | manter | alto se apagar |
 | `cult-song-sync.test.js` | Teste automatizado | node --test (npm test) | manter | baixo |
@@ -146,9 +146,9 @@ Gerado por análise de referências em build.js, imports, testes e configs. `Lou
 | `pwa-install.js` | Módulo do cliente (entra no build) | build.js | manter | alto se apagar |
 | `qa-fixes.js` | Módulo do cliente (entra no build) | build.js | manter | alto se apagar |
 | `react-app-pages.jsx` | Usado por outros arquivos | LEITOR-RECURSOS.md | manter | médio |
-| `react-medley.jsx` | Sem referência encontrada | ninguém encontrado | investigar/apagar (aprovar antes) | médio |
-| `react-navigation.jsx` | Sem referência encontrada | ninguém encontrado | investigar/apagar (aprovar antes) | médio |
-| `react-slot.jsx` | Sem referência encontrada | ninguém encontrado | investigar/apagar (aprovar antes) | médio |
+| `react-medley.jsx` | Componente React do editor de medley | react-song.jsx (import) | manter | alto se apagar |
+| `react-navigation.jsx` | Componente React de navegação | react-song.jsx (re-export) | manter | alto se apagar |
+| `react-slot.jsx` | Componente React de slot | react-song.jsx, react-app-pages.jsx (import) | manter | alto se apagar |
 | `react-song.jsx` | Módulo do cliente (entra no build) | build.js | manter | alto se apagar |
 | `reader-insets.js` | Módulo do cliente (entra no build) | build.js | manter | alto se apagar |
 | `reader-local-settings.test.js` | Teste automatizado | node --test (npm test) | manter | baixo |
@@ -233,7 +233,7 @@ Gerado por análise de referências em build.js, imports, testes e configs. `Lou
 | `studio-removal.test.js` | Teste automatizado | node --test (npm test) | manter | baixo |
 | `studio-sharing.test.js` | Teste automatizado | node --test (npm test) | manter | baixo |
 | `studio-timeline.js` | Módulo do cliente (entra no build) | build.js | manter | alto se apagar |
-| `studio-tools.js` | Usado por outros arquivos | sdd/specs/008-limpeza-repositorio.md | manter | médio |
+| `studio-tools.js` | Sem uso em código (só menções em .md, que não contam) | ninguém em código | apagar (aguardando aprovação) | baixo |
 | `studio-tools.test.js` | Teste automatizado | node --test (npm test) | manter | baixo |
 | `studio.js` | Módulo do cliente (entra no build) | build.js | manter | alto se apagar |
 | `studio.test.js` | Teste automatizado | node --test (npm test) | manter | baixo |
