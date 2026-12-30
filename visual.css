@@ -131,3 +131,12 @@ body.llDark h1,body.llDark h2,body.llDark h3,body.llDark li,body.llDark span{
 body.llDark .songArtist,body.llDark .readerArtist,body.llDark .muted{color:#cbd5e1!important}
 body.llDark .chord,body.llDark b.chord{color:#60a5fa!important}
 body.llDark .chartSection,body.llDark .sectionLabel{background:#1d4ed8!important;color:#fff!important}
+
+/* Correções do render conferido no Chromium (29/12) */
+@media(min-width:901px){.bottomNav,.mobileNav{display:none!important}}
+.searchPage button,.searchBar button{color:#2563eb!important}
+.searchPage button svg,.searchBar button svg{color:#2563eb;stroke:#2563eb}
+.homeCard,.loveCard{overflow:visible}
+.homeCard svg,.loveCard svg{flex:none}
+.paper{max-width:860px;margin-inline:auto}
+body{padding-bottom:96px}
