@@ -63,3 +63,33 @@ main:has(.appToolGrid) .appAgendaRow,
 main:has(.appToolGrid) .appConversationLink{min-height:56px}
 main:has(.appToolGrid) .appSectionHead a{
  min-height:var(--ll-btn-height);display:inline-flex;align-items:center;padding:0 8px}
+main:has(.appToolGrid) .appToolGrid button{padding:10px 8px}
+main:has(.appToolGrid) .appToolGrid button span{padding:0 4px}
+/* Spec 007 — Repertórios (#cultos e um repertório), escopado */
+main:has(.appRepertoireRow,.appPlanActions) .appPrimary{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:var(--ll-blue);color:#fff;border:0;border-radius:999px;
+ padding:0 20px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+main:has(.appRepertoireRow,.appPlanActions) .appButtonRow button,
+main:has(.appRepertoireRow,.appPlanActions) .appButtonRow .button,
+main:has(.appRepertoireRow,.appPlanActions) .appPlanActions button,
+main:has(.appRepertoireRow,.appPlanActions) .appPlanActions .button:not(.appPrimary),
+main:has(.appRepertoireRow,.appPlanActions) .appSectionHead button,
+main:has(.appRepertoireRow,.appPlanActions) .appPlanSongActions button,
+main:has(.appRepertoireRow,.appPlanActions) .appPlanSongActions a,
+main:has(.appRepertoireRow,.appPlanActions) .appPageHeading>button{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:#fff;color:var(--ll-ink);border:1px solid var(--ll-border);
+ border-radius:999px;padding:0 16px;font-weight:600;
+ display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+main:has(.appRepertoireRow,.appPlanActions) .danger{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:var(--ll-danger);color:#fff;border:0;border-radius:999px;
+ padding:0 20px;font-weight:700}
+main:has(.appRepertoireRow,.appPlanActions) .appSearch input{min-height:var(--ll-btn-height)}
+main:has(.appRepertoireRow,.appPlanActions) .appAgendaRow,
+main:has(.appRepertoireRow,.appPlanActions) .appMedleyLink,
+main:has(.appRepertoireRow,.appPlanActions) .appSimpleRow{min-height:56px}
+main:has(.appRepertoireRow,.appPlanActions) .appBack,
+main:has(.appRepertoireRow,.appPlanActions) .appMoreOptions summary{
+ min-height:var(--ll-btn-height);display:inline-flex;align-items:center}
