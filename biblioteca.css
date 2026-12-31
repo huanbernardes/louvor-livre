@@ -94,3 +94,26 @@ main:has(.appRepertoireRow,.appPlanActions) .appBack,
 main:has(.appRepertoireRow,.appPlanActions) .appMoreOptions summary{
  min-height:var(--ll-btn-height);display:inline-flex;align-items:center}
 @media(max-width:400px){main:has(.appToolGrid) .appToolGrid button{font-size:13px;padding:10px 4px}}
+/* Spec 007 — Leitor de cifra, escopado */
+main:has(.readerReferenceToolbar) .readerReferenceToolbar button,
+main:has(.readerReferenceToolbar) .readerScrollControls button,
+main:has(.readerReferenceToolbar) .songFontControls button,
+main:has(.readerReferenceToolbar) .readerToneControl button,
+main:has(.readerReferenceToolbar) .readerCapoChoices button,
+main:has(.readerReferenceToolbar) .readerInstrumentChoices button,
+main:has(.readerReferenceToolbar) .songReadingTabs button{
+ min-height:var(--ll-btn-height);min-width:var(--ll-btn-height)}
+main:has(.readerReferenceToolbar) .readerBack{
+ min-height:var(--ll-btn-height);display:inline-flex;align-items:center}
+@media(max-width:640px){
+ main:has(.readerReferenceToolbar) .readerReferenceHeader{
+  grid-template-columns:minmax(0,1fr);gap:8px}
+ main:has(.readerReferenceToolbar) .readerReferenceToolbar{
+  grid-template-columns:repeat(7,minmax(0,1fr));margin-top:8px;width:100%}
+ main:has(.readerReferenceToolbar) .phrase{
+  font-size:calc(var(--chart-size,16px)*.86)}
+}
+@media(max-width:380px){
+ main:has(.readerReferenceToolbar) .phrase{
+  font-size:calc(var(--chart-size,16px)*.78)}
+}
