@@ -38,6 +38,18 @@ function chartInfo(song){
  const key=song.target||song.versions[song.version].key;
  return [key?'Tom '+key:'Tom a definir',key&&song.capo?'Toque em '+playingKey(song)+' com capo na '+song.capo+'ª casa':'',song.bpm?song.bpm+' BPM':''].filter(Boolean).join(' · ');
 }
+// Cifras coladas podem ter sido salvas sem as marcas <b> nos acordes (ex.:
+// caracteres invisíveis impediram o reconhecimento na hora de salvar).
+// Na leitura, uma linha só de acordes volta a ser tratada como acordes:
+// negrito/cor no mesmo padrão das demais e transposição funcionando.
+const chartChordPattern=/^[A-G][#b]?(?:(?:maj|min|sus|dim|aug|add|omit|maj7|m|M|º|°|ø|[0-9#b+()\-]|\/(?=\d))*)(?:\/[A-G][#b]?)?$/;
+function markChordLine(line){
+ if(line.includes('\x01'))return line;
+ const parts=line.trim().split(/\s+/).filter(Boolean);
+ const chordLine=parts.some(p=>chartChordPattern.test(p))&&parts.every(p=>chartChordPattern.test(p)||/^[()|:%·-]+$/.test(p));
+ if(!chordLine)return line;
+ return line.replace(/\S+/g,token=>chartChordPattern.test(token)?'\x01'+token+'\x02':token);
+}
 function visual(line,d,key,formatChord=value=>value){
  const row=node('div','','phrase');let offset=0,end=0;
  for(const token of line.split(/(\x01[^\x02]*\x02)/g)){
@@ -56,6 +68,7 @@ function renderChart(s,dest,formatChord,options={}){
  const tab=/^\s*[eBGDAE]?\s*\|[-\d]/i.test(line);
  if(tab){if(!tabGroup){tabGroup=node('div','','phrase');block.append(tabGroup);if(d)tabGroup.append(node('div','Tab no tom original','section'))}tabGroup.append(visual(line,0,s.target));pair=null;continue}
  tabGroup=null;
+ line=markChordLine(line);
  if(line.includes('\x01')){pair=node('div','','phrase');block.append(pair);pair.append(visual(line,d,key,formatChord))}
  else{(pair||block).append(visual(line,d,key,formatChord));pair=null}}
 }

@@ -68,6 +68,18 @@ test('reader section headings separate inline chords without changing the source
  const all=e=>[e,...(e.children||[]).flatMap(all)];
  assert.equal(all(current).find(e=>e.section).textContent,'[Intro]');assert.match(all(legacy).find(e=>e.section).textContent,/C.*Am7/);assert.equal(all(current).filter(e=>e.dataset?.chord).length,2);assert.deepEqual(song,before);
 });
+test('reader bolds and transposes chord lines saved without chord marks',()=>{
+ class Element{constructor(){this.children=[];this.dataset={};this.classList={add:()=>{this.section=true}}}set textContent(value){this.text=value||''}get textContent(){return (this.text||'')+this.children.map(c=>c.textContent).join('')}append(...children){this.children.push(...children)}replaceChildren(...children){this.children=children}set innerHTML(value){this.value=value}}
+ const document={getElementById:()=>null,createElement:()=>new Element(),createTextNode:text=>({textContent:text})};
+ const render=vm.runInNewContext(source('chart.js')+'\nrenderChart',{document});
+ const zwsp='\u200b';
+ const song={version:'main',target:'D',versions:{main:{key:'C',pre:zwsp+'[Intro] C    Am7\n'+zwsp+'[Primeira Parte]\n'+zwsp+'C        G\n'+zwsp+'Linha de teste'}}};
+ const current=new Element();render(song,current,undefined,{sectionHeadings:true});
+ const all=e=>[e,...(e.children||[]).flatMap(all)];
+ const chords=all(current).filter(e=>e.dataset?.chord);
+ assert.deepEqual(chords.map(e=>e.dataset.chord),['D','Bm7','D','A']);
+ assert.equal(all(current).filter(e=>e.section).length,2);
+});
 test('setlist export/import preserves hierarchy and order, creates new IDs, and rejects cycles and external routes',async()=>{
  const storage=new Map([['louvor.repertorio.publico.v1.existing','untouched']]);let next=0;
  const api=vm.runInNewContext(source('playlist-folders.js')+'\n({exportPlaylistTree,importPlaylistFile,validatePlaylistPackage})',{savePlaylistBatch:async folders=>{for(const folder of folders)storage.set('louvor.repertorio.publico.v1.'+folder.id,JSON.stringify(folder))},uid:()=>String(++next),playlistPrefix:'louvor.repertorio.publico.v1.',localStorage:{setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},JSON,Set,Map});
