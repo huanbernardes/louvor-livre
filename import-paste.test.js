@@ -11,6 +11,14 @@ test('parser detects sections, chords and key', () => {
   assert.deepEqual([...parsed.sections], ['Intro', 'Verso']);
   assert.ok(parsed.chordCount >= 6);
 });
+test('parser removes invisible characters copied from chord sites', () => {
+  const zwsp = '\u200b';
+  const parsed = context.parsePastedChart(zwsp + '[Intro] Em7 C9\n' + zwsp + '[Primeira Parte]\n' + zwsp + 'Em7\n' + zwsp + 'Letra aqui');
+  assert.deepEqual([...parsed.sections], ['Primeira Parte']);
+  assert.ok(!parsed.chart.includes(zwsp));
+  assert.ok(parsed.chart.startsWith('[Intro] Em7 C9'));
+  assert.ok(parsed.chordCount >= 1);
+});
 test('batch splits songs with headers', () => {
   const batch = context.splitPastedBatch('Artista Um - Musica Um\nC G\nletra\n---\nArtista Dois - Musica Dois\nD A\nletra');
   assert.equal(batch.length, 2);

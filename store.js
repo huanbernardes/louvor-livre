@@ -13,7 +13,7 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const chordPattern=/^[A-G][#b]?(?:(?:maj|min|sus|dim|aug|add|omit|maj7|m|M|º|°|ø|[0-9#b+()\-]|\/(?=\d))*)(?:\/[A-G][#b]?)?$/;
 function encodeChart(raw,marks=[],editing=false){
  let offset=0,markIndex=0;
- const text=raw.replace(/\r/g,'');
+ const text=raw.replace(/[\u200b-\u200d\ufeff]/g,'').replace(/\r/g,'');
  const html=text.split('\n').map(line=>{
    const section=line.match(/^\s*\[[^\]]+\]\s*/)?.[0]||'';
    const parts=line.slice(section.length).trim().split(/\s+/);

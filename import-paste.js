@@ -1,7 +1,10 @@
 // Spec 002 — Importar cifra colada, em lote e escalável.
 // O músico cola o texto que ele mesmo obteve; o app formata e enfileira.
 function parsePastedChart(text) {
-  const clean = String(text || '').replace(/\r\n?/g, '\n').trim();
+  // Texto copiado de sites de cifra costuma vir com caracteres invisíveis
+  // (zero-width space etc.) no início das linhas; sem removê-los, as seções
+  // [Intro]/[Primeira Parte] e as linhas de acordes não são reconhecidas.
+  const clean = String(text || '').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\r\n?/g, '\n').trim();
   const lines = clean.split('\n');
   const chordToken = /^[A-G](#|b)?(m|maj|min|dim|aug|sus|add)?\d*(\([^)]*\))?(\/[A-G](#|b)?)?$/;
   const chords = [];

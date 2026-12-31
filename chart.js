@@ -4,7 +4,7 @@ const idx=n=>{const m=/^([A-G])([b#]?)/.exec(n);return m?(sharp.indexOf(m[1])+(m
 const node=(tag,txt,cls)=>{const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e};
 function decode(s){const t=document.createElement('textarea');t.innerHTML=s.replace(/</g,'&lt;');return t.value}
 function parse(data){
- const text=decode(data.pre.replace(/<br\s*\/?>/gi,'\n').replace(/<(b|strong)\b[^>]*>/gi,'\x01').replace(/<\/(b|strong)>/gi,'\x02').replace(/<[^>]*>/g,'')).replace(/\r/g,'').replace(/\u00a0/g,' ');
+ const text=decode(data.pre.replace(/[\u200b-\u200d\ufeff]/g,'').replace(/<br\s*\/?>/gi,'\n').replace(/<(b|strong)\b[^>]*>/gi,'\x01').replace(/<\/(b|strong)>/gi,'\x02').replace(/<[^>]*>/g,'')).replace(/\r/g,'').replace(/\u00a0/g,' ');
  return text.trimEnd().split('\n');
 }
 function shift(chord,d,key){if(!d)return chord;const scale=key.includes('b')||key==='F'?flat:sharp;return chord.replace(/(^|\/)([A-G][#b]?)/g,(_,prefix,n)=>prefix+scale[(idx(n)+d+12)%12])}

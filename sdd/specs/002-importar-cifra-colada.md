@@ -15,3 +15,7 @@ Coleta automática de sites de terceiros.
 ## Critérios de aceite
 - [x] Colar texto gera prévia com seções e acordes alinhados
 - [x] Salvar cria música com principal + simplificada conciliadas
+- [x] Caracteres invisíveis do texto colado (zero-width space etc., comuns ao
+  copiar de sites de cifra) são removidos na importação, no editor e na
+  leitura, para as seções [Intro]/[Primeira Parte] virarem a barra azul e os
+  acordes serem reconhecidos, inclusive nas músicas já cadastradas (31/12/2026)
