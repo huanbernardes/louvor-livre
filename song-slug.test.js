@@ -26,3 +26,9 @@ test('titulo mudou: slug novo resolve, id interno intacto',()=>{
  const s={id:'9',artist:'A',title:'Novo Título'};
  assert.equal(resolveSongPath('/a/novo-titulo',[s]).id,'9');
 });
+test('navegacao: sair da musica volta para /#tela (regra do slug-link)',async()=>{
+ const src=await import('node:fs').then(fs=>fs.readFileSync(new URL('./slug-link.js',import.meta.url),'utf8'));
+ assert.match(src,/replaceState\(null,'','\/'\+location\.hash\)/);
+ assert.match(src,/addEventListener\('popstate'/);
+ assert.match(src,/Música não encontrada/);
+});
