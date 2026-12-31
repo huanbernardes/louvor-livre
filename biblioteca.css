@@ -1,0 +1,96 @@
+/* Spec 007 — padrão aprovado, só Biblioteca (classes reais de react-app-pages.jsx) */
+:root{
+ --ll-blue:#2563eb;--ll-ink:#0f172a;--ll-border:#e2e8f0;--ll-danger:#dc2626;
+ --ll-btn-height:44px;
+}
+main:has(.appPageTabs) .appPrimary{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:var(--ll-blue);color:#fff;border:0;border-radius:999px;
+ padding:0 20px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+main:has(.appPageTabs) .appFilterRow button,
+main:has(.appPageTabs) .appButtonRow button,
+main:has(.appPageTabs) .appButtonRow .button,
+main:has(.appPageTabs) .appLoadError button,
+main:has(.appPageTabs) .appList>button{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:#fff;color:var(--ll-ink);border:1px solid var(--ll-border);
+ border-radius:999px;padding:0 16px;font-weight:600;
+ display:inline-flex;align-items:center;gap:8px}
+main:has(.appPageTabs) .danger{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:var(--ll-danger);color:#fff;border:0;border-radius:999px;
+ padding:0 20px;font-weight:700}
+main:has(.appPageTabs) .appPageTabs a{
+ min-height:var(--ll-btn-height);display:inline-flex;align-items:center;
+ padding:0 16px;border-radius:999px;font-weight:600}
+main:has(.appPageTabs) .appSearch input,
+main:has(.appPageTabs) .churchSort select{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height)}
+@media(min-width:769px){
+ .sidebar{width:240px;min-width:240px;background:#111b2f;color:#e2e8f0}
+ .sidebar #mainNav a{min-height:44px;display:flex;align-items:center;
+  white-space:nowrap;overflow:visible;border-radius:12px}
+}
+@media(min-width:901px){.bottomNav,.mobileNav,#mobileNavigation{display:none!important}}
+@media(max-width:768px){.sidebar{display:none}}
+main:has(.appPageTabs) .appFilterRow button[aria-pressed="true"]{
+ background:var(--ll-blue);color:#fff;border-color:var(--ll-blue)}
+main:has(.appPageTabs) .appPageTabs a{border-radius:0}
+main:has(.appPageTabs) .appPageTabs a[aria-current="page"]{
+ border-bottom:3px solid var(--ll-blue);color:var(--ll-blue)}
+@media(min-width:769px){
+ .shell{grid-template-columns:240px minmax(0,1fr)}
+}
+/* Spec 007 — Início, mesmo padrão (classes reais, escopado à tela) */
+main:has(.appToolGrid) .appPrimary{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:var(--ll-blue);color:#fff;border:0;border-radius:999px;
+ padding:0 20px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+main:has(.appToolGrid) .appSectionHead button,
+main:has(.appToolGrid) .appLoadError button,
+main:has(.appToolGrid) .appButtonRow button{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:#fff;color:var(--ll-ink);border:1px solid var(--ll-border);
+ border-radius:999px;padding:0 16px;font-weight:600;
+ display:inline-flex;align-items:center;gap:8px}
+main:has(.appToolGrid) .danger{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:var(--ll-danger);color:#fff;border:0;border-radius:999px;
+ padding:0 20px;font-weight:700}
+main:has(.appToolGrid) .appToolGrid button{min-height:64px;border-radius:16px}
+main:has(.appToolGrid) .appQuickLinks a,
+main:has(.appToolGrid) .appAgendaRow,
+main:has(.appToolGrid) .appConversationLink{min-height:56px}
+main:has(.appToolGrid) .appSectionHead a{
+ min-height:var(--ll-btn-height);display:inline-flex;align-items:center;padding:0 8px}
+main:has(.appToolGrid) .appToolGrid button{padding:10px 8px}
+main:has(.appToolGrid) .appToolGrid button span{padding:0 4px}
+/* Spec 007 — Repertórios (#cultos e um repertório), escopado */
+main:has(.appRepertoireRow,.appPlanActions) .appPrimary{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:var(--ll-blue);color:#fff;border:0;border-radius:999px;
+ padding:0 20px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+main:has(.appRepertoireRow,.appPlanActions) .appButtonRow button,
+main:has(.appRepertoireRow,.appPlanActions) .appButtonRow .button,
+main:has(.appRepertoireRow,.appPlanActions) .appPlanActions button,
+main:has(.appRepertoireRow,.appPlanActions) .appPlanActions .button:not(.appPrimary),
+main:has(.appRepertoireRow,.appPlanActions) .appSectionHead button,
+main:has(.appRepertoireRow,.appPlanActions) .appPlanSongActions button,
+main:has(.appRepertoireRow,.appPlanActions) .appPlanSongActions a,
+main:has(.appRepertoireRow,.appPlanActions) .appPageHeading>button{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:#fff;color:var(--ll-ink);border:1px solid var(--ll-border);
+ border-radius:999px;padding:0 16px;font-weight:600;
+ display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+main:has(.appRepertoireRow,.appPlanActions) .danger{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:var(--ll-danger);color:#fff;border:0;border-radius:999px;
+ padding:0 20px;font-weight:700}
+main:has(.appRepertoireRow,.appPlanActions) .appSearch input{min-height:var(--ll-btn-height)}
+main:has(.appRepertoireRow,.appPlanActions) .appAgendaRow,
+main:has(.appRepertoireRow,.appPlanActions) .appMedleyLink,
+main:has(.appRepertoireRow,.appPlanActions) .appSimpleRow{min-height:56px}
+main:has(.appRepertoireRow,.appPlanActions) .appBack,
+main:has(.appRepertoireRow,.appPlanActions) .appMoreOptions summary{
+ min-height:var(--ll-btn-height);display:inline-flex;align-items:center}
+@media(max-width:400px){main:has(.appToolGrid) .appToolGrid button{font-size:13px;padding:10px 4px}}
