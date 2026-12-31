@@ -33,3 +33,11 @@ main:has(.appPageTabs) .churchSort select{
 }
 @media(min-width:901px){.bottomNav,.mobileNav,#mobileNavigation{display:none!important}}
 @media(max-width:768px){.sidebar{display:none}}
+main:has(.appPageTabs) .appFilterRow button[aria-pressed="true"]{
+ background:var(--ll-blue);color:#fff;border-color:var(--ll-blue)}
+main:has(.appPageTabs) .appPageTabs a{border-radius:0}
+main:has(.appPageTabs) .appPageTabs a[aria-current="page"]{
+ border-bottom:3px solid var(--ll-blue);color:var(--ll-blue)}
+@media(min-width:769px){
+ .shell:has(.appPageTabs){grid-template-columns:240px minmax(0,1fr)}
+}
