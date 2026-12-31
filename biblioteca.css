@@ -93,3 +93,4 @@ main:has(.appRepertoireRow,.appPlanActions) .appSimpleRow{min-height:56px}
 main:has(.appRepertoireRow,.appPlanActions) .appBack,
 main:has(.appRepertoireRow,.appPlanActions) .appMoreOptions summary{
  min-height:var(--ll-btn-height);display:inline-flex;align-items:center}
+@media(max-width:400px){main:has(.appToolGrid) .appToolGrid button{font-size:13px;padding:10px 4px}}
