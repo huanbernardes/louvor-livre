@@ -41,3 +41,25 @@ main:has(.appPageTabs) .appPageTabs a[aria-current="page"]{
 @media(min-width:769px){
  .shell{grid-template-columns:240px minmax(0,1fr)}
 }
+/* Spec 007 — Início, mesmo padrão (classes reais, escopado à tela) */
+main:has(.appToolGrid) .appPrimary{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:var(--ll-blue);color:#fff;border:0;border-radius:999px;
+ padding:0 20px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+main:has(.appToolGrid) .appSectionHead button,
+main:has(.appToolGrid) .appLoadError button,
+main:has(.appToolGrid) .appButtonRow button{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:#fff;color:var(--ll-ink);border:1px solid var(--ll-border);
+ border-radius:999px;padding:0 16px;font-weight:600;
+ display:inline-flex;align-items:center;gap:8px}
+main:has(.appToolGrid) .danger{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:var(--ll-danger);color:#fff;border:0;border-radius:999px;
+ padding:0 20px;font-weight:700}
+main:has(.appToolGrid) .appToolGrid button{min-height:64px;border-radius:16px}
+main:has(.appToolGrid) .appQuickLinks a,
+main:has(.appToolGrid) .appAgendaRow,
+main:has(.appToolGrid) .appConversationLink{min-height:56px}
+main:has(.appToolGrid) .appSectionHead a{
+ min-height:var(--ll-btn-height);display:inline-flex;align-items:center;padding:0 8px}
