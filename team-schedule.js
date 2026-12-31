@@ -198,7 +198,7 @@ async function statsPage() {
     retry.hidden = !outdated;
     status.textContent = outdated
       ? 'Exibindo a cópia armazenada neste aparelho, que pode estar desatualizada. ' + countText + ' no acervo.'
-      : countText + ' no acervo.';
+      : 'Acervo atualizado.';
   }
   async function load() {
     if (!stillHere()) return dispose();
