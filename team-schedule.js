@@ -91,32 +91,151 @@ function schedulePage() {
   draw();
 }
 
+// Spec 013 — lê o envelope de sharedList ({data:{songs}} ou {songs} legado)
+// e só aceita lista real; qualquer outro formato é erro, nunca acervo vazio.
+function statsSongsFromPayload(payload) {
+  if (!payload || typeof payload !== 'object') return null;
+  const body = payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data) ? payload.data : payload;
+  return Array.isArray(body.songs) ? body.songs : null;
+}
+function statsComputeSongs(songs) {
+  const seen = new Set(), list = [];
+  for (const song of songs) {
+    if (!song || typeof song !== 'object') continue;
+    const id = song.id == null ? '' : String(song.id).trim();
+    if (id) { if (seen.has(id)) continue; seen.add(id); }
+    list.push(song);
+  }
+  const text = value => value == null ? '' : (typeof value === 'string' ? value : String(value)).trim();
+  const rank = values => {
+    const counts = new Map();
+    for (const value of values) { if (!value) continue; counts.set(value, (counts.get(value) || 0) + 1); }
+    return [...counts.entries()].map(([name, count]) => ({name, count}))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'pt-BR'));
+  };
+  const withIdAndTitle = node => ({id: node.id == null ? '' : String(node.id).trim(), title: text(node.title) || 'Música sem título'});
+  const pending = predicate => list.filter(predicate).map(withIdAndTitle);
+  const noKey = pending(song => !text(song.key));
+  const noArtist = pending(song => !text(song.artist));
+  const noCategory = pending(song => !text(song.category));
+  const pendingKeys = new Set(list.filter(song => !text(song.key) || !text(song.artist) || !text(song.category))
+    .map(song => song.id == null || !String(song.id).trim() ? 'title:' + text(song.title) : 'id:' + String(song.id).trim()));
+  return {
+    total: list.length,
+    categories: rank(list.map(song => text(song.category) || 'Sem categoria')),
+    keys: rank(list.map(song => text(song.key))),
+    artists: rank(list.map(song => text(song.artist))),
+    withAudio: list.filter(song => Number(song.audioCount) > 0).length,
+    pending: {noKey, noArtist, noCategory, withAny: pendingKeys.size}
+  };
+}
 async function statsPage() {
   const page = node('section', '', 'panel');
   page.append(node('h2', 'Estatísticas do acervo'));
-  const status = node('p', 'Carregando…');
-  page.append(status);
+  const status = node('p', 'Carregando o acervo…', 'statsStatus');
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  const retry = node('button', 'Tentar novamente');
+  retry.type = 'button';
+  retry.hidden = true;
+  const content = node('div', '', 'statsContent');
+  page.append(status, retry, content);
   main.replaceChildren(page);
-  try {
-    const data = await sharedList('/church/home');
-    const songs = data.songs || [];
-    const count = (fn) => {
-      const map = {};
-      for (const song of songs) { const k = fn(song); if (k) map[k] = (map[k] || 0) + 1; }
-      return Object.entries(map).sort((a, b) => b[1] - a[1]);
+  page.setAttribute('aria-busy', 'true');
+  let generation = 0, lastValid = null, disposed = false;
+  const stillHere = () => !disposed && page.isConnected !== false;
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    if (typeof window !== 'undefined' && window.removeEventListener) window.removeEventListener('louvor-shared-updated', onSharedUpdate);
+  };
+  function renderValid(songs, outdated) {
+    const stats = statsComputeSongs(songs);
+    content.replaceChildren();
+    const countText = stats.total + (stats.total === 1 ? ' música' : ' músicas');
+    const summary = node('p', countText + ' no acervo.');
+    content.append(summary, node('p', 'Com áudio/multitrack: ' + stats.withAudio + (stats.withAudio === 1 ? ' música.' : ' músicas.')));
+    if (stats.pending.withAny) content.append(node('p', 'Músicas com alguma pendência de cadastro: ' + stats.pending.withAny +
+      ' (uma mesma música pode aparecer em mais de um grupo).'));
+    const block = (title, entries, emptyText) => {
+      const section = node('section', '', 'statsBlock');
+      section.append(node('h3', entries.length > 10 ? title + ' (top 10 de ' + entries.length + ')' : title));
+      if (!entries.length) section.append(node('p', emptyText));
+      else {
+        const list = node('ul');
+        for (const entry of entries.slice(0, 10)) { const li = node('li'); li.textContent = entry.name + ': ' + entry.count; list.append(li); }
+        section.append(list);
+      }
+      content.append(section);
     };
-    status.textContent = songs.length + ' músicas no acervo.';
-    const block = (title, entries) => {
-      page.append(node('h3', title));
-      const list = node('ul');
-      for (const [name, total] of entries.slice(0, 10)) list.append(node('li', name + ': ' + total));
-      page.append(list);
+    block('Por categoria', stats.categories, 'Nenhuma categoria informada.');
+    block('Tons mais usados', stats.keys, 'Nenhuma música com tom informado.');
+    block('Artistas mais presentes', stats.artists, 'Nenhum artista informado.');
+    const pendingSection = node('section', '', 'statsPending');
+    pendingSection.append(node('h2', 'Pendências de preparação'));
+    if (!stats.pending.withAny) pendingSection.append(node('p', 'Nenhuma pendência de preparação encontrada.'));
+    const pendingBlock = (title, items, textFor, emptyText) => {
+      const group = node('section', '', 'statsPendingGroup');
+      group.append(node('h3', title));
+      group.append(node('p', items.length ? items.length + (items.length === 1 ? ' música ' : ' músicas ') + textFor : emptyText));
+      if (items.length) {
+        const list = node('ul');
+        for (const item of items.slice(0, 10)) {
+          const li = node('li');
+          if (item.id) { const link = node('a', item.title); link.href = '#musicas/' + encodeURIComponent(item.id); li.append(link); }
+          else li.textContent = item.title;
+          list.append(li);
+        }
+        group.append(list);
+        if (items.length > 10) group.append(node('p', 'e mais ' + (items.length - 10) + '…'));
+      }
+      pendingSection.append(group);
     };
-    block('Por categoria', count(s => s.category || 'Sem categoria'));
-    block('Tons mais usados', count(s => s.key));
-    block('Artistas mais presentes', count(s => s.artist));
-    page.append(node('p', 'Com áudio/multitrack: ' + songs.filter(s => s.audioCount).length +
-      ' · Sem artista: ' + songs.filter(s => !s.artist).length +
-      ' · Sem tom: ' + songs.filter(s => !s.key).length));
-  } catch (error) { status.textContent = error.message; }
+    pendingBlock('Sem tom', stats.pending.noKey, 'sem tom definido.', 'Nenhuma música sem tom definido.');
+    pendingBlock('Sem artista', stats.pending.noArtist, 'sem artista informado.', 'Nenhuma música sem artista informado.');
+    pendingBlock('Sem categoria', stats.pending.noCategory, 'sem categoria informada.', 'Nenhuma música sem categoria informada.');
+    content.append(pendingSection);
+    retry.hidden = !outdated;
+    status.textContent = outdated
+      ? 'Exibindo a cópia armazenada neste aparelho, que pode estar desatualizada. ' + countText + ' no acervo.'
+      : countText + ' no acervo.';
+  }
+  async function load() {
+    if (!stillHere()) return dispose();
+    const mine = ++generation;
+    page.setAttribute('aria-busy', 'true');
+    if (!lastValid) { status.textContent = 'Carregando o acervo…'; retry.hidden = true; }
+    try {
+      const payload = await sharedList('/church/home', {fresh: true});
+      if (!stillHere()) return dispose();
+      if (mine !== generation) return;
+      const songs = statsSongsFromPayload(payload);
+      if (!songs) throw Error('Resposta do acervo em formato inesperado.');
+      lastValid = {songs: structuredClone(songs)};
+      const outdated = Boolean(payload && (payload.stale || payload.offline));
+      renderValid(lastValid.songs, outdated);
+    } catch (error) {
+      if (!stillHere()) return dispose();
+      if (mine !== generation) return;
+      if (lastValid) {
+        renderValid(lastValid.songs, true);
+        const total = statsComputeSongs(lastValid.songs).total;
+        status.textContent = 'Não foi possível atualizar o acervo agora. Exibindo a última cópia válida já carregada, que pode estar desatualizada. ' +
+          total + (total === 1 ? ' música' : ' músicas') + ' no acervo.';
+      } else {
+        content.replaceChildren();
+        status.textContent = 'Não foi possível ler o acervo de músicas agora. Verifique a conexão e tente novamente.';
+        retry.hidden = false;
+      }
+    } finally {
+      if (mine === generation && stillHere()) page.setAttribute('aria-busy', 'false');
+    }
+  }
+  function onSharedUpdate() {
+    if (!stillHere()) return dispose();
+    void load();
+  }
+  retry.onclick = () => { void load(); };
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('louvor-shared-updated', onSharedUpdate);
+  void load();
 }

@@ -10,7 +10,7 @@ function storedSharedList(route){
 function storeSharedList(route,value){
  try{localStorage.setItem(sharedListStoreKey+route,JSON.stringify(value))}catch{}
 }
-async function sharedList(route){
+async function sharedList(route,{fresh=false}={}){
  if(!['/church/home','/open-plans'].includes(route))return cultRead(route);
  const cached=sharedListCache.get(route);
  if(cached&&cached.expires>Date.now())return structuredClone(await cached.promise);
@@ -20,13 +20,16 @@ async function sharedList(route){
  entry.promise.then(value=>storeSharedList(route,value)).catch(()=>{
   if(sharedListCache.get(route)===entry)sharedListCache.delete(route);
  });
- if(stored){
+ if(stored&&!fresh){
   // Stale-while-revalidate: entrega a cópia na hora, rede atualiza atrás.
   return structuredClone(stored);
  }
  try{return structuredClone(await entry.promise)}
  catch(error){
   if(sharedListCache.get(route)===entry)sharedListCache.delete(route);
+  // Leitura com `fresh` só usa a cópia guardada como fallback real de falha,
+  // identificada para a tela não exibi-la como dado atual.
+  if(fresh&&stored)return {...structuredClone(stored),offline:true,stale:true};
   throw error;
  }
 }

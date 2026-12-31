@@ -9,6 +9,10 @@
  }
  html .shell :is(.churchHero,.sharedPlanHero,.appPageHeader,.studioHero,.songCompactHeader,.readerSetlistHero) :is(h1,h2){color:var(--ui-ink)}
  html .shell :is(.churchHero,.sharedPlanHero,.appPageHeader,.studioHero,.songCompactHeader,.readerSetlistHero) :is(p,small,.churchEyebrow,.appBack,.sharedPlanBack){color:var(--ui-muted)}
+ /* Heroes escuros (fundo navy das camadas anteriores): título branco e texto claro,
+    senão o --ui-ink acima deixa o título azul-marinho sobre fundo escuro. */
+ html .shell :is(.churchHero,.sharedPlanHero,.appPageHeader,.studioHero,.songCompactHeader) :is(h1,h2){color:#fff}
+ html .shell :is(.churchHero,.sharedPlanHero,.appPageHeader,.studioHero,.songCompactHeader) :is(p,small,.churchEyebrow,.appBack,.sharedPlanBack){color:#c0cce0}
  html body .shell :is(.churchHero,.sharedPlanHero,.appPageHeader,.studioHero,.songCompactHeader) :is(button.primary,a.primary){
   background:var(--louvor-action);
   border-color:var(--louvor-action);
