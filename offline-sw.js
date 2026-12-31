@@ -5,6 +5,6 @@ self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url);
  // This worker caches only the shell. Explicit cult preparation separately retains
  // approved public audio; private API responses are never cached here.
- if(event.request.mode!=='navigate'||url.origin!==self.location.origin||url.pathname!=='/'||event.request.method!=='GET')return;
+ if(event.request.mode!=='navigate'||url.origin!==self.location.origin||!/^\/(?:[a-z0-9-]+\/[a-z0-9-]+)?$/.test(url.pathname)||event.request.method!=='GET')return;
  event.respondWith((async()=>{try{const response=await fetch(event.request);if(response.ok)await (await caches.open(shellCache)).put('/',response.clone());return response}catch(error){const response=await (await caches.open(shellCache)).match('/');if(response)return response;throw error}})());
 });

@@ -18,7 +18,7 @@ export async function createLouvorServer(options={}){
    const headers=new Headers();for(const [key,value] of Object.entries(req.headers))if(value!==undefined)headers.set(key,Array.isArray(value)?value.join(','):value);headers.set('x-client-ip',req.socket.remoteAddress||'local');
    const request=new Request(new URL(req.url,origin),{method:req.method,headers,body:isBody&&chunks.length?Buffer.concat(chunks):undefined});
    let answer;
-   if(req.method==='GET'&&new URL(request.url).pathname==='/')answer=new Response(await readFile(new URL('./dist/public/index.html',import.meta.url)),{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-cache'}});
+   if(req.method==='GET'&&/^\/(?:[a-z0-9-]+\/[a-z0-9-]+)?$/.test(new URL(request.url).pathname))answer=new Response(await readFile(new URL('./dist/public/index.html',import.meta.url)),{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-cache'}});
    if(req.method==='GET'&&new URL(request.url).pathname==='/sw.js')answer=new Response(await readFile(new URL('./dist/public/sw.js',import.meta.url)),{headers:{'content-type':'text/javascript; charset=utf-8','cache-control':'no-cache'}});
    if(new URL(request.url).pathname==='/api/guia'&&req.method==='POST'&&process.env.OPENAI_API_KEY){
     const session=await band(new Request(origin+'/api/band/session',{headers}));

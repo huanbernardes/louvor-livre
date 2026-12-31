@@ -16,6 +16,7 @@ scripts.push(await readFile('site-pages.js','utf8'),await readFile('category-bul
 scripts.push((await readFile('site-navigation-model.js','utf8')).replace(/\bexport /g,''),await readFile('site-navigation-admin.js','utf8'));
 scripts.push((await readFile('song-identity.js','utf8')).replace(/\bexport /g,''));
 scripts.push(await readFile('shared-list-cache.js','utf8'),await readFile('reader-insets.js','utf8'));
+scripts.push((await readFile('song-slug.js','utf8')).replace(/\bexport /g,''),await readFile('slug-link.js','utf8'));
 const readerCSS=await readFile('reader-workbench.css','utf8')+'\n'+await readFile('search-account.css','utf8')+'\n'+await readFile('visual.css','utf8')+'\n'+await readFile('biblioteca.css','utf8');
 const reactSong=await build({entryPoints:['react-song.jsx'],bundle:true,write:false,format:'iife',globalName:'LouvorSongUI',minify:true,define:{'process.env.NODE_ENV':'"production"'},target:['es2020']});
 scripts.unshift(reactSong.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
