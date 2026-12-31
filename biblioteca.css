@@ -117,3 +117,45 @@ main:has(.readerReferenceToolbar) .readerBack{
  main:has(.readerReferenceToolbar) .phrase{
   font-size:calc(var(--chart-size,16px)*.78)}
 }
+/* Spec 007 — Conta, mesmo padrão (classes reais de account-page.js) */
+main:has(.accountPage:not(.siteAdminPage)) .primary{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:var(--ll-blue);color:#fff;border:0;border-radius:999px;
+ padding:0 20px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+main:has(.accountPage:not(.siteAdminPage)) .accountTabs button,
+main:has(.accountPage:not(.siteAdminPage)) .accountPage>button,
+main:has(.accountPage:not(.siteAdminPage)) .accountPage>.button:not(.primary),
+main:has(.accountPage:not(.siteAdminPage)) .accountPage>div>button{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:#fff;color:var(--ll-ink);border:1px solid var(--ll-border);
+ border-radius:999px;padding:0 16px;font-weight:600;
+ display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+main:has(.accountPage:not(.siteAdminPage)) .accountTabs button[aria-pressed="true"]{
+ background:var(--ll-blue);color:#fff;border-color:var(--ll-blue)}
+main:has(.accountPage:not(.siteAdminPage)) .danger{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:var(--ll-danger);color:#fff;border:0;border-radius:999px;
+ padding:0 20px;font-weight:700}
+main:has(.accountPage:not(.siteAdminPage)) .accountForm input,
+main:has(.accountPage:not(.siteAdminPage)) .accountPage form input{
+ min-height:var(--ll-btn-height)}
+/* Spec 007 — Administração, mesmo padrão (classes reais de site-pages.js) */
+main:has(.siteAdminPage) .primary{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:var(--ll-blue);color:#fff;border:0;border-radius:999px;
+ padding:0 20px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+main:has(.siteAdminPage) .siteAdminTools a,
+main:has(.siteAdminPage) .siteAdminTools button,
+main:has(.siteAdminPage) .siteAdminHeader button:not(.primary),
+main:has(.siteAdminPage) .sitePageList a,
+main:has(.siteAdminPage) .sitePageList button{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:#fff;color:var(--ll-ink);border:1px solid var(--ll-border);
+ border-radius:999px;padding:0 16px;font-weight:600;
+ display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+main:has(.siteAdminPage) .danger{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:var(--ll-danger);color:#fff;border:0;border-radius:999px;
+ padding:0 20px;font-weight:700}
+main:has(.siteAdminPage) .back{
+ min-height:var(--ll-btn-height);display:inline-flex;align-items:center}
