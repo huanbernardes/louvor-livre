@@ -15,7 +15,6 @@ let toastTimer;
 function notice(msg){if(dialog.open&&$('formError'))$('formError').textContent=msg;$('toast').textContent=msg;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',6500)}
 function modal(title,html){$('dialogTitle').textContent=title;body.innerHTML=html;if(!dialog.open)dialog.showModal();dialog.scrollTop=0;body.querySelector('input:not([type=checkbox]),textarea,select')?.focus()}
 $('closeDialog').onclick=()=>dialog.close();
-dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
 const empty=(t,desc='')=>`<div class="empty"><b>${esc(t)}</b>${desc?`<p>${esc(desc)}</p>`:''}</div>`;
 const heading=(title,detail='',action='')=>`<div class="head"><div><h1>${esc(title)}</h1>${detail?`<p>${esc(detail)}</p>`:''}</div>${action}</div>`;
 function badge(s){const n=[...s.title].reduce((a,c)=>a+c.codePointAt(0),0)%4;return `<span class="album c${n}" aria-hidden="true">${songArtwork(s)}</span>`}

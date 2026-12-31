@@ -13,7 +13,8 @@ build pelo `build.js`, API em Node, Supabase, Vercel, PWA offline.
 5. Marcar os critérios de aceite apenas depois de verificados.
 
 ## Limites
-- Trabalhar em branch. Push na `main` publica o site: só com aprovação do Huan.
+- Publicar direto na `main` está autorizado (2026-12-31), sem aprovação a cada tela. Antes de cada publicação: `npm test` e `npm run build` sem falhas e conferir se nada fica sobreposto.
+- Limpeza de arquivos (apagar/mover) continua exigindo aprovação do Huan. Mudanças em dados, Supabase e variáveis de ambiente também.
 - Não mexer em dados de usuários, no esquema do Supabase nem em variáveis de ambiente sem pedir.
 - Cifras com `privateChartSource` são de uso interno e nunca entram no catálogo público.
 - Não contornar bloqueios de sites de terceiros.
