@@ -1,20 +1,35 @@
-/* Spec 007 — padrão visual aprovado, aplicado só à Biblioteca */
+/* Spec 007 — padrão aprovado, só Biblioteca (classes reais de react-app-pages.jsx) */
 :root{
- --ll-blue:#2563eb;--ll-ink:#0f172a;--ll-muted:#64748b;--ll-bg:#f5f6f8;
- --ll-card:#fff;--ll-border:#e2e8f0;--ll-danger:#dc2626;--ll-radius:16px;
+ --ll-blue:#2563eb;--ll-ink:#0f172a;--ll-border:#e2e8f0;--ll-danger:#dc2626;
  --ll-btn-height:44px;
 }
-.btnPrimary,.searchPage .primary{min-height:var(--ll-btn-height);height:var(--ll-btn-height);
- background:var(--ll-blue);color:#fff;border:0;border-radius:999px;padding:0 20px;font-weight:700}
-.btnSecondary,.searchPage button:not(.primary){min-height:var(--ll-btn-height);height:var(--ll-btn-height);
- background:#fff;color:var(--ll-ink);border:1px solid var(--ll-border);border-radius:999px;padding:0 16px;font-weight:600}
-.btnDanger{min-height:var(--ll-btn-height);height:var(--ll-btn-height);
- background:var(--ll-danger);color:#fff;border:0;border-radius:999px;padding:0 20px;font-weight:700}
-.searchPage input{min-height:var(--ll-btn-height);border-radius:999px}
-@media(min-width:901px){
- .sidebar{width:240px;background:#111b2f;color:#e2e8f0}
- .sidebar a{min-height:44px;display:flex;align-items:center;border-radius:12px}
- .bottomNav,.mobileNav{display:none!important}
+main:has(.appPageTabs) .appPrimary{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:var(--ll-blue);color:#fff;border:0;border-radius:999px;
+ padding:0 20px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+main:has(.appPageTabs) .appFilterRow button,
+main:has(.appPageTabs) .appButtonRow button,
+main:has(.appPageTabs) .appButtonRow .button,
+main:has(.appPageTabs) .appLoadError button,
+main:has(.appPageTabs) .appList>button{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:#fff;color:var(--ll-ink);border:1px solid var(--ll-border);
+ border-radius:999px;padding:0 16px;font-weight:600;
+ display:inline-flex;align-items:center;gap:8px}
+main:has(.appPageTabs) .danger{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height);
+ background:var(--ll-danger);color:#fff;border:0;border-radius:999px;
+ padding:0 20px;font-weight:700}
+main:has(.appPageTabs) .appPageTabs a{
+ min-height:var(--ll-btn-height);display:inline-flex;align-items:center;
+ padding:0 16px;border-radius:999px;font-weight:600}
+main:has(.appPageTabs) .appSearch input,
+main:has(.appPageTabs) .churchSort select{
+ min-height:var(--ll-btn-height);height:var(--ll-btn-height)}
+@media(min-width:769px){
+ .sidebar{width:240px;min-width:240px;background:#111b2f;color:#e2e8f0}
+ .sidebar #mainNav a{min-height:44px;display:flex;align-items:center;
+  white-space:nowrap;overflow:visible;border-radius:12px}
 }
-@media(min-width:769px) and (max-width:1024px){.sidebar{width:76px}.sidebar a span{display:none}}
+@media(min-width:901px){.bottomNav,.mobileNav,#mobileNavigation{display:none!important}}
 @media(max-width:768px){.sidebar{display:none}}
